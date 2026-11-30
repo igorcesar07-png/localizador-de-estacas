@@ -144,14 +144,18 @@ try{
     await W('rdo_pdf',TP,{pdf:S(PDF),envio:S('r-e2e')});
     await W('rdo_assin',TE,{tok:S(TE),papel:S('eng'),nome:S('Eng. Teste'),dep:{nullValue:null},envio:S('r-e2e'),pdf:S(TP),resumo:RS,status:S('pendente')});
     await W('rdo_assin',TC,{tok:S(TC),papel:S('enc'),nome:S('Encarregado Teste'),dep:S(TE),envio:S('r-e2e'),pdf:S(TP),resumo:RS,status:S('pendente')});
-    const s=await session('assinatura');const draw=async()=>{const b=await s.$('#cv').then(x=>x.boundingBox());await s.mouse.move(b.x+20,b.y+30);await s.mouse.down();await s.mouse.move(b.x+120,b.y+60,{steps:8});await s.mouse.move(b.x+220,b.y+25,{steps:8});await s.mouse.up()};
+    const s=await session('assinatura');const draw=async()=>{await s.waitForFunction(()=>{const e=document.getElementById('pdfs');return !e||e.textContent||/não/i.test((document.getElementById('pdfv')||{}).textContent||'')},null,{timeout:8000}).catch(()=>{});await sleep(300);
+      await s.$('#cv').then(x=>x.scrollIntoViewIfNeeded());const b=await s.$('#cv').then(x=>x.boundingBox());await s.mouse.move(b.x+20,b.y+30);await s.mouse.down();await s.mouse.move(b.x+120,b.y+60,{steps:8});await s.mouse.move(b.x+220,b.y+25,{steps:8});await s.mouse.up()};
     await s.goto(`http://127.0.0.1:5000/assinar.html?t=${TC}&emu=1`);await s.waitForSelector('#sig');await sleep(800);
     ok(/aguarda a assinatura do Engenheiro/i.test(await s.textContent('#sig'))&&!(await s.$('#go')),'link do encarregado bloqueado até o engenheiro assinar');
     await s.goto(`http://127.0.0.1:5000/assinar.html?t=${TE}&emu=1`);await s.waitForSelector('#go');ok(/RDO 470/.test(await s.textContent('h1')),'link do engenheiro abre o RDO sem login');
     await draw();await s.check('#ok');await s.click('#go');await s.waitForSelector('#sig .am.ok',{timeout:15000});await s.shot('8-eng-assinou');
     const de=await (await fetch(`${FS}/rdo_assin/${TE}`,{headers:{'Authorization':'Bearer owner'}})).json();ok(de.fields.status.stringValue==='assinado'&&/^data:image\/png/.test(de.fields.assinatura.stringValue),'assinatura do engenheiro gravada');
     await s.goto(`http://127.0.0.1:5000/assinar.html?t=${TE}&emu=1`);await s.waitForSelector('#sig');ok(/Assinado como/.test(await s.textContent('#sig'))&&!(await s.$('#go')),'o mesmo link não assina de novo');
-    await s.goto(`http://127.0.0.1:5000/assinar.html?t=${TC}&emu=1`);await s.waitForSelector('#go');await draw();await s.check('#ok');await s.click('#go');await s.waitForSelector('#sig .am.ok',{timeout:15000});await s.shot('8-enc-assinou');
+    await s.goto(`http://127.0.0.1:5000/assinar.html?t=${TC}&emu=1`);await s.waitForSelector('#go');
+    await s.waitForFunction(()=>/assinatura/.test((document.getElementById('pdfs')||{}).textContent||''),null,{timeout:10000}).catch(()=>{});
+    ok(/1 assinatura já feita/.test(await s.textContent('#pdfs').catch(()=>''))&&!(await s.$('a[download]')),'PDF atual com a assinatura do engenheiro, visto na página (sem baixar)');
+    await draw();await s.check('#ok');await s.click('#go');await s.waitForSelector('#sig .am.ok',{timeout:15000});await s.shot('8-enc-assinou');
     const dc=await (await fetch(`${FS}/rdo_assin/${TC}`,{headers:{'Authorization':'Bearer owner'}})).json();ok(dc.fields.status.stringValue==='assinado','depois do engenheiro, o encarregado assina pelo link');
     // página pessoal do responsável cadastrado: 1º acesso (cadastro) e assinatura com a assinatura padrão
     {const PID='b7'.repeat(16),TF='d9'.repeat(16);
