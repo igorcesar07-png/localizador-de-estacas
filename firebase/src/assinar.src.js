@@ -165,14 +165,16 @@ const MM=72/25.4;
 const winAnsi=t=>String(t||'').replace(/[‐-―]/g,'-').replace(/[^\x20-\x7E\xA0-\xFF·•…]/g,'?');
 async function assinaturasDoc(A,dep){const S={};S[A.papel]=A;if(dep)S[dep.papel]=dep;const G=A.grupo||{};
   await Promise.all(Object.entries(G).filter(([p,t])=>t&&!S[p]).map(([p,t])=>get('rdo_assin',t).then(x=>{if(x)S[p]=x}).catch(()=>{})));return S}
-async function carimbar(bytes,A,S){const pdf=await PDFDocument.load(bytes),font=await pdf.embedFont(StandardFonts.Helvetica),rmp=tipoOf(A)==='RMP';let n=0;
+async function carimbar(bytes,A,S,lay){const pdf=await PDFDocument.load(bytes),font=await pdf.embedFont(StandardFonts.Helvetica),rmp=tipoOf(A)==='RMP';let n=0;
   const txt=(pg,t,cx,ymm,fs,wmax)=>{let s=winAnsi(t),w=font.widthOfTextAtSize(s,fs);while(w>wmax*MM&&s.length>6){s=s.slice(0,-2);w=font.widthOfTextAtSize(s+'…',fs);if(w<=wmax*MM)s+='…'}
     w=font.widthOfTextAtSize(s,fs);pg.drawText(s,{x:cx*MM-w/2,y:pg.getHeight()-ymm*MM,size:fs,font})};
   for(const [p,s] of Object.entries(S)){if(!s||s.status!=='assinado')continue;let img=null;try{if(s.assinatura)img=await pdf.embedPng(s.assinatura)}catch(e){}
     const q=new Date(s.assinado_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}).replace(',','');n++;
-    if(!rmp){const i={eng:0,enc:1,fis:2}[p];if(i==null)continue;const sx=148+i*48,sy=188.9;   // rodapé do RDO (mesmas medidas do PDF do app)
-      for(const pg of pdf.getPages()){if(img)pg.drawImage(img,{x:(sx+4)*MM,y:pg.getHeight()-(sy-9+10.5)*MM,width:32*MM,height:10.5*MM});
-        txt(pg,`${s.assinado_nome}${s.assinado_funcao?' ('+s.assinado_funcao+')':''} · ${q}`,sx+20,sy+6.6,4.8,46)}}
+    if(!rmp){const i={eng:0,enc:1,fis:2}[p];if(i==null)continue;const sx=148+i*48;   // rodapé do RDO (mesmas medidas do PDF do app)
+      if(lay>=2){const sy=189.9;for(const pg of pdf.getPages()){const H=pg.getHeight();if(img)pg.drawImage(img,{x:(sx+3)*MM,y:H-(sy-9.4+10)*MM,width:30*MM,height:10*MM});
+          const t=winAnsi(q),fs=4,w=font.widthOfTextAtSize(t,fs);pg.drawText(t,{x:(sx+40)*MM-w,y:H-(sy+0.2)*MM,size:fs,font})}}
+      else{const sy=188.9;for(const pg of pdf.getPages()){if(img)pg.drawImage(img,{x:(sx+4)*MM,y:pg.getHeight()-(sy-9+10.5)*MM,width:32*MM,height:10.5*MM});
+        txt(pg,`${s.assinado_nome}${s.assinado_funcao?' ('+s.assinado_funcao+')':''} · ${q}`,sx+20,sy+6.6,4.8,46)}}}
     else{const x0={sol:110,fis:324}[p];if(x0==null)continue;const P=v=>v*0.3627,pg=pdf.getPages()[0];   // quadros "Solicitante" e "Fiscal" do RMP
       if(img)pg.drawImage(img,{x:P(x0+22)*MM,y:pg.getHeight()-(P(540)+P(26))*MM,width:P(100)*MM,height:P(26)*MM});txt(pg,'assinado em '+q,P(x0+72),P(581.5),4,P(140))}}
   return {bytes:n?await pdf.save():bytes,n}}
@@ -180,7 +182,7 @@ let PDFU8=null,PDFNOME='documento.pdf';
 async function loadPdf(A,dep){const v=$('pdfv'),id=A.pdf;if(!id){v.innerHTML='<p class="as-sub">PDF não anexado.</p>';return}
   try{const s=await getDoc(doc(db,'rdo_pdf',id));if(!s.exists()){v.innerHTML='<p class="as-sub">PDF não encontrado.</p>';return}
     const b64=String(s.data().pdf||'').replace(/^data:[^,]*,/,''),bin=atob(b64);let u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
-    let n=0;try{const S=await assinaturasDoc(A,dep),r=await carimbar(u8,A,S);u8=r.bytes;n=r.n}catch(e){console.log('carimbo',e)}
+    let n=0;try{const S=await assinaturasDoc(A,dep),r=await carimbar(u8,A,S,+s.data().lay||1);u8=r.bytes;n=r.n}catch(e){console.log('carimbo',e)}
     PDFU8=u8;const R=A.resumo||{};PDFNOME=`${String(R.numero||tipoOf(A)).replace(/[\\/:*?"<>|]+/g,'-')}_${R.data||''}${n?'_assinado':''}.pdf`;
     $('pdfs').textContent=n?`Documento atual, com ${n} assinatura${n>1?'s':''} já feita${n>1?'s':''}.`:'Documento atual, ainda sem assinaturas.';
     $('pdfo').hidden=false;$('pdfd').hidden=false;$('pdfo').onclick=()=>verPdf();

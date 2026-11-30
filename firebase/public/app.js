@@ -5267,6 +5267,7 @@ const PROD=(function(){
   async function jsPdf(){if(window.jspdf&&window.jspdf.jsPDF)return window.jspdf.jsPDF;if(!JSPDF)JSPDF=loadScr('lib/jspdf.umd.min.js').catch(()=>loadScr('lib/jspdf.umd.min.js'));await JSPDF;return window.jspdf.jsPDF}
   const LOGO={};async function logo(src,wpx){if(LOGO[src])return LOGO[src];LOGO[src]=new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=wpx;c.height=Math.round(im.naturalHeight*wpx/im.naturalWidth);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res({d:c.toDataURL('image/jpeg',0.9),r:c.height/c.width})};im.onerror=()=>res(null);im.src=src});return LOGO[src]}
   function segFim(e,g){try{const src=srcOf(e.obra==='BR-373'?'B4':'B23');const A=src.Data.parseKm(String(g.ini).replace(',','.'));return A.err?'':src.Data.nameAt(g.side==='D'?A.s-g.len:A.s+g.len)}catch(x){return ''}}
+  window.__rdoPdf=(e,A)=>rdoPdf(e,A);
   async function rdoPdf(e,A){const J=await jsPdf();const doc=new J({orientation:'landscape',unit:'mm',format:'a4'});const r=e.rel||{},A0=A||{};
     const [lN,lV]=await Promise.all([logo('logo_neovia.png',360),logo('logo_via.png',260)]);
     const segs=(e.segs||[]).filter(g=>!g.extra),pages=Math.max(1,Math.ceil(segs.length/28));
@@ -5276,7 +5277,7 @@ const PROD=(function(){
     const ano=String(e.data||'').slice(0,4),dt=brD(e.data),apl=+(r.aplicado??e.t)||0,us=+(r.usinado??e.usinado)||0;
     const hor=r.hor||{},toMin=v=>{const m=/^(\d\d):(\d\d)$/.exec(v||'');return m?+m[1]*60+ +m[2]:null};const ts=Object.values(hor).flatMap(o=>[toMin(o.i),toMin(o.f)]).filter(v=>v!=null);
     const h0=ts.length?Math.floor(Math.min(...ts)/60):null,h1=ts.length?Math.floor((Math.max(...ts)-1)/60):null;const inT=h=>h0!=null&&h>=h0&&h<=h1;
-    const COL=[['Nº',6],['Serial\nKartado',24],['Km inicial',15],['Km final',15],['Cre',6],['Dec',6],['1',5],['2/3',6],['A',5],['1ª',5],['2ª',5],['Extensão (m)',14],['Largura (m)',14],['Espessura (m)',14],['Qtd. (t)',14],['Nº Ticket',14],['Placa',13],['Qtd. (t)',11],['Hr. início',11],['Hr. término',11]];
+    const COL=[['Nº',6],['Serial\nKartado',33],['Km inicial',21],['Km final',21],['Cre',7],['Dec',7],['1',6],['2/3',7],['A',6],['1ª',6],['2ª',6],['Extensão (m)',22],['Largura (m)',22],['Espessura (m)',22],['Qtd. (t)',22]];
     for(let pg=0;pg<pages;pg++){if(pg)doc.addPage();doc.setDrawColor(60);doc.setLineWidth(0.2);
       if(lN)doc.addImage(lN.d,'JPEG',7,5,34,34*lN.r);if(lV)doc.addImage(lV.d,'JPEG',12,16,22,22*lV.r);
       T(`Relatório diário de obra - ${/VIAR-GDA/.test(r.numero||'')?r.numero:projDef(e.obra==='BR-373'?'BR373':'BR277')}`,107,6.2,{i:true,s:12,a:'center'});
@@ -5293,20 +5294,20 @@ const PROD=(function(){
       // tabela de segmentos
       const x0=6,y0=31,rh=4.55,hh=8;let x=x0;
       box(x0,y0,COL.reduce((a,c)=>a+c[1],0),hh,[235,235,235]);
-      const grp=[['Estaqueamento',2,2],['Sentido',4,2],['Faixa',6,3],['Camada',9,2],['Geometria do remendo',11,4],['Freteiro',15,5]];const cxs=[];COL.forEach(c=>{cxs.push(x);x+=c[1]});
+      const grp=[['Estaqueamento',2,2],['Sentido',4,2],['Faixa',6,3],['Camada',9,2],['Geometria do remendo',11,4]];const cxs=[];COL.forEach(c=>{cxs.push(x);x+=c[1]});
       grp.forEach(([t,i,n])=>{const w=COL.slice(i,i+n).reduce((a,c)=>a+c[1],0);T(t,cxs[i]+w/2,y0+3,{s:5.8,a:'center'});doc.line(cxs[i],y0+4,cxs[i]+w,y0+4)});
-      COL.forEach((c,i)=>{const lbl=c[0];if(i<2){T(lbl.replace('\n',' '),cxs[i]+c[1]/2,y0+5,{s:5.5,a:'center',w:c[1]-1})}else T(lbl,cxs[i]+c[1]/2,y0+7,{s:5.2,a:'center'});doc.line(cxs[i],i<2||[2,4,6,9,11,15].includes(i)?y0:y0+4,cxs[i],y0+hh+28*rh)});
+      COL.forEach((c,i)=>{const lbl=c[0];if(i<2){T(lbl.replace('\n',' '),cxs[i]+c[1]/2,y0+5,{s:5.5,a:'center',w:c[1]-1})}else T(lbl,cxs[i]+c[1]/2,y0+7,{s:5.2,a:'center'});doc.line(cxs[i],i<2||[2,4,6,9,11].includes(i)?y0:y0+4,cxs[i],y0+hh+28*rh)});
       doc.line(x,y0,x,y0+hh+28*rh);
       if(segs.some(g=>g.rmp&&(g.rmp.esp||g.rmp.ext>0||g.rmp.add))){doc.setFillColor(255,242,170);doc.setFontSize(5.5);doc.rect(x-1-doc.getTextWidth('Linha em amarelo: segmento que será objeto de RMP')-5,y0+hh+28*rh+1.6,4,2.4,'F');T('Linha em amarelo: segmento que será objeto de RMP',x-1,y0+hh+28*rh+3.5,{s:5.5,c:60,a:'right'})}
       for(let k=0;k<28;k++){const y=y0+hh+k*rh,g=segs[pg*28+k];doc.line(x0,y+rh,x,y+rh);T(pg*28+k+1,cxs[0]+3,y+3.2,{s:6,a:'center'});
-        if(!g){T('+',cxs[2]+7.5,y+3.2,{s:6,a:'center',c:150});T('+',cxs[3]+7.5,y+3.2,{s:6,a:'center',c:150});continue}
+        const C=i=>cxs[i]+COL[i][1]/2;
+        if(!g){T('+',C(2),y+3.2,{s:6,a:'center',c:150});T('+',C(3),y+3.2,{s:6,a:'center',c:150});continue}
         // segmento que será objeto de RMP (espessura, extensão ou adicional): linha em amarelo suave
         if(g.rmp&&(g.rmp.esp||g.rmp.ext>0||g.rmp.add)){doc.setFillColor(255,242,170);doc.rect(x0+0.15,y+0.15,x-x0-0.3,rh-0.3,'F');doc.setDrawColor(0);doc.setLineWidth(0.2);for(const cx of cxs.slice(1))doc.line(cx,y,cx,y+rh);T(pg*28+k+1,cxs[0]+3,y+3.2,{s:6,a:'center'})}
         const fim=segFim(e,g),gr=g.lane===1?6:g.lane===2?7:8;
-        T(g.ser||'',cxs[1]+12,y+3.2,{s:5.6,a:'center',w:23});T(g.ini,cxs[2]+7.5,y+3.2,{s:6.2,a:'center'});T(fim,cxs[3]+7.5,y+3.2,{s:6.2,a:'center'});
-        T('X',cxs[g.side==='D'?5:4]+3,y+3.3,{s:7,b:true,a:'center'});T('X',cxs[gr]+COL[gr][1]/2,y+3.3,{s:7,b:true,a:'center'});
-        T(n2(g.len,2),cxs[11]+7,y+3.2,{s:6.2,a:'center'});T(n2(g.w,2),cxs[12]+7,y+3.2,{s:6.2,a:'center'});T(n2(g.e,3),cxs[13]+7,y+3.2,{s:6.2,a:'center'});T(n2(g.t,2),cxs[14]+7,y+3.2,{s:6.2,a:'center'});
-        T(':',cxs[18]+5.5,y+3.2,{s:6,a:'center',c:150});T(':',cxs[19]+5.5,y+3.2,{s:6,a:'center',c:150})}
+        T(g.ser||'',C(1),y+3.2,{s:5.8,a:'center',w:COL[1][1]-1});T(g.ini,C(2),y+3.2,{s:6.4,a:'center'});T(fim,C(3),y+3.2,{s:6.4,a:'center'});
+        T('X',C(g.side==='D'?5:4),y+3.3,{s:7,b:true,a:'center'});T('X',C(gr),y+3.3,{s:7,b:true,a:'center'});
+        T(n2(g.len,2),C(11),y+3.2,{s:6.4,a:'center'});T(n2(g.w,2),C(12),y+3.2,{s:6.4,a:'center'});T(n2(g.e,3),C(13),y+3.2,{s:6.4,a:'center'});T(n2(g.t,2),C(14),y+3.2,{s:6.4,a:'center'})}
       // gestão de horários (à direita): 7 serviços × 4 linhas
       const gx=x+2,gw=291-gx;box(gx,y0,gw,hh,[235,235,235]);T('Gestão de horários',gx+gw/2,y0+5,{s:6.5,a:'center'});
       REL_ATV.forEach(([k,t],i)=>{const o=hor[k]||{},y=y0+hh+i*4*rh;box(gx,y,gw,rh,[245,245,245]);T(t,gx+gw/2,y+3.2,{s:6,a:'center'});
@@ -5314,16 +5315,21 @@ const PROD=(function(){
         box(gx,y+2*rh,gw/2,rh);box(gx+gw/2,y+2*rh,gw/2,rh);T(o.i||':',gx+gw/4,y+2*rh+3.3,{s:7,b:!!o.i,a:'center',c:o.i?20:150});T(o.f||':',gx+gw*3/4,y+2*rh+3.3,{s:7,b:!!o.f,a:'center',c:o.f?20:150});
         box(gx,y+3*rh,gw,rh);T('Obs.: '+(o.o||''),gx+1,y+3*rh+3.2,{s:5.5,w:gw-2})});
       // observações
-      const oy=y0+hh+28*rh+1.5;box(6,oy,285,11);T('Observações:',7,oy+3,{s:6});
+      const oy=y0+hh+28*rh+1.5;box(6,oy,285,12.5);T('Observações:',7,oy+3.2,{s:6.2,b:true});
       {const ob=[String(r.obs||'').trim()];for(const p of ['eng','enc','fis']){const a=A0[p];if(!a)continue;if(a.status==='assinado'&&String(a.obs||'').trim())ob.push(`${PAPEL[p]} (${a.assinado_nome}): ${String(a.obs).trim()}`);if(a.status==='devolvido')ob.push(`DEVOLVIDO PARA CORREÇÃO por ${PAPEL[p]} (${a.devolvido_nome}): ${String(a.devolvido_motivo||'').trim()}`)}
-        const txt=ob.filter(Boolean).join(' | ');let sz=6.5;for(const z of [6.5,5.8,5.2,4.6,4]){doc.setFontSize(z);sz=z;if(doc.splitTextToSize(txt,281).length*z*0.3528*1.15<=8)break}T(txt,8,oy+5.6,{s:sz,w:281})}
+        const txt=ob.filter(Boolean).join('\n'),legW=segs.some(g=>g.rmp&&(g.rmp.esp||g.rmp.ext>0||g.rmp.add))?64:0;
+        // linhas: a 1ª ao lado de "Observações:", as demais na largura toda; até 4 linhas (a fonte diminui se precisar)
+        doc.setFont('helvetica','bold');doc.setFontSize(6.2);const lx=7+doc.getTextWidth('Observações:')+1.6;doc.setFont('helvetica','normal');
+        const linhas=z=>{doc.setFontSize(z);const out=[];for(const par of txt.split(/\n+/)){let cur='';for(const w of par.split(/\s+/).filter(Boolean)){const lim=out.length?283:291-lx-2-legW;const t=cur?cur+' '+w:w;if(doc.getTextWidth(t)<=lim)cur=t;else{if(cur)out.push(cur);cur=w}}if(cur)out.push(cur)}return out};
+        let sz=6.5,L=linhas(sz);for(const z of [6.5,6,5.5,5,4.6,4.2]){sz=z;L=linhas(z);if(L.length<=4)break}
+        L.slice(0,4).forEach((l,i)=>T(l,i?7:lx,oy+3.2+i*2.85,{s:sz}))}
       // rodapé: usina, massa, produção, fresado, assinaturas
-      const by=oy+15;T(`Usina: ${r.usina||''}`,10,by,{s:7.2});T(`Projeto da massa: ${r.projeto||''}`,10,by+4,{s:7.2});T(`Densidade: ${n2(e.densidade,3)} t/m3`,10,by+8,{s:7.2});
+      const by=oy+16;T(`Usina: ${r.usina||''}`,10,by,{s:7.2});T(`Projeto da massa: ${r.projeto||''}`,10,by+4,{s:7.2});T(`Densidade: ${n2(e.densidade,3)} t/m3`,10,by+8,{s:7.2});
       T(`Bota Espera: ${r.bota||''}`,10,by+12,{s:7.2,w:66});T(`Caminhões de fresado: ${r.fres_cam===''||r.fres_cam==null?'-':r.fres_cam}`,10,by+16,{s:7.2});T(`Elaborado por: ${r.elaborado_por||e.resp||''}`,10,by+20,{s:7.2,b:true,w:70});
       T(`Qtd. usinada: ${n2(us,2)} t`,80,by,{s:7.2});T(`Qtd. aplicada: ${n2(apl,2)} t`,80,by+4,{s:7.2});T(`Qtd. sobra: ${n2(us-apl,2)} t`,80,by+8,{s:7.2,b:true});
 
       [['eng','Engenheiro de Produção','Neovia Restauração'],['enc','Encarregado de obras','Neovia Restauração'],['fis','Fiscalização','Via Araucária']].forEach(([p,t,em],i)=>{const sx=148+i*48,sy=by+6,a=A0[p];
-        if(a&&a.status==='assinado'){if(a.assinatura)try{doc.addImage(a.assinatura,'PNG',sx+4,sy-9,32,10.5)}catch(x){}T(`${a.assinado_nome}${a.assinado_funcao?' ('+a.assinado_funcao+')':''} · ${new Date(a.assinado_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}`,sx+20,sy+6.6,{s:4.8,a:'center',w:46})}
+        if(a&&a.status==='assinado'){if(a.assinatura)try{doc.addImage(a.assinatura,'PNG',sx+3,sy-9.4,30,10)}catch(x){}T(new Date(a.assinado_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}).replace(',',''),sx+40,sy+0.2,{s:4,a:'right',c:110})}
         doc.line(sx,sy+1,sx+40,sy+1);T(a&&a.status==='assinado'?a.assinado_nome:(r[p==='enc'?'encarregado':p]||''),sx+20,sy+3.6,{s:5.6,a:'center',w:42});T(t,sx+20,sy+9.3,{s:5.6,a:'center'});T(em,sx+20,sy+11.8,{s:5.6,a:'center'})});
       T('As dimensões apresentadas neste documento poderão sofrer alterações após conferência pela fiscalização.',290,206,{s:6,a:'right'});
       T(`Rev16 - Elaborada em 18/09/2026 · gerado pelo Localizador de Estacas${pages>1?` · página ${pg+1}/${pages}`:''}`,290,209,{s:5,a:'right',c:110})}
@@ -5458,7 +5464,7 @@ const PROD=(function(){
     const resumo={numero:sum.rel.numero,data:sum.data,obra:sum.obra,equipe:sum.equipe,n:segs.length,usinado:sum.rel.usinado,aplicado:sum.rel.aplicado,sobra:sum.rel.sobra};
     try{await window.RdoDB.save(sum,raw);
       if(window.RdoDB.assCreate)await window.RdoDB.assCreate([{tok:tk.eng,papel:'eng',nome:sum.rel.eng,dep:null},{tok:tk.enc,papel:'enc',nome:sum.rel.encarregado,dep:tk.eng},{tok:tk.fis,papel:'fis',nome:sum.rel.fis,dep:tk.eng}]
-        .map(o=>{const x=pesById(RL[o.papel+'P']);return {...o,...(x?{pessoa:x.id,nome:x.nome}:{}),tipo:'RDO',envio:id,pdf:tp,resumo,grupo:{eng:tk.eng,enc:tk.enc,fis:tk.fis}}}),{tok:tp,data:pdf,envio:id});
+        .map(o=>{const x=pesById(RL[o.papel+'P']);return {...o,...(x?{pessoa:x.id,nome:x.nome}:{}),tipo:'RDO',envio:id,pdf:tp,resumo,grupo:{eng:tk.eng,enc:tk.enc,fis:tk.fis}}}),{tok:tp,data:pdf,envio:id,lay:2});
       store.set('rdoResp',{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||'',usina:RL.usina,projeto:RL.projeto,massa:RL.massa});
       for(const f of ex)f.envio={id,st:'aguardando'};CM.rel=Object.assign(relNew(),{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||'',usina:RL.usina,projeto:RL.projeto,massa:RL.massa});store.set(CMK,CM);cmRender();
       const pe=pesById(RL.engP),url=pe?pesUrl(pe.id):assUrl(tk.eng);setTimeout(()=>{const m=$('cmMsg');if(!m)return;if(pe){m.innerHTML=`RDO de ${brD(CM.date)} (${esc(sum.rel.numero)}) gerado: ${segs.length} segmento(s), ${fmt(t,1)} t. Já está pendente na página de assinaturas de <b>${esc(pe.nome)}</b> (Engenheiro de Produção)${RL.encP||RL.fisP?'; encarregado e fiscal recebem na página deles quando ele assinar':''}. <button type="button" class="pd-b rd-v" data-pslk="${esc(pe.id)}">Copiar endereço dele</button> <a class="pd-b rd-v" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('RDO de '+brD(CM.date)+' ('+EQ_CURTO(CM.equipe||'')+')'+' aguardando a sua assinatura: '+url)}">Avisar no WhatsApp</a>. Acompanhe na Central de RDOs.`;return}
@@ -6054,7 +6060,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='30/11/2026 17:30';
+  const CUR_VER='30/11/2026 18:06';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';

@@ -337,7 +337,7 @@ onAuthStateChanged(auth,async user=>{
         assSubscribe:cb=>onSnapshot(collection(db,'rdo_assin'),{includeMetadataChanges:true},s=>cb(s.docs.map(d=>({...d.data(),id:d.id,__pend:d.metadata.hasPendingWrites}))),e=>cb(null,e)),
         assCreate:(docs,pdf)=>{const b=writeBatch(db);for(const o of docs)b.set(doc(db,'rdo_assin',o.tok),{...o,status:'pendente',criado_por:user.email,criado_em:Date.now()});
           for(const o of docs)if(o.pessoa)b.update(doc(db,'assinantes',o.pessoa),{docs:arrayUnion(o.tok)});
-          if(pdf)b.set(doc(db,'rdo_pdf',pdf.tok),{pdf:pdf.data,envio:pdf.envio,criado_por:user.email,criado_em:Date.now()});return track(b.commit())},
+          if(pdf)b.set(doc(db,'rdo_pdf',pdf.tok),{pdf:pdf.data,envio:pdf.envio,...(pdf.lay?{lay:+pdf.lay}:{}),criado_por:user.email,criado_em:Date.now()});return track(b.commit())},
         assDel:(toks,pdf)=>{const b=writeBatch(db);for(const t of toks)b.delete(doc(db,'rdo_assin',t));if(pdf)b.delete(doc(db,'rdo_pdf',pdf));return track(b.commit())},
         pesSubscribe:cb=>onSnapshot(collection(db,'assinantes'),s=>cb(s.docs.map(d=>({...d.data(),id:d.id}))),e=>cb(null,e)),
         can:isAdm||!!prm.create,admin:isAdm}}
@@ -361,7 +361,7 @@ onAuthStateChanged(auth,async user=>{
         assCreate:(docs,pdf)=>{const b=writeBatch(db);for(const o of docs)b.set(doc(db,'rdo_assin',o.tok),{...o,status:'pendente',criado_por:user.email,criado_em:Date.now()});
           // o documento entra na caixa de assinaturas da pessoa cadastrada (página pessoal de assinaturas)
           for(const o of docs)if(o.pessoa)b.update(doc(db,'assinantes',o.pessoa),{docs:arrayUnion(o.tok)});
-          if(pdf)b.set(doc(db,'rdo_pdf',pdf.tok),{pdf:pdf.data,envio:pdf.envio,criado_por:user.email,criado_em:Date.now()});return track(b.commit())},
+          if(pdf)b.set(doc(db,'rdo_pdf',pdf.tok),{pdf:pdf.data,envio:pdf.envio,...(pdf.lay?{lay:+pdf.lay}:{}),criado_por:user.email,criado_em:Date.now()});return track(b.commit())},
         // responsáveis pelas assinaturas (cadastro): cada pessoa tem um endereço próprio com as assinaturas pendentes
         pesSubscribe:cb=>onSnapshot(collection(db,'assinantes'),{includeMetadataChanges:true},s=>cb(s.docs.map(d=>({...d.data(),id:d.id,__pend:d.metadata.hasPendingWrites}))),e=>cb(null,e)),
         pesCreate:p=>track(setDoc(doc(db,'assinantes',p.id),{id:p.id,nome:String(p.nome||'').slice(0,120),funcao:String(p.funcao||'').slice(0,80),papel:p.papel,ativo:true,docs:[],criado_por:user.email,criado_em:Date.now()})),
