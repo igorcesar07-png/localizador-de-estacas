@@ -1413,11 +1413,14 @@ table.an-t td small{color:var(--muted)}table.an-t tr.an-on td{background:color-m
 .hprow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-top:10px}
 .hpchk{display:flex;align-items:center;gap:8px;font:600 14px var(--body);color:var(--ink)}.hpchk input{width:18px;height:18px}
 .hplimpa{min-height:36px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:700 14px var(--body)}
-.hpday{margin:18px 0 0}.hpdh{display:flex;align-items:baseline;gap:10px;margin:0 2px 8px}
+.hpday{margin:14px 0 0;padding:10px;border-radius:14px;background:color-mix(in srgb,var(--ink) 3%,transparent);border:1px solid var(--line)}.hpday.alt{background:color-mix(in srgb,#1D4ED8 6%,transparent)}
+.hpdh{display:flex;align-items:center;gap:8px;margin:0 2px 8px;padding-left:8px;border-left:4px solid var(--ink)}
+.hprel{font:800 11px/1 var(--body);text-transform:uppercase;letter-spacing:.06em;color:#fff;background:#B42318;padding:4px 8px;border-radius:999px}
 .hpdh h2{margin:0;font:800 14px/1.2 var(--cond);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
 .hpcnt{font:700 12px/1 var(--body);color:var(--muted);background:var(--surface-2);border:1px solid var(--line);padding:4px 9px;border-radius:999px}
 .hpcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
-.hpcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;display:flex;flex-direction:column;min-width:0}
+.hpcard{--eqc:#475569;background:var(--surface);border:1px solid color-mix(in srgb,var(--eqc) 30%,var(--line));border-left:6px solid var(--eqc);border-radius:14px;padding:12px 12px 9px;display:flex;flex-direction:column;min-width:0}
+.hpdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--eqc);margin-right:7px;vertical-align:1px}.hpcard .hpeq{color:var(--eqc)}
 .hpcard.exc{opacity:.6}
 .hpeq{margin:0;font:800 18px/1.2 var(--cond);letter-spacing:.04em;text-transform:uppercase;color:var(--ink);overflow-wrap:anywhere}
 .hpx{font:700 11px/1 var(--body);letter-spacing:0;text-transform:none;color:var(--bad);border:1px solid currentColor;border-radius:999px;padding:2px 7px;vertical-align:middle}
@@ -1435,6 +1438,13 @@ table.an-t td small{color:var(--muted)}table.an-t tr.an-on td{background:color-m
 .hpempty{margin:18px 2px;color:var(--muted)}
 @media (max-width:760px){.hpgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hpgrid>.hpeqf,.hpgrid>.hpq{grid-column:1/-1}.hpcards{grid-template-columns:1fr}}
 @media (max-width:760px){.hpbtns{flex-wrap:nowrap;gap:5px}.hpb{flex:1 1 auto;min-width:0;padding:5px 7px;gap:5px;font-size:13px}.hpb span{overflow:hidden;text-overflow:ellipsis}}
+/* celular: cartões compactos */
+@media (max-width:760px){.hpday{padding:8px;margin-top:10px}.hpcards{gap:8px}.hpcard{padding:9px 10px 7px;border-radius:12px}.hpeq{font-size:15px}
+  .hptr{margin-top:4px;font-size:13px}.hpkm{font-size:13.5px;margin-top:1px}.hpsv{margin-top:6px;padding:5px 8px}.hpsvh{display:none}.hpsvl{font-size:13px}.hpt b{font-size:16px}
+  .hpbtns{margin-top:7px;padding-top:6px;flex-wrap:nowrap!important}.hpb{min-height:32px;font-size:12.5px;padding:4px 6px}.hpb.rdo{flex:1 1 auto!important;order:-1}.hpb.del span{display:none}.hpb.del{flex:0 0 38px}
+  .hpcard .lg{display:none}.hpdh .lg{display:none}.hpcards .hpcard .sh{display:inline}.hpcard{display:grid;grid-template-columns:1fr auto;column-gap:8px}.hpcard>.hpeq,.hpcard>.hpsv,.hpcard>.hpbtns{grid-column:1/-1}.hpcard>.hptr{grid-column:1}.hpcard>.hpkm{grid-column:2;grid-row:2;align-self:center;margin:4px 0 0;font-weight:700}
+  .hpdh h2{font-size:13px}.hpcnt{padding:3px 8px}}
+.hpcard .sh{display:none}
 @media (max-width:350px){.hpb svg{display:none}}
 .pend{margin:0 16px;border-radius:10px;padding:10px 12px;background:var(--bad-bg);border:1px solid var(--bad);font-size:14px;line-height:1.4}
 #repView{position:fixed;inset:0;z-index:3000;background:#5C645F;display:flex;flex-direction:column}
@@ -1886,7 +1896,7 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
     <a href="#rdo" data-page="rdo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h3l2-6h6l2 6h3"/><path d="M8 12V6h8v6"/><path d="M12 3v3"/></svg><span>RDO<small>Massa aplicada e envio dos apontamentos do dia</small></span></a>
     <a href="#admin" data-page="admin" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M17 7l1.5 1.5L21 6"/></svg><span>Administração<small>Usuários, perfis e permissões</small></span></a>
   </div>
-  <div class="dfoot">Versão 30/11/2026 18:12 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
+  <div class="dfoot">Versão 30/11/2026 18:18 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
 </nav>
 <template id="menuIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></template>
 
@@ -2612,10 +2622,10 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
 
 <script src="lib/leaflet.js"></script>
 <script src="lib/leaflet-rotate-src.js"></script>
-<script>window.APP_BUILD="20261130211239";</script>
-<script src="native.js?v=20261130211239"></script>
-<script src="firebase-config.js?v=20261130211239"></script>
-<script src="auth.js?v=20261130211239"></script>
+<script>window.APP_BUILD="20261130211845";</script>
+<script src="native.js?v=20261130211845"></script>
+<script src="firebase-config.js?v=20261130211845"></script>
+<script src="auth.js?v=20261130211845"></script>
 
 </body>
 </html>

@@ -4317,19 +4317,24 @@ function utmToLL(E,N,zone,south){const a=6378137,f=1/298.257222101,k0=0.9996,e2=
     try{data=await Promise.race([DB().get(id),new Promise((_,rej)=>setTimeout(()=>rej(new Error('tempo esgotado')),12000))])}catch(e){say('Não foi possível ler os dados desta programação (sem internet?).');return}
     if(!data||!data.rows){say('Dados desta programação não encontrados.');return}
     const err=window.__cmFromHist(sum,data);if(err==='cancelado')return;if(err){say(err);return}location.hash='#rdo'}
+  // cor fixa por equipe (segue a equipe, não a posição na lista)
+  const EQC=[[/sandro|dreno/i,'#0E7490'],[/johonatan/i,'#1D4ED8'],[/raimundo/i,'#C2410C']],EQX=['#7C3AED','#047857','#BE185D','#A16207','#475569'];
+  const eqCor=e=>{for(const [re,c] of EQC)if(re.test(e||''))return c;let h=0;for(const ch of String(e||''))h=(h*31+ch.charCodeAt(0))>>>0;return EQX[h%EQX.length]};
+  const hojeISO=()=>{const t=new Date();return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`};
+  const relDia=d=>{const t=new Date(hojeISO()+'T12:00:00'),x=new Date(d+'T12:00:00'),n=Math.round((x-t)/864e5);return n===0?'Hoje':n===1?'Amanhã':n===-1?'Ontem':''};
   function render(){if(!$('hpList'))return;renderFilters();const L=filtered();
     $('hpCount').textContent=`${L.length} programaç${L.length===1?'ão':'ões'}`;
     if(ERR){$('hpMsg').hidden=false;$('hpMsg').textContent='Não foi possível ler o histórico'+(ERR.code==='permission-denied'?': sem permissão.':'. Confira a conexão.')}else if(!$('hpMsg').dataset.keep)$('hpMsg').hidden=true;
     if(!READY){$('hpList').innerHTML='<p class="hpempty">Carregando o histórico…</p>';return}
     if(!L.length){$('hpList').innerHTML=`<p class="hpempty">${ALL.length?'Nenhuma programação com estes filtros.':'Nenhuma programação salva ainda. Na Calculadora, gere o relatório e toque em <b>Salvar no histórico</b>.'}</p>`;return}
     const by=new Map();for(const r of L.sort((a,b)=>a.data<b.data?1:a.data>b.data?-1:a.equipe.localeCompare(b.equipe,'pt'))){if(!by.has(r.data))by.set(r.data,[]);by.get(r.data).push(r)}
-    $('hpList').innerHTML=[...by].map(([d,rs])=>`<section class="hpday"><header class="hpdh"><h2>${esc(WD(d))}, ${brD(d)}</h2><span class="hpcnt">${rs.length} programaç${rs.length===1?'ão':'ões'}</span></header>
-      <div class="hpcards">${rs.map(r=>`<article class="hpcard${r.excluido?' exc':''}" data-id="${esc(r.id)}">
-        <h3 class="hpeq">${esc(r.equipe)}${r.excluido?' <span class="hpx">Excluída</span>':''}</h3>
+    $('hpList').innerHTML=[...by].map(([d,rs],di)=>`<section class="hpday${di%2?' alt':''}"><header class="hpdh"><h2>${esc(WD(d))}, ${brD(d)}</h2>${relDia(d)?`<span class="hprel">${relDia(d)}</span>`:''}<span class="hpcnt" title="${rs.length} programaç${rs.length===1?'ão':'ões'}">${rs.length}<span class="lg"> programaç${rs.length===1?'ão':'ões'}</span></span></header>
+      <div class="hpcards">${rs.map(r=>`<article class="hpcard${r.excluido?' exc':''}" data-id="${esc(r.id)}" style="--eqc:${eqCor(r.equipe)}">
+        <h3 class="hpeq"><i class="hpdot" aria-hidden="true"></i>${esc(r.equipe)}${r.excluido?' <span class="hpx">Excluída</span>':''}</h3>
         <p class="hptr"><span class="hprod">${rodTxt(r)}</span>${PISTA[r.pista]?`<span class="hpfx">${esc(PISTA[r.pista])}</span>`:''}</p>
-        <p class="hpkm">Km ${esc(r.kmA)} ao Km ${esc(r.kmB)}</p>
+        <p class="hpkm"><span class="lg">Km </span>${esc(r.kmA)}<span class="lg"> ao Km</span><span class="sh"> →</span> ${esc(r.kmB)}</p>
         <div class="hpsv"><span class="hpsvh">Serviços</span>${servHtml(r)}</div>
-        ${r.excluido?'':`<div class="hpbtns"><button type="button" class="hpb" data-open="${esc(r.id)}">${IC.open}<span>Visualizar / Editar</span></button><button type="button" class="hpb" data-rep="${esc(r.id)}">${IC.rep}<span>Relatório</span></button><button type="button" class="hpb rdo" data-rdo="${esc(r.id)}"${r.nSeg?'':' disabled title="Sem panos de pavimentação"'}>${IC.rdo}<span>Exportar para o RDO</span></button><button type="button" class="hpb del" data-del="${esc(r.id)}" data-acl="histprog:delete">${IC.del}<span>Excluir</span></button></div>`}
+        ${r.excluido?'':`<div class="hpbtns"><button type="button" class="hpb" data-open="${esc(r.id)}">${IC.open}<span class="lg">Visualizar / Editar</span><span class="sh">Editar</span></button><button type="button" class="hpb" data-rep="${esc(r.id)}">${IC.rep}<span>Relatório</span></button><button type="button" class="hpb rdo" data-rdo="${esc(r.id)}"${r.nSeg?'':' disabled title="Sem panos de pavimentação"'}>${IC.rdo}<span class="lg">Exportar para o RDO</span><span class="sh">RDO</span></button><button type="button" class="hpb del" data-del="${esc(r.id)}" data-acl="histprog:delete">${IC.del}<span>Excluir</span></button></div>`}
       </article>`).join('')}</div></section>`).join('')}
   function say(t){const m=$('hpMsg');m.hidden=false;m.textContent=t;m.dataset.keep='1';setTimeout(()=>{delete m.dataset.keep},6000)}
   async function load(id,report){const sum=ALL.find(r=>r.id===id);if(!sum)return;
@@ -6098,7 +6103,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='30/11/2026 18:12';
+  const CUR_VER='30/11/2026 18:18';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
