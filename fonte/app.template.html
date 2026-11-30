@@ -1762,7 +1762,7 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
     <p class="msub" id="manSub">Pano de pavimentação que não está no projeto. Entra na lista de segmentos, nos totais e no relatório da programação; o projeto não muda.</p>
     <div class="mgrid">
       <div class="fld"><label for="manSol">Solução *</label><select id="manSol" required></select></div>
-      <div class="fld"><label for="manCls">Classificação *</label><select id="manCls" required><option value="">Selecione…</option><option>TRO</option><option>Monitoramento</option><option>Retrabalho</option></select></div>
+      <div class="fld"><label for="manCls">Classificação *</label><select id="manCls" required><option value="">Selecione…</option><option>TRO</option><option>Monitoramento</option><option>Retrabalho</option><option value="RMP">RMP (segmento adicional ao projeto)</option></select></div>
       <div class="fld"><label for="manSent">Sentido *</label><select id="manSent" required><option value="C">Crescente</option><option value="D">Decrescente</option></select></div>
       <div class="fld"><label for="manFx">Faixa *</label><select id="manFx" required></select></div>
       <div class="fld"><label for="manIni">Estaca inicial *</label><input id="manIni" class="km" inputmode="text" autocomplete="off" placeholder="ex.: 236+300" required></div>
@@ -2794,7 +2794,7 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
     ['manIni','manFim','manLen','manW','manE'].forEach(i=>$(i).removeAttribute('aria-invalid'));
     const code=$('manSol').value,side=$('manSent').value,fxv=$('manFx').value,fx=fxv.startsWith('X:')?fxv.slice(2):'',cls=$('manCls').value;
     const grp=fx?(isDrnCode(code)?'DRN':'F1'):fxv,L=LANES.findIndex(l=>l.grp===grp&&l.side===side);
-    if(!code)return err('manSol','Escolha a solução.');if(!cls)return err('manCls','Escolha a classificação: TRO, monitoramento ou retrabalho.');if(L<0)return err('manFx','Faixa não encontrada para este sentido.');
+    if(!code)return err('manSol','Escolha a solução.');if(!cls)return err('manCls','Escolha a classificação: TRO, monitoramento, retrabalho ou RMP (segmento adicional ao projeto).');if(L<0)return err('manFx','Faixa não encontrada para este sentido.');
     const A=Data.parseKm($('manIni').value.trim()),B=Data.parseKm($('manFim').value.trim());
     if(A.err)return err('manIni','Estaca inicial: '+A.err);if(B.err)return err('manFim','Estaca final: '+B.err);
     if(Math.abs(A.s-B.s)<1e-6)return err('manFim','A estaca final deve ser diferente da inicial.');
@@ -3286,7 +3286,7 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
     const ORD=L.ordem||'exec',subOf=sd=>ORD==='man'?'na ordem definida na Calculadora':ORD==='asc'?'estaca inicial da menor para a maior':ORD==='desc'?'estaca inicial da maior para a menor':sd==='C'?'da menor para a maior estaca':'da maior para a menor estaca';
     for(const r of P.seq){if(!cur||cur.side!==r.L0.side){cur={side:r.L0.side,title:'Pista '+SIDE[r.L0.side].toLowerCase(),sub:subOf(r.L0.side),panos:[]};sides.push(cur)}
       const inf=r.p.info,inc=!r.excl&&r.miss.length>0,v=cellVals(r);
-      cur.panos.push({ord:ordTxt(r.ord),ini:Data.nameAt(r.ini),fim:Data.nameAt(r.fim),lane:`${SIDE[r.L0.side]} · ${r.m&&r.m.fx?r.m.fx:r.L0.name}`,code:inf.code,desc:inf.desc+(r.manual?' · '+(r.m&&r.m.cls?r.m.cls:'manual')+' ('+r.p.tag+')':''),color:inf.color,ink:inf.ink,manual:!!r.manual,tag:r.p.tag,obs:r.obs||'',
+      cur.panos.push({ord:ordTxt(r.ord),ini:Data.nameAt(r.ini),fim:Data.nameAt(r.fim),lane:`${SIDE[r.L0.side]} · ${r.m&&r.m.fx?r.m.fx:r.L0.name}`,code:inf.code,desc:inf.desc+(r.manual?' · '+(r.m&&r.m.cls?(r.m.cls==='RMP'?'RMP – adicional ao projeto':r.m.cls):'manual')+' ('+r.p.tag+')':''),color:inf.color,ink:inf.ink,manual:!!r.manual,tag:r.p.tag,obs:r.obs||'',
         meta:`${v.ext} m · larg. ${r.w!=null?nf(r.w,2)+' m':'sem largura'} · área ${r.area!=null?nf(r.area,1)+' m²':'-'} · esp. ${r.excl?'-':r.e!=null?nf(r.e,1)+' cm':'sem espessura'}${r.eCustom?` (alterada; projeto ${r.eProj!=null?nf(r.eProj,1)+' cm':'—'})`:''}`,
         esp:r.excl?'não leva CBUQ':r.e!=null?nf(r.e,r.e%1?1:0)+' cm'+(r.eCustom?` · alterada (projeto ${r.eProj!=null?nf(r.eProj,r.eProj%1?1:0)+' cm':'—'})`:''):'sem espessura',eAlt:!!r.eCustom,espOk:!r.excl&&r.e!=null,espColor:r.excl||r.e==null?null:r.eCustom?'#FDE68A':inf.color,espInk:r.eCustom?'#7C2D12':inf.ink,
         larg:r.w!=null?nf(r.w,2)+' m':'sem largura',largOk:r.w!=null,ext:nf(r.len,r.len%1?1:0)+' m',area:r.area!=null?nf(r.area,1)+' m²':'-',
@@ -3298,8 +3298,8 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
       // saídas do próprio segmento, dentro do trecho, sem repetir estaca de divisa; ordem do sentido de execução
       const sai=[],saiL=[];(r.sai||[]).forEach((k,j)=>{if(!r.manual){const id=r.L0.side+'|'+k;if(SEEN.has(id))return;SEEN.add(id)}sai.push(k);saiL.push((r.saiL||[])[j]??SAIDA_M)});
       const sm=saiL.reduce((x,y)=>x+y,0);nSaiTot+=sai.length;saiMTot+=sm;
-      saidas.push({ord:ordTxt(r.ord),serial:r.serial||'',code:inf.code,desc:inf.desc+(r.manual?' · '+(r.m&&r.m.cls?r.m.cls:'manual')+' ('+r.p.tag+')':''),color:inf.color,ink:inf.ink,pista:SIDE[r.L0.side],ini,fim,n:sai.length,sai,m:sm});
-      cur.panos.push({drn:true,ord:ordTxt(r.ord),ini,fim,lane:`${SIDE[r.L0.side]} · ${r.m&&r.m.fx?r.m.fx:'lado '+(r.L0.side==='C'?'direito':'esquerdo')}`,code:inf.code,desc:inf.desc+(r.manual?' · '+(r.m&&r.m.cls?r.m.cls:'manual')+' ('+r.p.tag+')':''),manual:!!r.manual,tag:r.p.tag,color:inf.color,ink:inf.ink,
+      saidas.push({ord:ordTxt(r.ord),serial:r.serial||'',code:inf.code,desc:inf.desc+(r.manual?' · '+(r.m&&r.m.cls?(r.m.cls==='RMP'?'RMP – adicional ao projeto':r.m.cls):'manual')+' ('+r.p.tag+')':''),color:inf.color,ink:inf.ink,pista:SIDE[r.L0.side],ini,fim,n:sai.length,sai,m:sm});
+      cur.panos.push({drn:true,ord:ordTxt(r.ord),ini,fim,lane:`${SIDE[r.L0.side]} · ${r.m&&r.m.fx?r.m.fx:'lado '+(r.L0.side==='C'?'direito':'esquerdo')}`,code:inf.code,desc:inf.desc+(r.manual?' · '+(r.m&&r.m.cls?(r.m.cls==='RMP'?'RMP – adicional ao projeto':r.m.cls):'manual')+' ('+r.p.tag+')':''),manual:!!r.manual,tag:r.p.tag,color:inf.color,ink:inf.ink,
         line:`${inf.code} – ${inf.desc} | Est. ${ini} a ${fim} | ${ext}`,ext,prof:profOf(inf.code)||inf.esp||'-',sai,nSai:sai.length,
         chips:[['Serial',r.serial||'—','ser',!!r.serial],['Extensão',ext,'',true],['Profundidade',profOf(inf.code)||inf.esp||'-','',true],['Qtd. de saídas',String(sai.length),'',true]],
         qty:nf(r.len,0),unit:'m',inc:false,serial:r.serial||'',obs:r.obs||''})}
@@ -3638,7 +3638,7 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
       const id=cmId(`${I.data}|${I.equipe}|${r.p.tag}`,used);
       const seqOk=!!prev&&prev.direction===dir&&prev.lane===lane&&cmStationEnd(prev.start,prev.length,prev.direction)===start;
       const end=cmStationEnd(start,len,dir);if(end!==fimApp)warn.push(`${lbl}: estaca final ${fimApp} no app; o Controle de Massa calcula ${end} (inicial ${dir==='Decrescente'?'−':'+'} ${String(len).replace('.',',')} m)`);
-      const f={id,start,end,direction:dir,lane,length:len,width:w,thickness:e,sequential:seqOk};fres.push(f);rdo[id]={over:{},obs:(r.obs||'').slice(0,1000)};prev=f}
+      const f={id,start,end,direction:dir,lane,length:len,width:w,thickness:e,sequential:seqOk,...(r.manual&&r.m&&r.m.cls==='RMP'?{classe:'RMP'}:{})};fres.push(f);rdo[id]={over:{},obs:(r.obs||'').slice(0,1000)};prev=f}
     const area=fres.reduce((a,f)=>a+f.length*f.width,0),lenT=fres.reduce((a,f)=>a+f.length,0);
     const wAll=num(($('cWAll')||{}).value);
     const out={version:3,job:P.srck==='B4'?'BR373':'BR277',date:I.data,resp:(window.ACL&&ACL.user&&(ACL.user.name||ACL.user.email))||'',density:num(P.L.dens)>0?num(P.L.dens):2.528,usinado:0,plate:'',accum:0,trucksTotal:null,truckNo:1,truckFull:true,truckLeft:0,tolerance:0,
@@ -6350,8 +6350,10 @@ const PROD=(function(){
   function cmRmp(){const by={};for(const f of CM.fres){f.rmp=null;if(f.origem)(by[f.origem.id]=by[f.origem.id]||[]).push(f)}
     for(const f of CM.fres){const ep=f.espProjeto!=null?f.espProjeto:null;const esp=ep!=null&&Math.abs(f.thickness-ep)>1e-4;f.rmp=esp?{esp:true,ext:0}:null}
     for(const f of CM.fres){if(f.origem||!f.prog||f.prog.length==null)continue;const exc=Math.round(((f.length||0)-f.prog.length)*100)/100;if(exc>0.5)f.rmp=Object.assign(f.rmp||{esp:false},{ext:exc})}
-    for(const [id,l] of Object.entries(by)){const o=l[0].origem;const soma=l.reduce((a,f)=>a+f.length,0),exc=Math.round((soma-o.length)*100)/100;if(exc>0.005){const t=o.acr==='inicio'?l[0]:l[l.length-1];t.rmp=Object.assign(t.rmp||{esp:false},{ext:exc})}}}
-  const rmpTx=f=>f.rmp?[f.rmp.esp?`RMP de espessura (${fmt(f.thickness*100,1)} × ${fmt(f.espProjeto*100,1)} cm)`:'',f.rmp.ext?`RMP de extensão (+${fmt(f.rmp.ext,2)} m)`:''].filter(Boolean).join(' · '):'';
+    for(const [id,l] of Object.entries(by)){const o=l[0].origem;const soma=l.reduce((a,f)=>a+f.length,0),exc=Math.round((soma-o.length)*100)/100;if(exc>0.005){const t=o.acr==='inicio'?l[0]:l[l.length-1];t.rmp=Object.assign(t.rmp||{esp:false},{ext:exc})}}
+    // segmento incluído na Calculadora como "RMP (segmento adicional ao projeto)"
+    for(const f of CM.fres)if(f.classe==='RMP')f.rmp=Object.assign(f.rmp||{esp:false,ext:0},{add:true})}
+  const rmpTx=f=>f.rmp?[f.rmp.add?`RMP: segmento adicional ao projeto (${fmt(f.length||0,2)} m)`:'',f.rmp.esp?`RMP de espessura (${fmt(f.thickness*100,1)} × ${fmt(f.espProjeto*100,1)} cm)`:'',f.rmp.ext?`RMP de extensão (+${fmt(f.rmp.ext,2)} m)`:''].filter(Boolean).join(' · '):'';
   // segmento marcado como "ainda não fresado" fica fora de todas as contas até o apontador marcar como fresado
   const tot=l0=>{const l=l0.filter(f=>!f.naoFres);return {n:l.length,ext:l.reduce((a,f)=>a+(f.length||0),0),v:l.reduce((a,f)=>a+vol(f),0),t:l.reduce((a,f)=>a+mas(f),0)}};
   function cmAlert(){const u=CM.usinado||0,tol=u*(CM.tolerance||0)/100;let s,lbl;
