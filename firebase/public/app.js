@@ -5102,9 +5102,10 @@ const PROD=(function(){
       <div class="cm-g2"><div class="fld"><label for="cmDens">Densidade do CBUQ (t/m³)</label><input id="cmDens" type="number" step="0.001" inputmode="decimal" value="${CM.density||''}"></div>
       <div class="fld"><label for="cmUsi">Massa total usinada do dia (t)</label><input id="cmUsi" type="number" step="0.01" inputmode="decimal" value="${CM.usinado||''}"></div></div>
       <div class="cm-kpi"><div><b>${T.n}</b><span>segmentos fresados${CM.fres.length>T.n?` <small>(+${CM.fres.length-T.n} ainda não fresado${CM.fres.length-T.n>1?'s':''})</small>`:''}</span></div><div><b>${fmt(Tx.ext,1)}</b><span>m executados</span></div><div><b>${fmt(Tx.t,2)}</b><span>t executadas</span></div><div><b>${fmt((CM.usinado||0)-Tx.t,2)}</b><span>t usinado − executado</span></div></div>
-      ${CM.fres.length?`<div class="cm-list">${(()=>{let acc=0;return CM.fres.map((f,i)=>{const P=f.prog||null,st=fSt(f),lock=!!f.envio,off=!!f.naoFres&&!lock;if(!off)acc+=mas(f)||0;const al=CM.rdo[f.id]&&CM.rdo[f.id].over&&Object.keys(CM.rdo[f.id].over).length;
+      ${CM.fres.length?`<div class="cm-leg" aria-label="Legenda das cores"><span><i style="background:#15803D"></i>Projeto (sem RMP)</span><span><i style="background:#E07B00"></i>RMP de espessura ou extensão</span><span><i style="background:#C62828"></i>Segmento adicional (RMP)</span></div><div class="cm-list">${(()=>{let acc=0;return CM.fres.map((f,i)=>{const P=f.prog||null,st=fSt(f),lock=!!f.envio,off=!!f.naoFres&&!lock;if(!off)acc+=mas(f)||0;const al=CM.rdo[f.id]&&CM.rdo[f.id].over&&Object.keys(CM.rdo[f.id].over).length;
         const inp=(k,v,step,lbl,unit,df)=>`<label class="cm-in${st==='prog'?' req':''}"><span>${lbl}</span><span class="cm-iw"><input type="number" step="${step}" inputmode="decimal" data-fi="${i}" data-fk="${k}" value="${v??''}"${lock?' disabled':''}><em>${unit}</em></span>${df||''}</label>`;
-        return `<article class="cm-seg st-${st}${off?' cm-off':''}" data-i="${i}">
+        const rc=f.rmp&&f.rmp.add?'rc-add':f.rmp&&(f.rmp.esp||f.rmp.ext)?'rc-alt':'rc-ok';
+        return `${i?`<div class="cm-insb"><button type="button" data-cm="addat" data-i="${i}" aria-label="Adicionar um segmento entre o pano ${i} e o pano ${i+1}" title="Adicionar segmento aqui">+</button></div>`:''}<article class="cm-seg st-${st} ${rc}${off?' cm-off':''}" data-i="${i}">
           <div class="cm-hd"><span class="cm-grip" title="Toque e segure o cartão para mudar a posição">${IC.grip}</span><b class="cm-n">${i+1}</b>
             <div class="cm-sh"><span class="cm-stc" style="background:${FST[st][1]}">${FST[st][0]}</span>${lock?'':`<button type="button" class="cm-fz${off?' off':''}" data-cm="nfres" data-i="${i}" aria-pressed="${!off}" title="${off?'Ainda não fresado: fora das contas. Toque quando for fresado.':'Fresado: entra nas contas. Toque para tirar da conta (ainda não fresado).'}">${off?'○ Ainda não fresado':'✓ Fresado'}</button>`}</div>
             ${lock?'':`<div class="cm-act"><button type="button" data-cm="ed" data-i="${i}" aria-label="Editar o pano ${i+1}" title="Editar">${IC.ed}</button><button type="button" data-cm="cut" data-i="${i}" aria-label="Dividir / RMP" title="Dividir / RMP">${IC.cut}</button><button type="button" class="cm-x" data-cm="del" data-i="${i}" aria-label="Excluir o pano ${i+1}" title="Excluir">${IC.x}</button></div>`}</div>
@@ -5471,6 +5472,8 @@ const PROD=(function(){
     root.addEventListener('click',e=>{const b=e.target.closest('[data-clh]');if(!b)return;e.stopPropagation();const r=REL(),k=b.dataset.clh,h=+b.dataset.h,i=r[k].indexOf(h);if(i>=0)r[k].splice(i,1);else r[k].push(h);store.set(CMK,CM);b.setAttribute('aria-pressed',i<0);b.textContent=i<0?'X':'';const au=root.querySelector(`[data-cla="${k}"][data-h="${h}"]`);if(au)au.textContent=i<0?'':'X'},true);
     root.addEventListener('click',e=>{const t=e.target.closest('[data-cmtab]');if(t){CMTAB=t.dataset.cmtab;store.set('massa.tab',CMTAB);cmRender();return}
       const b=e.target.closest('[data-cm]');if(!b)return;const a=b.dataset.cm,i=+b.dataset.i;const mn=root.querySelector('.cm-menu');if(mn)mn.open=false;
+      // + entre dois cartões: novo segmento nessa posição, começando no fim do anterior (mesmo sentido e faixa)
+      if(a==='addat'){const pv=CM.fres[i-1]||{};cmDlg('Novo segmento',{lane:pv.lane||1,direction:pv.direction||'Crescente',start:pv.start?cmEnd(pv):'',width:pv.width||n(CM.planWidth)||3.5,thickness:pv.thickness||n(CM.planThickness)||0.05,__pos:i+1},'pano',x=>{x.adic=true;const pos=x.__pos-1;delete x.__pos;x.id=cmId();if(x.espProjeto==null)x.espProjeto=x.thickness;CM.fres.splice(Math.min(pos,CM.fres.length),0,x);cmSeqFix();cmSave()});return}
       if(a==='add')cmDlg('Novo segmento',{lane:1,direction:'Crescente',width:n(CM.planWidth)||3.5,thickness:n(CM.planThickness)||0.05},'pano',x=>{x.adic=true;const pos=x.__pos-1;delete x.__pos;x.id=cmId();if(x.espProjeto==null)x.espProjeto=x.thickness;CM.fres.splice(Math.min(pos,CM.fres.length),0,x);cmSeqFix();cmSave()});
       else if(a==='ed'){const f=CM.fres[i];cmDlg('Editar pano '+(i+1),Object.assign({},f,{__pos:i+1}),'pano',x=>{const pos=x.__pos-1;delete x.__pos;Object.assign(f,x);if(pos!==i){CM.fres.splice(i,1);CM.fres.splice(Math.min(pos,CM.fres.length),0,f)}cmSeqFix();cmSave()})}
       else if(a==='del'){if(confirm('Excluir o pano '+(i+1)+'?')){const [f]=CM.fres.splice(i,1);delete CM.rdo[f.id];delete CM.applied[f.id];cmSeqFix();cmSave()}}
@@ -5499,7 +5502,7 @@ const PROD=(function(){
     let DG=null,DGskip=0;
     const dgOk=t=>!t.closest('input,select,textarea,button,a,label,.cm-act');
     const dgStart=(x,y,t)=>{const art=t.closest('.cm-list .cm-seg');if(!art||!dgOk(t))return;const st={art,x0:x,y0:y,y,on:false};st.tm=setTimeout(()=>dgOn(st),420);DG=st};
-    function dgOn(st){if(DG!==st)return;const list=st.art.parentElement,cards=[...list.children],sc=st.art.closest('.cscroll')||document.scrollingElement;
+    function dgOn(st){if(DG!==st)return;const list=st.art.parentElement,cards=[...list.children].filter(c=>c.classList.contains("cm-seg")),sc=st.art.closest('.cscroll')||document.scrollingElement;
       st.on=true;st.list=list;st.cards=cards;st.i=cards.indexOf(st.art);st.j=st.i;st.sc=sc;st.s0=sc.scrollTop;const gap=parseFloat(getComputedStyle(list).rowGap)||8;
       st.mids=cards.map(c=>{const r=c.getBoundingClientRect();return r.top+r.height/2+st.s0});st.h=st.art.getBoundingClientRect().height+gap;
       list.classList.add('cm-dragging');st.art.classList.add('cm-drag');try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}
@@ -6051,7 +6054,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='30/11/2026 16:25';
+  const CUR_VER='30/11/2026 16:37';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
