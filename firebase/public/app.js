@@ -5707,7 +5707,21 @@ const PROD=(function(){
         ${assCel(r,c)}${mailCel(r,c)}
         <td>${fl.length&&preCorte(r)?`<span class="rm-sit pc" title="${esc(corteTit())}">Antes do corte</span><small>falta: ${fl.map(x=>FALTA_N[x]).join(', ')}</small>`:fl.length?`<span class="rm-sit pend">Pendente</span><small>falta: ${fl.map(x=>FALTA_N[x]).join(', ')}</small>`:'<span class="rm-sit ok">✓ Completo</span>'}</td></tr>`}).join('')}</tbody></table>${l.length>400?`<p class="pd-note">Mostrando 400 de ${l.length}. O relatório em Excel traz todos.</p>`:''}`;
     try{const h=sessionStorage.getItem('rmFoco');if(h){sessionStorage.removeItem('rmFoco');const el=document.getElementById('rm-'+h);if(el){el.scrollIntoView({block:'center'});el.classList.add('rm-foco')}}}catch(e){}}
+  // envio das fotos em segundo plano: o diálogo não espera o servidor; a fila do app guarda e envia quando houver sinal
+  const UPQ=new Map(),UPERR=[];
+  function upUi(){const el=$('rmUpSt');if(!el)return;const n=UPQ.size;el.hidden=!n&&!UPERR.length;el.innerHTML=n?`Enviando ${n} foto(s) do RMP em segundo plano… pode continuar usando o app.`:UPERR.length?`${UPERR.length} foto(s) não foram enviadas. <button type="button" class="pd-b rd-v" id="rmUpR">Tentar de novo</button>`:'';
+    const b=$('rmUpR');if(b)b.onclick=()=>{const l=UPERR.splice(0);for(const m of l)rmUp(m)}}
+  function rmUp(m){let p;try{p=window.RmpDB.saveMedia(m)}catch(e){p=Promise.reject(e)}UPQ.set(m.id,p);upUi();Promise.resolve(p).then(()=>{UPQ.delete(m.id);upUi()},()=>{UPQ.delete(m.id);UPERR.push(m);upUi()})}
   async function rmMedia(id){if(RMEDIA.has(id))return RMEDIA.get(id);try{const m=await window.RmpDB.getMedia(id);if(m)RMEDIA.set(id,m);return m}catch(e){return null}}
+  async function bmpOf(blob,side){try{if(window.createImageBitmap){const b0=await createImageBitmap(blob,{imageOrientation:'from-image'});const sc=Math.min(1,side/Math.max(b0.width,b0.height));if(sc>=1)return b0;
+        const b1=await createImageBitmap(blob,{imageOrientation:'from-image',resizeWidth:Math.round(b0.width*sc),resizeHeight:Math.round(b0.height*sc),resizeQuality:'high'});b0.close&&b0.close();return b1}}catch(e){}
+    const u=URL.createObjectURL(blob);try{return await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('formato de imagem não suportado neste navegador'));im.src=u})}finally{setTimeout(()=>URL.revokeObjectURL(u),2000)}}
+  const blobUrl=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
+  async function jpg(src,side,q){const w0=src.naturalWidth||src.width,h0=src.naturalHeight||src.height,sc=Math.min(1,side/Math.max(w0,h0)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w0*sc));c.height=Math.max(1,Math.round(h0*sc));
+    c.getContext('2d').drawImage(src,0,0,c.width,c.height);const b=await new Promise(res=>c.toBlob?c.toBlob(res,'image/jpeg',q):res(null));c.width=c.height=0;return b?blobUrl(b):c.toDataURL('image/jpeg',q)}
+  // foto do RMP: 1600 px (cabe no registro do servidor) + miniatura de 256 px (abre na hora, sem baixar a foto inteira)
+  async function prepFoto(blob){const bm=await bmpOf(blob,1600);try{let data=await jpg(bm,1600,0.8);if(data.length>700000)data=await jpg(bm,1280,0.7);if(data.length>700000)data=await jpg(bm,1024,0.6);
+      return {data,th:await jpg(bm,256,0.6)}}finally{bm.close&&bm.close()}}
   async function comprFoto(file){const u=URL.createObjectURL(file);try{const img=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=u});
       let side=1600,q=0.72,out='';for(let k=0;k<8;k++){const sc=Math.min(1,side/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
         c.getContext('2d').drawImage(img,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<700000)break;if(q>0.5)q-=0.1;else side=Math.round(side*0.8)}
@@ -5749,26 +5763,24 @@ const PROD=(function(){
       <p class="pd-note" id="rmDE" aria-live="polite"></p>
       <div class="pd-acts"><button type="button" class="pd-b" id="rmDC">${w?'Cancelar':'Fechar'}</button>${w?'<button type="button" class="pd-b pri" id="rmDS">Salvar</button>':''}</div></div>`;
     d.hidden=false;const close=()=>{d.hidden=true};$('rmDC').onclick=close;
+    D.th=Object.assign({},c.th||{},D.th||{});
     async function thumbs(){for(const [k] of FT){const box=d.querySelector(`[data-th="${k}"]`);const ids=D.fotos[k];
-        box.innerHTML=ids.length?ids.map(i=>`<span class="rm-iw"><button type="button" class="rm-img" data-big="${esc(i)}"><span class="pd-note">carregando…</span></button>${w?`<button type="button" class="rm-x" data-rmx="${esc(i)}" data-rmk="${k}" aria-label="Excluir esta foto" title="Excluir esta foto">×</button>`:''}</span>`).join(''):'<span class="pd-note">Sem foto.</span>';
-        for(const i of ids){const m=await rmMedia(i);const el=box.querySelector(`[data-big="${CSS.escape(i)}"]`);if(el)el.innerHTML=m?`<img src="${m.data}" alt="${esc(k)}">`:'<span class="pd-note">indisponível (sem internet?)</span>'}}}
+        box.innerHTML=ids.length?ids.map(i=>`<span class="rm-iw"><button type="button" class="rm-img" data-big="${esc(i)}">${D.th[i]?`<img src="${D.th[i]}" alt="${esc(k)}">`:'<span class="pd-note">carregando…</span>'}</button>${w?`<button type="button" class="rm-x" data-rmx="${esc(i)}" data-rmk="${k}" aria-label="Excluir esta foto" title="Excluir esta foto">×</button>`:''}</span>`).join(''):'<span class="pd-note">Sem foto.</span>';
+        for(const i of ids){if(D.th[i])continue;const m=await rmMedia(i);const el=box.querySelector(`[data-big="${CSS.escape(i)}"]`);if(el)el.innerHTML=m?`<img src="${m.data}" alt="${esc(k)}">`:'<span class="pd-note">indisponível (sem internet?)</span>'}}}
     thumbs();
+    async function addFotos(list,k,extra){const E=$('rmDE');let ok=0,er=[];
+      for(let n=0;n<list.length;n++){const it=list[n],blob=it.blob||it;E.textContent=`Preparando foto ${n+1} de ${list.length}…`;
+        try{const P=await prepFoto(blob);const m={id:newId(),reg:id,cat:k,tipo:'foto',mime:'image/jpeg',data:P.data,bytes:Math.round(P.data.length*0.75),criado_em:Date.now(),...(extra?extra(it):{})};
+          RMEDIA.set(m.id,m);D.fotos[k].push(m.id);D.th[m.id]=P.th;ok++;thumbs();rmUp(m)}catch(x){er.push(x.message||String(x))}}
+      E.textContent=(ok?`${ok} foto(s) adicionada(s); o envio continua em segundo plano. Toque em Salvar.`:'')+(er.length?` Não foi possível preparar ${er.length}: ${er[0]}`:'')}
     d.querySelectorAll('input[type=file][data-cat]').forEach(inp=>inp.onchange=async e=>{const k=inp.dataset.cat,fs=[...(e.target.files||[])];e.target.value='';
-      for(const f of fs){try{$('rmDE').textContent='Comprimindo foto…';const data=await comprFoto(f);if(data.length>950000)throw new Error('foto grande demais');
-        const m={id:newId(),reg:id,cat:k,tipo:'foto',mime:'image/jpeg',data,bytes:Math.round(data.length*0.75),criado_em:Date.now()};
-        await window.RmpDB.saveMedia(m);RMEDIA.set(m.id,m);D.fotos[k].push(m.id);$('rmDE').textContent='Foto adicionada. Toque em Salvar.'}catch(x){$('rmDE').textContent='Não foi possível adicionar a foto: '+(x.message||x)}}thumbs()});
+      await addFotos(fs,k)});
     // rascunho do diálogo (motivos, observação, patologias e fotos) enquanto a câmera está aberta
     d.onclick=async e=>{if(e.target===d){close();return}
       const x=e.target.closest('[data-rmx]');if(x){if(!confirm('Excluir esta foto do RMP?'))return;const k=x.dataset.rmk;D.fotos[k]=D.fotos[k].filter(i=>i!==x.dataset.rmx);$('rmDE').textContent='Foto excluída. Toque em Salvar.';thumbs();return}
-      const ap=e.target.closest('[data-app]');if(ap){const k=ap.dataset.app;rmPickApp(RFOTO.find(f=>f[0]===k)[1],async list=>{let n=0;
-          for(const f of list){try{$('rmDE').textContent='Comprimindo foto…';const data=await comprFoto(f.blob);if(data.length>950000)throw new Error('foto grande demais');
-            const m={id:newId(),reg:id,cat:k,tipo:'foto',mime:'image/jpeg',data,bytes:Math.round(data.length*0.75),criado_em:Date.now(),origem:'foto-geo',foto_t:f.t||null,foto_estaca:f.stake||null};
-            await window.RmpDB.saveMedia(m);RMEDIA.set(m.id,m);D.fotos[k].push(m.id);n++}catch(x){$('rmDE').textContent='Não foi possível adicionar a foto: '+(x.message||x)}}
-          if(n)$('rmDE').textContent=`${n} foto(s) da Foto georreferenciada adicionada(s). Toque em Salvar.`;thumbs()});return}
+      const ap=e.target.closest('[data-app]');if(ap){const k=ap.dataset.app;rmPickApp(RFOTO.find(f=>f[0]===k)[1],list=>addFotos(list,k,f=>({origem:'foto-geo',foto_t:f.t||null,foto_estaca:f.stake||null})));return}
       const cam=e.target.closest('[data-cam]');if(cam){const k=cam.dataset.cam;
-        window.FotoGeo.tirar({rotulo:RFOTO.find(f=>f[0]===k)[1],voltar:'#rmp',esconder:d}).then(async blob=>{try{$('rmDE').textContent='Comprimindo foto…';const data=await comprFoto(blob);if(data.length>950000)throw new Error('foto grande demais');
-          const m={id:newId(),reg:id,cat:k,tipo:'foto',mime:'image/jpeg',data,bytes:Math.round(data.length*0.75),criado_em:Date.now()};await window.RmpDB.saveMedia(m);RMEDIA.set(m.id,m);D.fotos[k].push(m.id);$('rmDE').textContent='Foto da câmera adicionada. Toque em Salvar.';thumbs()}
-          catch(x){$('rmDE').textContent='Não foi possível adicionar a foto: '+(x.message||x)}}).catch(()=>{});return}};
+        window.FotoGeo.tirar({rotulo:RFOTO.find(f=>f[0]===k)[1],voltar:'#rmp',esconder:d}).then(blob=>addFotos([blob],k)).catch(()=>{});return}};
     d.addEventListener('click',async e=>{const b=e.target.closest('[data-big]');if(!b)return;const m=await rmMedia(b.dataset.big);if(!m)return;
       let v=$('rmView');if(!v){v=document.createElement('div');v.id='rmView';v.className='pd-dlg rm-view';document.body.appendChild(v)}v.innerHTML=`<img src="${m.data}" alt="Foto do RMP"><button type="button" class="pd-b" id="rmVC">Fechar</button>`;v.hidden=false;v.onclick=()=>v.hidden=true});
     if(w)$('rmDS').onclick=async()=>{const E=$('rmDE');try{$('rmDS').disabled=true;
@@ -5777,7 +5789,8 @@ const PROD=(function(){
           await rmSave(r,{tipos:tp,patologias:pt.slice(0,10)});
           // a patologia também vira o motivo do segmento na Produção executada
           try{if((n0.motivos||[]).join('|')!==pt.join('|'))await salvaNota(id,{motivos:pt,txt:n0.txt||''})}catch(x){}}
-        else await rmSave(r,{fotos:Object.assign({},rmDocBase(r,RMPC.get(id)||{}).fotos,{[step]:D.fotos[step]})});
+        else{const F=Object.assign({},rmDocBase(r,RMPC.get(id)||{}).fotos,{[step]:D.fotos[step]}),all=new Set([].concat(...Object.values(F))),th={};for(const [i,v] of Object.entries(D.th||{}))if(all.has(i))th[i]=v;
+          await rmSave(r,{fotos:F,th})}
         close()}catch(x){E.textContent='Não foi possível salvar: '+(x.message||x);$('rmDS').disabled=false}}}
   /* ----- arquivo do RMP (modelo FO.VIAARAUCARIA.ENG.007), assinaturas, ZIP e e-mail ----- */
   const CONTR={B4:{c:'VIAR-GDA-470-2026-NEOVIA',o:'RESTAURAÇÃO DE PAVIMENTO BLOCO 4',n:'470',rod:'BR-373 · Bloco 04'},B23:{c:'VIAR-GDA-430-2026-NEOVIA',o:'RESTAURAÇÃO DE PAVIMENTO BLOCOS 2 E 3',n:'430',rod:'BR-277'}};
@@ -5884,6 +5897,8 @@ const PROD=(function(){
     [['Gestão de Obras (VA)',29],['Qualidade (VA)',159],['Projetos (VA)',291],['Superintendência / Diretoria (VA)',419]].forEach(([t,x])=>{R(P(x),P(148),P(125),P(51));T(t,P(x+62.5),P(155),{s:4.8,a:'center'})});
     bar(215,12,'IMPLEMENTAÇÃO DA MP (plano de ação, prazos, responsáveis, aplicação)',LAV);R(P(27),P(227),P(524),P(58));R(P(27),P(285),P(524),P(61));R(P(220),P(290),P(134),P(50));T('Qualidade (VA)',P(287),P(297),{s:4.8,a:'center'});
     // anexos: fotos
+    // baixa as fotos em paralelo (antes era uma por vez)
+    if(!opt.semFotos)await Promise.all([].concat(...['patologia','espessura','assinado'].map(k=>(c.fotos||{})[k]||[])).map(i=>rmMedia(i)));
     if(!opt.semFotos){let ax=0;for(const [k,t] of [['patologia','FOTO DA PATOLOGIA'],['espessura','FOTO DA LINHA MOSTRANDO A ESPESSURA'],['assinado','RMP ASSINADO EM PAPEL']]){const ids=(c.fotos||{})[k]||[];if(!ids.length)continue;ax++;
       for(let i=0;i<ids.length;i++){const m=await rmMedia(ids[i]);if(!m)continue;if(i%2===0){doc.addPage();T(`ANEXO ${ax} – ${t}${ids.length>1?` (${i+1}${i+1<ids.length?'–'+(i+2):''} de ${ids.length})`:''}`,105,14,{s:9,b:true,a:'center'});T(`${a.numero||'RMP'} · ${rodBlk(r)} · ${a.estIni||val(r,'ini')} a ${a.estFim||val(r,'fim')} · ${brD(r.data)}`,105,19,{s:7,a:'center',c:80})}
         try{const im=opt.small?await jpgSmall(m.data,900,0.55):await jpgSmall(m.data,1600,0.8);const bw=186,bh=125,sc=Math.min(bw/im.w,bh/im.h),w=im.w*sc,h=im.h*sc;doc.addImage(im.d,'JPEG',105-w/2,(i%2===0?24:154)+(bh-h)/2,w,h)}catch(e){}}}}
@@ -6088,7 +6103,8 @@ function doGet(){return ContentService.createTextOutput('Envio de RMP ativo.')}`
       ext:extOf(r),qt:u==='—'?'—':fmt(q,u==='und'?0:1)+' '+u,eq:eqOf(r),motivo:notaTxt(r),prim:r.prim?`${r.prim.fam}${r.prim.esp?' '+fmt(r.prim.esp*100,1)+' cm':''} em ${brD(r.prim.data)}`:'',
       rmpSim:r.cls==='projeto'&&r.rmp.length>0,rmp:r.cls!=='projeto'?'não se aplica':r.rmp.length?`Sim — ${esc(rmpTxt(r))} · ${rmpOk(r)?'<b style="color:#1E7A4C">completo ✓</b>':preCorte(r)?'antes da data de corte':'<b style="color:#C27A00">pendente</b>'}`:'Não',fotos:nf>0}}
   async function fotosHtml(id){const c=RMPC.get(id)||{},f=c.fotos||{};const ids=[].concat(f.assinado||[],f.patologia||[],f.espessura||[]).slice(0,6);if(!ids.length)return '';
-    const ms=await Promise.all(ids.map(rmMedia));return ms.filter(Boolean).map(m=>`<img src="${m.data}" alt="Foto do RMP">`).join('')||'<small>fotos indisponíveis (sem internet?)</small>'}
+    const th=c.th||{};if(ids.every(i=>th[i]))return ids.map(i=>`<img src="${th[i]}" alt="Foto do RMP">`).join('');
+    const ms=await Promise.all(ids.map(i=>th[i]?{data:th[i]}:rmMedia(i)));return ms.filter(Boolean).map(m=>`<img src="${m.data}" alt="Foto do RMP">`).join('')||'<small>fotos indisponíveis (sem internet?)</small>'}
   setTimeout(initWatch,1200);
   return {info,fotosHtml,rmpOk,rmpFalta,execRecs,idx,has,resolve,importBuffer,check,W,meta:()=>META,seg:()=>SEG,stat:()=>STAT};
 })();
@@ -6103,7 +6119,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='30/11/2026 18:18';
+  const CUR_VER='30/11/2026 18:20';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
