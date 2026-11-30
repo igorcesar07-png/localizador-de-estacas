@@ -577,8 +577,15 @@ Layers.init();renderFilters();
 const Extra=(function(){
   const OBK=window.__mapB4===map?'B4':'B23',ORK=OBK==='B4'?'B4':'277',PG=OBK==='B4'?'mapab4':'mapa',fOk=f=>canF(PG,f);
   const mppX=z=>156543.03392*Math.cos(Geo.lat0*Math.PI/180)/Math.pow(2,z),exagX=z=>Math.max(1,5*mppX(z)/3.6);
+  // executado numa camada própria, sempre por cima do projeto e das revisões (o desenho na mesma tela trocava a ordem ao alternar a revisão)
+  if(!map.getPane('mxExec')){map.createPane('mxExec').style.zIndex=460;map.createPane('mxExecTop').style.zIndex=470}
+  const exR=L.canvas({padding:0.5,tolerance:8,pane:'mxExec'}),hlR=L.canvas({padding:0.5,pane:'mxExecTop'});
   const exL=L.layerGroup().addTo(map),revL=L.layerGroup().addTo(map),difL=L.layerGroup().addTo(map),hlL=L.layerGroup().addTo(map);
-  const ST={exec:fOk('exec')&&store.get('mxExec',true),rev:'',dif:true};let VL=[],VM=null,DIFS=[];
+  const ST={exec:fOk('exec')&&store.get('mxExec',true),rev:'',dif:true,cor:store.get('mxCor','cls'),pista:store.get('mxPista',{C:true,D:true}),fx:store.get('mxFx',{F1:true,F23:true,AC:true,X:true})};
+  // cor pela espessura executada (escala sequencial, do fino ao grosso) e faixa do filtro
+  const ESP_C=[[3,'#F2D541'],[4,'#B5DE2B'],[5,'#6ECE58'],[6,'#35B779'],[7,'#1F9E89'],[8,'#26828E'],[10,'#31688E'],[12,'#3E4989'],[99,'#482878']];
+  const espCm=r=>r.esp?Math.round(r.esp*1000)/10:null,espCol=r=>{const c=espCm(r);if(c==null)return '#9AA19C';for(const [v,col] of ESP_C)if(c<=v+0.05)return col;return ESP_C[ESP_C.length-1][1]};
+  const fxOf=L0=>['F1','F23','AC'].includes(L0.grp)?L0.grp:'X';let VL=[],VM=null,DIFS=[];
   const CC={projeto:'#16A34A',TRO:'#7C3AED',Monitoramento:'#0E7C86',retrabalho:'#EA580C',outro:'#7A5AC8'};
   const colOf=r=>r.cls==='retrabalho'?CC.retrabalho:r.extra==='TRO'?CC.TRO:r.extra==='Monitoramento'?CC.Monitoramento:r.extra?CC.outro:CC.projeto;
   const clsTxt=r=>r.cls==='retrabalho'?'Retrabalho':r.extra?r.extra+' (fora de projeto)':'Projeto';
@@ -603,14 +610,22 @@ const Extra=(function(){
   function focus(id){const r=window.PROD&&(window.PROD.resolve()[OBK]||[]).find(x=>x.id===id);if(!r||r.a==null||r.b==null)return false;const L0=LANES[r.L]||LANES[2];
     try{map.invalidateSize()}catch(e){}const mid=(r.a+r.b)/2;map.setView(ptAt(mid,L0.off*exagX(18)),Math.max(18,map.getZoom()));
     setTimeout(()=>{const k=exagX(map.getZoom()),m=mppX(map.getZoom());hlL.clearLayers();const pts=lineAt(r.a,r.b,L0.off*k);
-      L.polyline(pts,{renderer,color:'#FFD400',weight:Math.max(10,(L0.w*k/m)*0.42+10),opacity:.75,lineCap:'round',interactive:false}).addTo(hlL);
+      L.polyline(pts,{renderer:hlR,color:'#FFD400',weight:Math.max(10,(L0.w*k/m)*0.42+10),opacity:.75,lineCap:'round',interactive:false}).addTo(hlL);
       L.popup({maxWidth:330}).setLatLng(ptAt(mid,L0.off*k)).setContent(popup(r)).openOn(map);setTimeout(()=>hlL.clearLayers(),12000)},400);return true}
   function tryFoco(){const f=window.__mxFoco;if(!f||f.k!==OBK)return;if(!window.PROD||!window.PROD.has(OBK)){setTimeout(tryFoco,700);return}window.__mxFoco=null;setTimeout(()=>focus(f.id),350)}
-  function drawExec(){exL.clearLayers();if(!ST.exec||!fOk('exec')||!window.PROD||!window.PROD.has(OBK==='B4'?'B4':'B23'))return;const k=exagX(map.getZoom()),m=mppX(map.getZoom());
-    for(const r of window.PROD.resolve()[OBK]){if(r.a==null||r.b==null||r.L<0||!(r.b>r.a))continue;const L0=LANES[r.L];if(!L0)continue;const o=L0.off*k,pts=lineAt(r.a,r.b,o);
-      const w=Math.max(2,L0.grp==='DRN'?2.5:(L0.w*k/m)*0.42);
-      L.polyline(pts,{renderer,color:'#fff',weight:w+2.5,opacity:.95,lineCap:'butt',interactive:false}).addTo(exL);
-      L.polyline(pts,{renderer,color:colOf(r),weight:w,opacity:1,lineCap:'butt'}).bindPopup(()=>popup(r),{maxWidth:330}).addTo(exL)}}
+  function drawExec(){exL.clearLayers();if(!ST.exec||!fOk('exec')||!window.PROD||!window.PROD.has(OBK==='B4'?'B4':'B23'))return;const z=map.getZoom(),k=exagX(z),m=mppX(z);
+    const L1=window.PROD.resolve()[OBK].filter(r=>{if(r.a==null||r.b==null||r.L<0||!(r.b>r.a))return false;const L0=LANES[r.L];return L0&&ST.pista[L0.side]!==false&&ST.fx[fxOf(L0)]!==false});
+    const cor=r=>ST.cor==='esp'?espCol(r):colOf(r),esps=new Set(),LBL=[];
+    for(const r of L1){const L0=LANES[r.L],o=L0.off*k,pts=lineAt(r.a,r.b,o);const w=Math.max(2,L0.grp==='DRN'?2.5:(L0.w*k/m)*0.42);if(espCm(r)!=null)esps.add(espCm(r));
+      L.polyline(pts,{renderer:exR,color:'#fff',weight:w+2.5,opacity:.95,lineCap:'butt',interactive:false}).addTo(exL);
+      L.polyline(pts,{renderer:exR,color:cor(r),weight:w,opacity:1,lineCap:'butt'}).bindPopup(()=>popup(r),{maxWidth:330}).addTo(exL);
+      // divisa entre segmentos executados: traço escuro atravessando a faixa no início e no fim de cada segmento
+      if(L0.grp!=='DRN'&&z>=16){const hw=(w/2+2)*m;for(const s0 of [r.a,r.b])L.polyline([ptAt(s0,o-hw),ptAt(s0,o+hw)],{renderer:exR,color:'#1A1E1C',weight:z>=18?2.5:1.6,opacity:.95,interactive:false}).addTo(exL)}
+      // rótulo com a espessura no meio do segmento (zoom de perto)
+      if(z>=18&&L0.grp!=='DRN'&&espCm(r)!=null&&(r.b-r.a)>=8&&(ll=>{const q=map.latLngToContainerPoint(ll);if(LBL.some(u=>Math.abs(u.x-q.x)<48&&Math.abs(u.y-q.y)<18))return false;LBL.push(q);return true})(ptAt((r.a+r.b)/2,o)))L.marker(ptAt((r.a+r.b)/2,o),{pane:'mxExecTop',interactive:false,keyboard:false,icon:L.divIcon({className:'mx-esp',html:`<span>${f1(espCm(r),espCm(r)%1?1:0)} cm</span>`,iconSize:null})}).addTo(exL)}
+    const lg=map.getContainer().querySelector('.mx-legx');if(lg)lg.innerHTML=ST.cor==='esp'?[...esps].sort((a,b)=>a-b).map(c=>`<span><i style="background:${espCol({esp:c/100})}"></i>${f1(c,c%1?1:0)} cm</span>`).join('')||'<small>sem espessura informada</small>'
+      :[['Projeto',CC.projeto],['TRO',CC.TRO],['Monitoramento',CC.Monitoramento],['Retrabalho',CC.retrabalho]].map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('');
+    const nn=map.getContainer().querySelector('.mx-exn');if(nn)nn.textContent=`${L1.length} segmento(s) executado(s) no filtro.`}
   map.on('popupopen',async e=>{const el=e.popup.getElement();const b=el&&el.querySelector('[data-fts]');if(!b||!window.PROD)return;try{b.innerHTML=await window.PROD.fotosHtml(b.dataset.fts)}catch(x){b.innerHTML='<small>fotos indisponíveis</small>'}});
   // revisões
   function vModel(json){const codes=json.codes.map(c=>OBK==='B4'&&c==='G'?'FS':c),R2=json.rows,DREN={R:'DR',P:'DP'};const byO=new Map();
@@ -640,12 +655,16 @@ const Extra=(function(){
   const okEx=fOk('exec'),okRev=fOk('rev');
   C.onAdd=()=>{const d=L.DomUtil.create('div','mx-ctl');d.innerHTML=`<details${store.get('mxOpen',false)?' open':''}><summary>Camadas</summary>
       ${okEx?`<label class="mx-ck"><input type="checkbox" class="mx-ex"${ST.exec?' checked':''}> Executado (produção)</label>
-      <div class="mx-leg">${[['Projeto',CC.projeto],['TRO',CC.TRO],['Monitoramento',CC.Monitoramento],['Retrabalho',CC.retrabalho]].map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div>`:''}
+      <div class="mx-exf"><div class="mx-row"><span>Cor por</span><label><input type="radio" name="mxcor${OBK}" value="cls"${ST.cor!=='esp'?' checked':''}> classificação</label><label><input type="radio" name="mxcor${OBK}" value="esp"${ST.cor==='esp'?' checked':''}> espessura</label></div>
+        <div class="mx-row"><span>Pista</span>${[['C','Crescente'],['D','Decrescente']].map(([k,t])=>`<label><input type="checkbox" data-mxp="${k}"${ST.pista[k]!==false?' checked':''}> ${t}</label>`).join('')}</div>
+        <div class="mx-row"><span>Faixa</span>${[['F1','1'],['F23','2/3'],['AC','Acost.'],['X','Outras']].map(([k,t])=>`<label><input type="checkbox" data-mxf="${k}"${ST.fx[k]!==false?' checked':''}> ${t}</label>`).join('')}</div></div>
+      <div class="mx-leg mx-legx"></div><small class="mx-exn"></small>`:''}
       ${okRev?`<fieldset class="mx-revs"><legend>Revisões do projeto</legend><div class="mx-rev"></div></fieldset>
       <label class="mx-ck"><input type="checkbox" class="mx-df" checked> Destacar o que mudou</label><div class="mx-dif"></div>`:''}</details>`;
     L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);
     d.querySelector('details').addEventListener('toggle',e=>store.set('mxOpen',e.target.open));
-    if(okEx)d.querySelector('.mx-ex').onchange=e=>{ST.exec=e.target.checked;store.set('mxExec',ST.exec);drawExec()};
+    if(okEx){d.querySelector('.mx-ex').onchange=e=>{ST.exec=e.target.checked;store.set('mxExec',ST.exec);drawExec()};
+      d.querySelector('.mx-exf').onchange=e=>{const t=e.target;if(t.name==='mxcor'+OBK){ST.cor=t.value;store.set('mxCor',ST.cor)}else if(t.dataset.mxp){ST.pista[t.dataset.mxp]=t.checked;store.set('mxPista',ST.pista)}else if(t.dataset.mxf){ST.fx[t.dataset.mxf]=t.checked;store.set('mxFx',ST.fx)}drawExec()}}
     if(okRev){d.querySelector('.mx-rev').onchange=e=>{if(e.target.name==='mxrev')setRev(e.target.value)};d.querySelector('.mx-df').onchange=e=>{ST.dif=e.target.checked;drawRev()}}return d};
   // camadas por permissão: sem nenhuma das duas, o controle "Camadas" não aparece
   if(okEx||okRev)C.addTo(map);
@@ -1130,8 +1149,15 @@ Layers.init();renderFilters();B4.renderNote();
 const Extra=(function(){
   const OBK=window.__mapB4===map?'B4':'B23',ORK=OBK==='B4'?'B4':'277',PG=OBK==='B4'?'mapab4':'mapa',fOk=f=>canF(PG,f);
   const mppX=z=>156543.03392*Math.cos(Geo.lat0*Math.PI/180)/Math.pow(2,z),exagX=z=>Math.max(1,5*mppX(z)/3.6);
+  // executado numa camada própria, sempre por cima do projeto e das revisões (o desenho na mesma tela trocava a ordem ao alternar a revisão)
+  if(!map.getPane('mxExec')){map.createPane('mxExec').style.zIndex=460;map.createPane('mxExecTop').style.zIndex=470}
+  const exR=L.canvas({padding:0.5,tolerance:8,pane:'mxExec'}),hlR=L.canvas({padding:0.5,pane:'mxExecTop'});
   const exL=L.layerGroup().addTo(map),revL=L.layerGroup().addTo(map),difL=L.layerGroup().addTo(map),hlL=L.layerGroup().addTo(map);
-  const ST={exec:fOk('exec')&&store.get('mxExec',true),rev:'',dif:true};let VL=[],VM=null,DIFS=[];
+  const ST={exec:fOk('exec')&&store.get('mxExec',true),rev:'',dif:true,cor:store.get('mxCor','cls'),pista:store.get('mxPista',{C:true,D:true}),fx:store.get('mxFx',{F1:true,F23:true,AC:true,X:true})};
+  // cor pela espessura executada (escala sequencial, do fino ao grosso) e faixa do filtro
+  const ESP_C=[[3,'#F2D541'],[4,'#B5DE2B'],[5,'#6ECE58'],[6,'#35B779'],[7,'#1F9E89'],[8,'#26828E'],[10,'#31688E'],[12,'#3E4989'],[99,'#482878']];
+  const espCm=r=>r.esp?Math.round(r.esp*1000)/10:null,espCol=r=>{const c=espCm(r);if(c==null)return '#9AA19C';for(const [v,col] of ESP_C)if(c<=v+0.05)return col;return ESP_C[ESP_C.length-1][1]};
+  const fxOf=L0=>['F1','F23','AC'].includes(L0.grp)?L0.grp:'X';let VL=[],VM=null,DIFS=[];
   const CC={projeto:'#16A34A',TRO:'#7C3AED',Monitoramento:'#0E7C86',retrabalho:'#EA580C',outro:'#7A5AC8'};
   const colOf=r=>r.cls==='retrabalho'?CC.retrabalho:r.extra==='TRO'?CC.TRO:r.extra==='Monitoramento'?CC.Monitoramento:r.extra?CC.outro:CC.projeto;
   const clsTxt=r=>r.cls==='retrabalho'?'Retrabalho':r.extra?r.extra+' (fora de projeto)':'Projeto';
@@ -1156,14 +1182,22 @@ const Extra=(function(){
   function focus(id){const r=window.PROD&&(window.PROD.resolve()[OBK]||[]).find(x=>x.id===id);if(!r||r.a==null||r.b==null)return false;const L0=LANES[r.L]||LANES[2];
     try{map.invalidateSize()}catch(e){}const mid=(r.a+r.b)/2;map.setView(ptAt(mid,L0.off*exagX(18)),Math.max(18,map.getZoom()));
     setTimeout(()=>{const k=exagX(map.getZoom()),m=mppX(map.getZoom());hlL.clearLayers();const pts=lineAt(r.a,r.b,L0.off*k);
-      L.polyline(pts,{renderer,color:'#FFD400',weight:Math.max(10,(L0.w*k/m)*0.42+10),opacity:.75,lineCap:'round',interactive:false}).addTo(hlL);
+      L.polyline(pts,{renderer:hlR,color:'#FFD400',weight:Math.max(10,(L0.w*k/m)*0.42+10),opacity:.75,lineCap:'round',interactive:false}).addTo(hlL);
       L.popup({maxWidth:330}).setLatLng(ptAt(mid,L0.off*k)).setContent(popup(r)).openOn(map);setTimeout(()=>hlL.clearLayers(),12000)},400);return true}
   function tryFoco(){const f=window.__mxFoco;if(!f||f.k!==OBK)return;if(!window.PROD||!window.PROD.has(OBK)){setTimeout(tryFoco,700);return}window.__mxFoco=null;setTimeout(()=>focus(f.id),350)}
-  function drawExec(){exL.clearLayers();if(!ST.exec||!fOk('exec')||!window.PROD||!window.PROD.has(OBK==='B4'?'B4':'B23'))return;const k=exagX(map.getZoom()),m=mppX(map.getZoom());
-    for(const r of window.PROD.resolve()[OBK]){if(r.a==null||r.b==null||r.L<0||!(r.b>r.a))continue;const L0=LANES[r.L];if(!L0)continue;const o=L0.off*k,pts=lineAt(r.a,r.b,o);
-      const w=Math.max(2,L0.grp==='DRN'?2.5:(L0.w*k/m)*0.42);
-      L.polyline(pts,{renderer,color:'#fff',weight:w+2.5,opacity:.95,lineCap:'butt',interactive:false}).addTo(exL);
-      L.polyline(pts,{renderer,color:colOf(r),weight:w,opacity:1,lineCap:'butt'}).bindPopup(()=>popup(r),{maxWidth:330}).addTo(exL)}}
+  function drawExec(){exL.clearLayers();if(!ST.exec||!fOk('exec')||!window.PROD||!window.PROD.has(OBK==='B4'?'B4':'B23'))return;const z=map.getZoom(),k=exagX(z),m=mppX(z);
+    const L1=window.PROD.resolve()[OBK].filter(r=>{if(r.a==null||r.b==null||r.L<0||!(r.b>r.a))return false;const L0=LANES[r.L];return L0&&ST.pista[L0.side]!==false&&ST.fx[fxOf(L0)]!==false});
+    const cor=r=>ST.cor==='esp'?espCol(r):colOf(r),esps=new Set(),LBL=[];
+    for(const r of L1){const L0=LANES[r.L],o=L0.off*k,pts=lineAt(r.a,r.b,o);const w=Math.max(2,L0.grp==='DRN'?2.5:(L0.w*k/m)*0.42);if(espCm(r)!=null)esps.add(espCm(r));
+      L.polyline(pts,{renderer:exR,color:'#fff',weight:w+2.5,opacity:.95,lineCap:'butt',interactive:false}).addTo(exL);
+      L.polyline(pts,{renderer:exR,color:cor(r),weight:w,opacity:1,lineCap:'butt'}).bindPopup(()=>popup(r),{maxWidth:330}).addTo(exL);
+      // divisa entre segmentos executados: traço escuro atravessando a faixa no início e no fim de cada segmento
+      if(L0.grp!=='DRN'&&z>=16){const hw=(w/2+2)*m;for(const s0 of [r.a,r.b])L.polyline([ptAt(s0,o-hw),ptAt(s0,o+hw)],{renderer:exR,color:'#1A1E1C',weight:z>=18?2.5:1.6,opacity:.95,interactive:false}).addTo(exL)}
+      // rótulo com a espessura no meio do segmento (zoom de perto)
+      if(z>=18&&L0.grp!=='DRN'&&espCm(r)!=null&&(r.b-r.a)>=8&&(ll=>{const q=map.latLngToContainerPoint(ll);if(LBL.some(u=>Math.abs(u.x-q.x)<48&&Math.abs(u.y-q.y)<18))return false;LBL.push(q);return true})(ptAt((r.a+r.b)/2,o)))L.marker(ptAt((r.a+r.b)/2,o),{pane:'mxExecTop',interactive:false,keyboard:false,icon:L.divIcon({className:'mx-esp',html:`<span>${f1(espCm(r),espCm(r)%1?1:0)} cm</span>`,iconSize:null})}).addTo(exL)}
+    const lg=map.getContainer().querySelector('.mx-legx');if(lg)lg.innerHTML=ST.cor==='esp'?[...esps].sort((a,b)=>a-b).map(c=>`<span><i style="background:${espCol({esp:c/100})}"></i>${f1(c,c%1?1:0)} cm</span>`).join('')||'<small>sem espessura informada</small>'
+      :[['Projeto',CC.projeto],['TRO',CC.TRO],['Monitoramento',CC.Monitoramento],['Retrabalho',CC.retrabalho]].map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('');
+    const nn=map.getContainer().querySelector('.mx-exn');if(nn)nn.textContent=`${L1.length} segmento(s) executado(s) no filtro.`}
   map.on('popupopen',async e=>{const el=e.popup.getElement();const b=el&&el.querySelector('[data-fts]');if(!b||!window.PROD)return;try{b.innerHTML=await window.PROD.fotosHtml(b.dataset.fts)}catch(x){b.innerHTML='<small>fotos indisponíveis</small>'}});
   // revisões
   function vModel(json){const codes=json.codes.map(c=>OBK==='B4'&&c==='G'?'FS':c),R2=json.rows,DREN={R:'DR',P:'DP'};const byO=new Map();
@@ -1193,12 +1227,16 @@ const Extra=(function(){
   const okEx=fOk('exec'),okRev=fOk('rev');
   C.onAdd=()=>{const d=L.DomUtil.create('div','mx-ctl');d.innerHTML=`<details${store.get('mxOpen',false)?' open':''}><summary>Camadas</summary>
       ${okEx?`<label class="mx-ck"><input type="checkbox" class="mx-ex"${ST.exec?' checked':''}> Executado (produção)</label>
-      <div class="mx-leg">${[['Projeto',CC.projeto],['TRO',CC.TRO],['Monitoramento',CC.Monitoramento],['Retrabalho',CC.retrabalho]].map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div>`:''}
+      <div class="mx-exf"><div class="mx-row"><span>Cor por</span><label><input type="radio" name="mxcor${OBK}" value="cls"${ST.cor!=='esp'?' checked':''}> classificação</label><label><input type="radio" name="mxcor${OBK}" value="esp"${ST.cor==='esp'?' checked':''}> espessura</label></div>
+        <div class="mx-row"><span>Pista</span>${[['C','Crescente'],['D','Decrescente']].map(([k,t])=>`<label><input type="checkbox" data-mxp="${k}"${ST.pista[k]!==false?' checked':''}> ${t}</label>`).join('')}</div>
+        <div class="mx-row"><span>Faixa</span>${[['F1','1'],['F23','2/3'],['AC','Acost.'],['X','Outras']].map(([k,t])=>`<label><input type="checkbox" data-mxf="${k}"${ST.fx[k]!==false?' checked':''}> ${t}</label>`).join('')}</div></div>
+      <div class="mx-leg mx-legx"></div><small class="mx-exn"></small>`:''}
       ${okRev?`<fieldset class="mx-revs"><legend>Revisões do projeto</legend><div class="mx-rev"></div></fieldset>
       <label class="mx-ck"><input type="checkbox" class="mx-df" checked> Destacar o que mudou</label><div class="mx-dif"></div>`:''}</details>`;
     L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);
     d.querySelector('details').addEventListener('toggle',e=>store.set('mxOpen',e.target.open));
-    if(okEx)d.querySelector('.mx-ex').onchange=e=>{ST.exec=e.target.checked;store.set('mxExec',ST.exec);drawExec()};
+    if(okEx){d.querySelector('.mx-ex').onchange=e=>{ST.exec=e.target.checked;store.set('mxExec',ST.exec);drawExec()};
+      d.querySelector('.mx-exf').onchange=e=>{const t=e.target;if(t.name==='mxcor'+OBK){ST.cor=t.value;store.set('mxCor',ST.cor)}else if(t.dataset.mxp){ST.pista[t.dataset.mxp]=t.checked;store.set('mxPista',ST.pista)}else if(t.dataset.mxf){ST.fx[t.dataset.mxf]=t.checked;store.set('mxFx',ST.fx)}drawExec()}}
     if(okRev){d.querySelector('.mx-rev').onchange=e=>{if(e.target.name==='mxrev')setRev(e.target.value)};d.querySelector('.mx-df').onchange=e=>{ST.dif=e.target.checked;drawRev()}}return d};
   // camadas por permissão: sem nenhuma das duas, o controle "Camadas" não aparece
   if(okEx||okRev)C.addTo(map);
@@ -6060,7 +6098,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='30/11/2026 18:06';
+  const CUR_VER='30/11/2026 18:12';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';

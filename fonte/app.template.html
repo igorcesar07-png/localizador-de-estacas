@@ -718,6 +718,9 @@ table.an-t td small{color:var(--muted)}table.an-t tr.an-on td{background:color-m
 .pd-tt{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0 0;font-size:13px;padding:6px 8px;background:var(--ground);border-radius:8px}
 .pd-cols{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0}.pd-ck{display:flex;gap:6px;align-items:center;font-size:13px}.pd-rsum{font:700 13px var(--body);margin-right:auto}
 .pd-t tfoot td{border-top:2px solid var(--line);background:var(--ground)}
+.mx-exf{display:grid;gap:3px;margin:4px 0 2px 4px}.mx-row{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;font-size:12px}.mx-row>span{min-width:46px;color:var(--muted,#56605A);font-weight:600}.mx-row label{display:inline-flex;gap:4px;align-items:center;cursor:pointer}
+.mx-exn{display:block;color:var(--muted,#56605A);margin:2px 0 4px}
+.mx-esp span{display:inline-block;transform:translate(-50%,-50%);padding:1px 5px;border-radius:6px;background:#1A1E1C;color:#fff;font:700 11px/1.3 var(--body,system-ui);white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .mx-ctl{margin-top:58px!important;background:var(--surface,#fff);color:var(--ink,#111);border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.25);padding:6px 10px;max-width:290px;font:13px var(--body,system-ui)}.mx-ctl summary{cursor:pointer;font-weight:700;padding:2px 0}.mx-ck{display:flex;gap:6px;align-items:center;margin:6px 0}.mx-ck input{width:16px;height:16px;margin:0}.mx-lb{display:flex;flex-direction:column;gap:3px;margin:6px 0;font-size:12px}.mx-lb select{min-height:32px;font-size:13px}.mx-leg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px}.mx-leg i{display:inline-block;width:14px;height:5px;border-radius:2px;margin-right:4px;vertical-align:middle}.mx-revs{border:1px solid var(--line,#ddd);border-radius:8px;padding:4px 8px;margin:6px 0}.mx-revs legend{font-size:12px;font-weight:700;padding:0 4px}.mx-revs small{color:#667;font-size:11px}.mx-dif{max-height:220px;overflow:auto}.mx-dl{margin:4px 0;padding-left:18px;font-size:12px}.mx-dl button{background:none;border:0;padding:2px 0;text-align:left;color:inherit;cursor:pointer;font:inherit;min-height:0}.mx-pop{font-size:12.5px;line-height:1.4}.mx-pop dl{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;margin:6px 0}.mx-pop dt{color:#667}.mx-pop dd{margin:0}.mx-fts{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.mx-fts img{width:64px;height:64px;object-fit:cover;border-radius:6px}
 .pd-dlg{position:fixed;inset:0;z-index:4000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}.pd-dlg[hidden]{display:none}
 .pd-dbox{background:var(--surface);color:var(--ink);border-radius:14px;padding:16px;width:min(520px,100%);max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:10px}.pd-dbox h3{margin:0}.pd-dbox textarea{width:100%;box-sizing:border-box}.pd-nl{margin:0;padding-left:18px;font-size:13px}.pd-erro{color:#B42318}.pd-atencao{color:#8A5300}.pd-info{color:var(--muted)}.pd-ok{color:#1E7A4C;font-weight:700}.pd-no{color:var(--muted)}
@@ -2447,8 +2450,15 @@ Layers.init();renderFilters();
 const Extra=(function(){
   const OBK=window.__mapB4===map?'B4':'B23',ORK=OBK==='B4'?'B4':'277',PG=OBK==='B4'?'mapab4':'mapa',fOk=f=>canF(PG,f);
   const mppX=z=>156543.03392*Math.cos(Geo.lat0*Math.PI/180)/Math.pow(2,z),exagX=z=>Math.max(1,5*mppX(z)/3.6);
+  // executado numa camada própria, sempre por cima do projeto e das revisões (o desenho na mesma tela trocava a ordem ao alternar a revisão)
+  if(!map.getPane('mxExec')){map.createPane('mxExec').style.zIndex=460;map.createPane('mxExecTop').style.zIndex=470}
+  const exR=L.canvas({padding:0.5,tolerance:8,pane:'mxExec'}),hlR=L.canvas({padding:0.5,pane:'mxExecTop'});
   const exL=L.layerGroup().addTo(map),revL=L.layerGroup().addTo(map),difL=L.layerGroup().addTo(map),hlL=L.layerGroup().addTo(map);
-  const ST={exec:fOk('exec')&&store.get('mxExec',true),rev:'',dif:true};let VL=[],VM=null,DIFS=[];
+  const ST={exec:fOk('exec')&&store.get('mxExec',true),rev:'',dif:true,cor:store.get('mxCor','cls'),pista:store.get('mxPista',{C:true,D:true}),fx:store.get('mxFx',{F1:true,F23:true,AC:true,X:true})};
+  // cor pela espessura executada (escala sequencial, do fino ao grosso) e faixa do filtro
+  const ESP_C=[[3,'#F2D541'],[4,'#B5DE2B'],[5,'#6ECE58'],[6,'#35B779'],[7,'#1F9E89'],[8,'#26828E'],[10,'#31688E'],[12,'#3E4989'],[99,'#482878']];
+  const espCm=r=>r.esp?Math.round(r.esp*1000)/10:null,espCol=r=>{const c=espCm(r);if(c==null)return '#9AA19C';for(const [v,col] of ESP_C)if(c<=v+0.05)return col;return ESP_C[ESP_C.length-1][1]};
+  const fxOf=L0=>['F1','F23','AC'].includes(L0.grp)?L0.grp:'X';let VL=[],VM=null,DIFS=[];
   const CC={projeto:'#16A34A',TRO:'#7C3AED',Monitoramento:'#0E7C86',retrabalho:'#EA580C',outro:'#7A5AC8'};
   const colOf=r=>r.cls==='retrabalho'?CC.retrabalho:r.extra==='TRO'?CC.TRO:r.extra==='Monitoramento'?CC.Monitoramento:r.extra?CC.outro:CC.projeto;
   const clsTxt=r=>r.cls==='retrabalho'?'Retrabalho':r.extra?r.extra+' (fora de projeto)':'Projeto';
@@ -2473,14 +2483,22 @@ const Extra=(function(){
   function focus(id){const r=window.PROD&&(window.PROD.resolve()[OBK]||[]).find(x=>x.id===id);if(!r||r.a==null||r.b==null)return false;const L0=LANES[r.L]||LANES[2];
     try{map.invalidateSize()}catch(e){}const mid=(r.a+r.b)/2;map.setView(ptAt(mid,L0.off*exagX(18)),Math.max(18,map.getZoom()));
     setTimeout(()=>{const k=exagX(map.getZoom()),m=mppX(map.getZoom());hlL.clearLayers();const pts=lineAt(r.a,r.b,L0.off*k);
-      L.polyline(pts,{renderer,color:'#FFD400',weight:Math.max(10,(L0.w*k/m)*0.42+10),opacity:.75,lineCap:'round',interactive:false}).addTo(hlL);
+      L.polyline(pts,{renderer:hlR,color:'#FFD400',weight:Math.max(10,(L0.w*k/m)*0.42+10),opacity:.75,lineCap:'round',interactive:false}).addTo(hlL);
       L.popup({maxWidth:330}).setLatLng(ptAt(mid,L0.off*k)).setContent(popup(r)).openOn(map);setTimeout(()=>hlL.clearLayers(),12000)},400);return true}
   function tryFoco(){const f=window.__mxFoco;if(!f||f.k!==OBK)return;if(!window.PROD||!window.PROD.has(OBK)){setTimeout(tryFoco,700);return}window.__mxFoco=null;setTimeout(()=>focus(f.id),350)}
-  function drawExec(){exL.clearLayers();if(!ST.exec||!fOk('exec')||!window.PROD||!window.PROD.has(OBK==='B4'?'B4':'B23'))return;const k=exagX(map.getZoom()),m=mppX(map.getZoom());
-    for(const r of window.PROD.resolve()[OBK]){if(r.a==null||r.b==null||r.L<0||!(r.b>r.a))continue;const L0=LANES[r.L];if(!L0)continue;const o=L0.off*k,pts=lineAt(r.a,r.b,o);
-      const w=Math.max(2,L0.grp==='DRN'?2.5:(L0.w*k/m)*0.42);
-      L.polyline(pts,{renderer,color:'#fff',weight:w+2.5,opacity:.95,lineCap:'butt',interactive:false}).addTo(exL);
-      L.polyline(pts,{renderer,color:colOf(r),weight:w,opacity:1,lineCap:'butt'}).bindPopup(()=>popup(r),{maxWidth:330}).addTo(exL)}}
+  function drawExec(){exL.clearLayers();if(!ST.exec||!fOk('exec')||!window.PROD||!window.PROD.has(OBK==='B4'?'B4':'B23'))return;const z=map.getZoom(),k=exagX(z),m=mppX(z);
+    const L1=window.PROD.resolve()[OBK].filter(r=>{if(r.a==null||r.b==null||r.L<0||!(r.b>r.a))return false;const L0=LANES[r.L];return L0&&ST.pista[L0.side]!==false&&ST.fx[fxOf(L0)]!==false});
+    const cor=r=>ST.cor==='esp'?espCol(r):colOf(r),esps=new Set(),LBL=[];
+    for(const r of L1){const L0=LANES[r.L],o=L0.off*k,pts=lineAt(r.a,r.b,o);const w=Math.max(2,L0.grp==='DRN'?2.5:(L0.w*k/m)*0.42);if(espCm(r)!=null)esps.add(espCm(r));
+      L.polyline(pts,{renderer:exR,color:'#fff',weight:w+2.5,opacity:.95,lineCap:'butt',interactive:false}).addTo(exL);
+      L.polyline(pts,{renderer:exR,color:cor(r),weight:w,opacity:1,lineCap:'butt'}).bindPopup(()=>popup(r),{maxWidth:330}).addTo(exL);
+      // divisa entre segmentos executados: traço escuro atravessando a faixa no início e no fim de cada segmento
+      if(L0.grp!=='DRN'&&z>=16){const hw=(w/2+2)*m;for(const s0 of [r.a,r.b])L.polyline([ptAt(s0,o-hw),ptAt(s0,o+hw)],{renderer:exR,color:'#1A1E1C',weight:z>=18?2.5:1.6,opacity:.95,interactive:false}).addTo(exL)}
+      // rótulo com a espessura no meio do segmento (zoom de perto)
+      if(z>=18&&L0.grp!=='DRN'&&espCm(r)!=null&&(r.b-r.a)>=8&&(ll=>{const q=map.latLngToContainerPoint(ll);if(LBL.some(u=>Math.abs(u.x-q.x)<48&&Math.abs(u.y-q.y)<18))return false;LBL.push(q);return true})(ptAt((r.a+r.b)/2,o)))L.marker(ptAt((r.a+r.b)/2,o),{pane:'mxExecTop',interactive:false,keyboard:false,icon:L.divIcon({className:'mx-esp',html:`<span>${f1(espCm(r),espCm(r)%1?1:0)} cm</span>`,iconSize:null})}).addTo(exL)}
+    const lg=map.getContainer().querySelector('.mx-legx');if(lg)lg.innerHTML=ST.cor==='esp'?[...esps].sort((a,b)=>a-b).map(c=>`<span><i style="background:${espCol({esp:c/100})}"></i>${f1(c,c%1?1:0)} cm</span>`).join('')||'<small>sem espessura informada</small>'
+      :[['Projeto',CC.projeto],['TRO',CC.TRO],['Monitoramento',CC.Monitoramento],['Retrabalho',CC.retrabalho]].map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('');
+    const nn=map.getContainer().querySelector('.mx-exn');if(nn)nn.textContent=`${L1.length} segmento(s) executado(s) no filtro.`}
   map.on('popupopen',async e=>{const el=e.popup.getElement();const b=el&&el.querySelector('[data-fts]');if(!b||!window.PROD)return;try{b.innerHTML=await window.PROD.fotosHtml(b.dataset.fts)}catch(x){b.innerHTML='<small>fotos indisponíveis</small>'}});
   // revisões
   function vModel(json){const codes=json.codes.map(c=>OBK==='B4'&&c==='G'?'FS':c),R2=json.rows,DREN={R:'DR',P:'DP'};const byO=new Map();
@@ -2510,12 +2528,16 @@ const Extra=(function(){
   const okEx=fOk('exec'),okRev=fOk('rev');
   C.onAdd=()=>{const d=L.DomUtil.create('div','mx-ctl');d.innerHTML=`<details${store.get('mxOpen',false)?' open':''}><summary>Camadas</summary>
       ${okEx?`<label class="mx-ck"><input type="checkbox" class="mx-ex"${ST.exec?' checked':''}> Executado (produção)</label>
-      <div class="mx-leg">${[['Projeto',CC.projeto],['TRO',CC.TRO],['Monitoramento',CC.Monitoramento],['Retrabalho',CC.retrabalho]].map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')}</div>`:''}
+      <div class="mx-exf"><div class="mx-row"><span>Cor por</span><label><input type="radio" name="mxcor${OBK}" value="cls"${ST.cor!=='esp'?' checked':''}> classificação</label><label><input type="radio" name="mxcor${OBK}" value="esp"${ST.cor==='esp'?' checked':''}> espessura</label></div>
+        <div class="mx-row"><span>Pista</span>${[['C','Crescente'],['D','Decrescente']].map(([k,t])=>`<label><input type="checkbox" data-mxp="${k}"${ST.pista[k]!==false?' checked':''}> ${t}</label>`).join('')}</div>
+        <div class="mx-row"><span>Faixa</span>${[['F1','1'],['F23','2/3'],['AC','Acost.'],['X','Outras']].map(([k,t])=>`<label><input type="checkbox" data-mxf="${k}"${ST.fx[k]!==false?' checked':''}> ${t}</label>`).join('')}</div></div>
+      <div class="mx-leg mx-legx"></div><small class="mx-exn"></small>`:''}
       ${okRev?`<fieldset class="mx-revs"><legend>Revisões do projeto</legend><div class="mx-rev"></div></fieldset>
       <label class="mx-ck"><input type="checkbox" class="mx-df" checked> Destacar o que mudou</label><div class="mx-dif"></div>`:''}</details>`;
     L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);
     d.querySelector('details').addEventListener('toggle',e=>store.set('mxOpen',e.target.open));
-    if(okEx)d.querySelector('.mx-ex').onchange=e=>{ST.exec=e.target.checked;store.set('mxExec',ST.exec);drawExec()};
+    if(okEx){d.querySelector('.mx-ex').onchange=e=>{ST.exec=e.target.checked;store.set('mxExec',ST.exec);drawExec()};
+      d.querySelector('.mx-exf').onchange=e=>{const t=e.target;if(t.name==='mxcor'+OBK){ST.cor=t.value;store.set('mxCor',ST.cor)}else if(t.dataset.mxp){ST.pista[t.dataset.mxp]=t.checked;store.set('mxPista',ST.pista)}else if(t.dataset.mxf){ST.fx[t.dataset.mxf]=t.checked;store.set('mxFx',ST.fx)}drawExec()}}
     if(okRev){d.querySelector('.mx-rev').onchange=e=>{if(e.target.name==='mxrev')setRev(e.target.value)};d.querySelector('.mx-df').onchange=e=>{ST.dif=e.target.checked;drawRev()}}return d};
   // camadas por permissão: sem nenhuma das duas, o controle "Camadas" não aparece
   if(okEx||okRev)C.addTo(map);
