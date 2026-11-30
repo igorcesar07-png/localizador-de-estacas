@@ -6,7 +6,8 @@
     "test:rules": "firebase emulators:exec --only firestore,auth --project demo-estacas \"node test/rules.test.mjs\""
   },
   "dependencies": {
-    "firebase": "^12.3.0"
+    "firebase": "^12.3.0",
+    "pdf-lib": "^1.17.1"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.0",

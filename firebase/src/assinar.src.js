@@ -3,6 +3,7 @@
 //  ?t=<tok> link direto de um documento (RDO, RMP…)
 // Ordem do RDO: engenheiro de produção primeiro; encarregado e fiscal só depois dele (também conferido nas regras do servidor).
 import {initializeApp} from 'firebase/app';
+import {PDFDocument,StandardFonts} from 'pdf-lib';
 import {getFirestore,doc,getDoc,updateDoc,writeBatch,connectFirestoreEmulator} from 'firebase/firestore/lite';
 
 const $=id=>document.getElementById(id);
@@ -115,11 +116,11 @@ async function openDoc(t,P){msg('Carregando o documento…');window.scrollTo(0,0
     <h1>${titulo(A)}</h1>
     <p class="as-sub">${esc([R.obra,R.equipe,R.trecho].filter(Boolean).join(' · '))}</p>
     ${rdo?`<dl class="ak"><div><dt>Segmentos</dt><dd>${nf(R.n,0)}</dd></div><div><dt>Usinado</dt><dd>${nf(R.usinado,2)} t</dd></div><div><dt>Aplicado</dt><dd>${nf(R.aplicado,2)} t</dd></div><div><dt>Sobra</dt><dd>${nf(R.sobra,2)} t</dd></div></dl>`:''}
-    <section class="ac"><h2>Documento</h2><div id="pdfv"><p class="as-sub">Carregando o PDF…</p></div><p><a id="pdfa" class="ab sec" hidden download="${esc(tipoOf(A))}.pdf">Abrir o PDF</a></p></section>
+    <section class="ac"><h2>Documento</h2><div id="pdfv"><p class="as-sub">Carregando o PDF…</p></div><p class="abr"><button type="button" id="pdfo" class="ab sec" hidden>Abrir o PDF em tela cheia</button><button type="button" id="pdfd" class="ab sec" hidden>Baixar o PDF</button></p><p class="as-sub" id="pdfs"></p></section>
     <section class="ac"><h2>Assinaturas</h2><ul class="al">${(rdo?['eng','enc','fis']:tipoOf(A)==='RMP'?['sol','fis']:[A.papel]).map(p=>`<li id="st-${p}"><b>${esc(PAPEL[p]||p)}</b><span>${assLin(p)}</span></li>`).join('')}</ul></section>
     <section class="ac" id="sig"></section>`;
   if($('bk'))$('bk').onclick=portal;
-  loadPdf(A.pdf);
+  loadPdf(A,dep);
   const S=$('sig'),papel=esc(PAPEL[A.papel]||A.papel);
   if(A.status==='assinado'){S.innerHTML=`<h2>Sua assinatura</h2><p class="am ok">Assinado como <b>${papel}</b> por ${esc(A.assinado_nome)} em ${quando(A.assinado_em)}.${A.obs?`<br>Observação: ${esc(A.obs)}`:''}</p>${A.assinatura?`<img class="asig" src="${A.assinatura}" alt="Assinatura">`:''}`;return}
   if(A.status==='devolvido'){S.innerHTML=`<h2>Devolvido para correção</h2><p class="am bad">Devolvido por ${esc(A.devolvido_nome)} em ${quando(A.devolvido_em)}: ${esc(A.devolvido_motivo||'')}<br>O apontador corrige e envia um novo documento.</p>`;return}
@@ -145,7 +146,8 @@ async function openDoc(t,P){msg('Carregando o documento…');window.scrollTo(0,0
     try{const at=Date.now();await updateDoc(doc(db,'rdo_assin',t),{status:'assinado',assinado_nome:nm,...(useP&&P.funcao?{assinado_funcao:String(P.funcao).slice(0,80)}:{}),...(ob?{obs:ob}:{}),assinado_em:at,assinatura:png,ua:String(navigator.userAgent||'').slice(0,200)});
       S.innerHTML=`<h2>Assinatura registrada</h2><p class="am ok">Obrigado, ${esc(nm)}. O documento foi assinado como <b>${papel}</b> em ${quando(at)}.${ob?`<br>Observação: ${esc(ob)}`:''}${rdo&&A.papel==='eng'?' A produção deste RDO já entra na base do aplicativo, e as assinaturas do encarregado e da fiscalização foram liberadas.':A.papel==='sol'?' A assinatura do fiscal foi liberada.':''}</p><img class="asig" src="${png}" alt="Assinatura">${P?'<p><button type="button" class="ab sec" id="bk2">← Minhas assinaturas</button></p>':''}`;
       if($('bk2'))$('bk2').onclick=portal;
-      const li=$('st-'+A.papel);if(li)li.querySelector('span').textContent=`assinado por ${nm} em ${quando(at)}`}
+      const li=$('st-'+A.papel);if(li)li.querySelector('span').textContent=`assinado por ${nm} em ${quando(at)}`;
+      Object.assign(A,{status:'assinado',assinado_nome:nm,assinado_em:at,assinatura:png,...(useP&&P.funcao?{assinado_funcao:P.funcao}:{})});loadPdf(A,dep)}
     catch(e){$('go').disabled=false;$('go').textContent='Assinar';em.textContent='Não foi possível registrar a assinatura: '+(e.code==='permission-denied'?'o documento já foi assinado ou ainda aguarda o engenheiro.':(e.message||e));em.hidden=false}}}
 
 // devolver para correção: o motivo (observação) é obrigatório; o RDO volta para o apontador corrigir e enviar de novo
@@ -158,16 +160,44 @@ function bindDev(t,A,P,useP){const b=$('dv');if(!b)return;b.onclick=async()=>{co
       $('sig').innerHTML=`<h2>Devolvido para correção</h2><p class="am bad">Você devolveu o documento em ${quando(at)}: ${esc(ob)}<br>O apontador recebe o aviso no aplicativo, corrige e envia um novo documento.</p>${P?'<p><button type="button" class="ab sec" id="bk2">← Minhas assinaturas</button></p>':''}`;if($('bk2'))$('bk2').onclick=portal}
     catch(e){b.disabled=false;b.textContent='Devolver para correção';em.textContent='Não foi possível devolver: '+(e.code==='permission-denied'?'o documento já foi assinado ou devolvido.':(e.message||e));em.hidden=false}}}
 
-async function loadPdf(id){const v=$('pdfv');if(!id){v.innerHTML='<p class="as-sub">PDF não anexado.</p>';return}
+// PDF atual: o arquivo enviado + as assinaturas já feitas (carimbadas nos lugares do modelo), visto dentro da página (sem baixar)
+const MM=72/25.4;
+const winAnsi=t=>String(t||'').replace(/[‐-―]/g,'-').replace(/[^\x20-\x7E\xA0-\xFF·•…]/g,'?');
+async function assinaturasDoc(A,dep){const S={};S[A.papel]=A;if(dep)S[dep.papel]=dep;const G=A.grupo||{};
+  await Promise.all(Object.entries(G).filter(([p,t])=>t&&!S[p]).map(([p,t])=>get('rdo_assin',t).then(x=>{if(x)S[p]=x}).catch(()=>{})));return S}
+async function carimbar(bytes,A,S){const pdf=await PDFDocument.load(bytes),font=await pdf.embedFont(StandardFonts.Helvetica),rmp=tipoOf(A)==='RMP';let n=0;
+  const txt=(pg,t,cx,ymm,fs,wmax)=>{let s=winAnsi(t),w=font.widthOfTextAtSize(s,fs);while(w>wmax*MM&&s.length>6){s=s.slice(0,-2);w=font.widthOfTextAtSize(s+'…',fs);if(w<=wmax*MM)s+='…'}
+    w=font.widthOfTextAtSize(s,fs);pg.drawText(s,{x:cx*MM-w/2,y:pg.getHeight()-ymm*MM,size:fs,font})};
+  for(const [p,s] of Object.entries(S)){if(!s||s.status!=='assinado')continue;let img=null;try{if(s.assinatura)img=await pdf.embedPng(s.assinatura)}catch(e){}
+    const q=new Date(s.assinado_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}).replace(',','');n++;
+    if(!rmp){const i={eng:0,enc:1,fis:2}[p];if(i==null)continue;const sx=148+i*48,sy=188.9;   // rodapé do RDO (mesmas medidas do PDF do app)
+      for(const pg of pdf.getPages()){if(img)pg.drawImage(img,{x:(sx+4)*MM,y:pg.getHeight()-(sy-9+10.5)*MM,width:32*MM,height:10.5*MM});
+        txt(pg,`${s.assinado_nome}${s.assinado_funcao?' ('+s.assinado_funcao+')':''} · ${q}`,sx+20,sy+6.6,4.8,46)}}
+    else{const x0={sol:110,fis:324}[p];if(x0==null)continue;const P=v=>v*0.3627,pg=pdf.getPages()[0];   // quadros "Solicitante" e "Fiscal" do RMP
+      if(img)pg.drawImage(img,{x:P(x0+22)*MM,y:pg.getHeight()-(P(540)+P(26))*MM,width:P(100)*MM,height:P(26)*MM});txt(pg,'assinado em '+q,P(x0+72),P(581.5),4,P(140))}}
+  return {bytes:n?await pdf.save():bytes,n}}
+let PDFU8=null,PDFNOME='documento.pdf';
+async function loadPdf(A,dep){const v=$('pdfv'),id=A.pdf;if(!id){v.innerHTML='<p class="as-sub">PDF não anexado.</p>';return}
   try{const s=await getDoc(doc(db,'rdo_pdf',id));if(!s.exists()){v.innerHTML='<p class="as-sub">PDF não encontrado.</p>';return}
-    const b64=String(s.data().pdf||'').replace(/^data:[^,]*,/,''),bin=atob(b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
-    const url=URL.createObjectURL(new Blob([u8],{type:'application/pdf'}));const a=$('pdfa');a.href=url;a.hidden=false;
-    if(!window.pdfjsLib){v.innerHTML='';return}
-    window.pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';
-    const pdf=await window.pdfjsLib.getDocument({data:u8}).promise;v.innerHTML='';
-    for(let n=1;n<=pdf.numPages;n++){const pg=await pdf.getPage(n);const w=Math.min(1400,v.clientWidth*2||1200);const vp0=pg.getViewport({scale:1});const vp=pg.getViewport({scale:w/vp0.width});
-      const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.className='apg';v.appendChild(c);await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}}
-  catch(e){v.innerHTML='<p class="as-sub">Não foi possível mostrar o PDF aqui; use "Abrir o PDF".</p>'}}
+    const b64=String(s.data().pdf||'').replace(/^data:[^,]*,/,''),bin=atob(b64);let u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    let n=0;try{const S=await assinaturasDoc(A,dep),r=await carimbar(u8,A,S);u8=r.bytes;n=r.n}catch(e){console.log('carimbo',e)}
+    PDFU8=u8;const R=A.resumo||{};PDFNOME=`${String(R.numero||tipoOf(A)).replace(/[\\/:*?"<>|]+/g,'-')}_${R.data||''}${n?'_assinado':''}.pdf`;
+    $('pdfs').textContent=n?`Documento atual, com ${n} assinatura${n>1?'s':''} já feita${n>1?'s':''}.`:'Documento atual, ainda sem assinaturas.';
+    $('pdfo').hidden=false;$('pdfd').hidden=false;$('pdfo').onclick=()=>verPdf();
+    $('pdfd').onclick=()=>{const u=URL.createObjectURL(new Blob([PDFU8],{type:'application/pdf'})),a=document.createElement('a');a.href=u;a.download=PDFNOME;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)};
+    await renderPdf(u8,v,Math.min(1400,(v.clientWidth||600)*2))}
+  catch(e){v.innerHTML='<p class="as-sub">Não foi possível mostrar o PDF aqui; use "Baixar o PDF".</p>'}}
+async function renderPdf(u8,v,w){if(!window.pdfjsLib){v.innerHTML='<p class="as-sub">Visualizador indisponível; use "Baixar o PDF".</p>';return}
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';const pdf=await window.pdfjsLib.getDocument({data:u8.slice()}).promise;v.innerHTML='';
+  for(let n=1;n<=pdf.numPages;n++){const pg=await pdf.getPage(n),vp0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:w/vp0.width});
+    const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.className='apg';c.setAttribute('aria-label','Página '+n);v.appendChild(c);await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}}
+// tela cheia dentro da própria página (o Chrome baixa o PDF em vez de abrir; assim funciona igual em todos os navegadores)
+async function verPdf(){if(!PDFU8)return;let d=$('pdfFull');if(d)d.remove();d=document.createElement('div');d.id='pdfFull';d.className='pfull';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Documento em tela cheia');
+  d.innerHTML='<div class="pfh"><button type="button" class="ab sec" id="pfMenos" aria-label="Diminuir">−</button><button type="button" class="ab sec" id="pfMais" aria-label="Aumentar">+</button><button type="button" class="ab sec" id="pfBaixar">Baixar</button><button type="button" class="ab" id="pfX">Fechar</button></div><div class="pfv" id="pfV"><p class="as-sub">Carregando…</p></div>';
+  document.body.appendChild(d);document.body.style.overflow='hidden';let z=1;const V=$('pfV');const zoom=()=>{V.querySelectorAll('canvas').forEach(c=>{c.style.width=(z*100)+'%'})};
+  $('pfX').onclick=()=>{d.remove();document.body.style.overflow=''};$('pfMais').onclick=()=>{z=Math.min(3,z+0.5);zoom()};$('pfMenos').onclick=()=>{z=Math.max(1,z-0.5);zoom()};$('pfBaixar').onclick=()=>$('pdfd').click();
+  d.addEventListener('keydown',e=>{if(e.key==='Escape')$('pfX').click()});$('pfX').focus();
+  try{await renderPdf(PDFU8,V,Math.min(2600,(window.innerWidth||1000)*2.5));zoom()}catch(e){V.innerHTML='<p class="as-sub">Não foi possível mostrar o PDF.</p>'}}
 
 // início (no fim do arquivo: as funções acima já estão definidas)
 if(!cfg){msg('Configuração do servidor indisponível.','bad')}

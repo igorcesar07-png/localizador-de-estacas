@@ -5458,7 +5458,7 @@ const PROD=(function(){
     const resumo={numero:sum.rel.numero,data:sum.data,obra:sum.obra,equipe:sum.equipe,n:segs.length,usinado:sum.rel.usinado,aplicado:sum.rel.aplicado,sobra:sum.rel.sobra};
     try{await window.RdoDB.save(sum,raw);
       if(window.RdoDB.assCreate)await window.RdoDB.assCreate([{tok:tk.eng,papel:'eng',nome:sum.rel.eng,dep:null},{tok:tk.enc,papel:'enc',nome:sum.rel.encarregado,dep:tk.eng},{tok:tk.fis,papel:'fis',nome:sum.rel.fis,dep:tk.eng}]
-        .map(o=>{const x=pesById(RL[o.papel+'P']);return {...o,...(x?{pessoa:x.id,nome:x.nome}:{}),tipo:'RDO',envio:id,pdf:tp,resumo}}),{tok:tp,data:pdf,envio:id});
+        .map(o=>{const x=pesById(RL[o.papel+'P']);return {...o,...(x?{pessoa:x.id,nome:x.nome}:{}),tipo:'RDO',envio:id,pdf:tp,resumo,grupo:{eng:tk.eng,enc:tk.enc,fis:tk.fis}}}),{tok:tp,data:pdf,envio:id});
       store.set('rdoResp',{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||'',usina:RL.usina,projeto:RL.projeto,massa:RL.massa});
       for(const f of ex)f.envio={id,st:'aguardando'};CM.rel=Object.assign(relNew(),{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||'',usina:RL.usina,projeto:RL.projeto,massa:RL.massa});store.set(CMK,CM);cmRender();
       const pe=pesById(RL.engP),url=pe?pesUrl(pe.id):assUrl(tk.eng);setTimeout(()=>{const m=$('cmMsg');if(!m)return;if(pe){m.innerHTML=`RDO de ${brD(CM.date)} (${esc(sum.rel.numero)}) gerado: ${segs.length} segmento(s), ${fmt(t,1)} t. Já está pendente na página de assinaturas de <b>${esc(pe.nome)}</b> (Engenheiro de Produção)${RL.encP||RL.fisP?'; encarregado e fiscal recebem na página deles quando ele assinar':''}. <button type="button" class="pd-b rd-v" data-pslk="${esc(pe.id)}">Copiar endereço dele</button> <a class="pd-b rd-v" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('RDO de '+brD(CM.date)+' ('+EQ_CURTO(CM.equipe||'')+')'+' aguardando a sua assinatura: '+url)}">Avisar no WhatsApp</a>. Acompanhe na Central de RDOs.`;return}
@@ -5785,7 +5785,7 @@ const PROD=(function(){
     let pdf=(await rmpPdf(r,c2,{},{small:true})).output('datauristring');if(pdf.length>990000)pdf=(await rmpPdf(r,c2,{},{semFotos:true})).output('datauristring');
     const resumo={numero,data:r.data,obra:rodBlk(r),equipe:eqOf(r),trecho:`${a.estIni} a ${a.estFim} · ${a.pista} · ${a.faixa}`};
     const sp=pesById(a.solP),fp=pesById(a.fiscalP);
-    const docs=[{tok:tk.sol,papel:'sol',nome:sp?sp.nome:a.sol,dep:null,...(sp?{pessoa:sp.id}:{})},{tok:tk.fis,papel:'fis',nome:fp?fp.nome:a.fiscal,dep:tk.sol,...(fp?{pessoa:fp.id}:{})}].map(o=>({...o,tipo:'RMP',envio:env,pdf:tp,resumo}));
+    const docs=[{tok:tk.sol,papel:'sol',nome:sp?sp.nome:a.sol,dep:null,...(sp?{pessoa:sp.id}:{})},{tok:tk.fis,papel:'fis',nome:fp?fp.nome:a.fiscal,dep:tk.sol,...(fp?{pessoa:fp.id}:{})}].map(o=>({...o,tipo:'RMP',envio:env,pdf:tp,resumo,grupo:{sol:tk.sol,fis:tk.fis}}));
     await D.assCreate(docs,{tok:tp,data:pdf,envio:env});
     const old=c.arq&&c.arq.ass;if(old&&D.assDel)try{await D.assDel([old.sol,old.fis].filter(Boolean),c.arq.pdf)}catch(x){}
     await rmSave(r,{arq,email:{}})}
@@ -6054,7 +6054,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='30/11/2026 16:45';
+  const CUR_VER='30/11/2026 17:30';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
