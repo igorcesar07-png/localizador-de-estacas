@@ -5585,9 +5585,15 @@ function utmToLL(E,N,zone,south){const a=6378137,f=1/298.257222101,k0=0.9996,e2=
     get(id){const m=store.get(LKEY,{})||{};return Promise.resolve(m[id]?m[id].data:null)},
     remove(id,patch){const m=store.get(LKEY,{})||{};if(m[id])Object.assign(m[id].sum,patch);store.set(LKEY,m);setTimeout(()=>window.dispatchEvent(new Event('histlocal')),0);return Promise.resolve()}};
   const DB=()=>window.HistDB||LOCAL;
-  let ALL=[],SUB=null,READY=false,ERR=null;const waiters=[];
-  function start(){if(SUB)return;try{SUB=DB().subscribe((list,err)=>{if(err){ERR=err;READY=true;waiters.splice(0).forEach(f=>f());render();return}
-      ALL=list||[];ERR=null;READY=true;waiters.splice(0).forEach(f=>f());render()})}catch(e){ERR=e;READY=true}}
+  let ALL=[],SUB=null,READY=false,ERR=null,SLOW=false,TMO=0,SINCE;const waiters=[];
+  // baixa só a janela recente (data ≥ SINCE): no campo, com sinal fraco, o histórico inteiro podia não terminar de chegar
+  const isoAdd=(iso,n)=>{const t=new Date(iso+'T12:00:00');t.setDate(t.getDate()+n);return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`};
+  function sub(){clearTimeout(TMO);SLOW=false;
+    try{SUB=DB().subscribe((list,err)=>{clearTimeout(TMO);SLOW=false;if(err){ERR=err;READY=true;waiters.splice(0).forEach(f=>f());render();return}
+      ALL=list||[];ERR=null;READY=true;waiters.splice(0).forEach(f=>f());render()},SINCE||null)}catch(e){ERR=e;READY=true}
+    TMO=setTimeout(()=>{if(!READY){SLOW=true;render()}},15000)}
+  function start(){if(SUB)return;if(SINCE===undefined){const t=new Date();SINCE=isoAdd(`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`,-60)}sub()}
+  function restart(since){if(since!==undefined)SINCE=since;if(typeof SUB==='function'){try{SUB()}catch(e){}}SUB=null;if(!ALL.length)READY=false;ERR=null;sub();render()}
   window.HistStore={all:()=>ALL.slice(),
     ready:()=>{start();return READY?Promise.resolve():new Promise(res=>{waiters.push(res);setTimeout(res,4000)})},
     get:id=>DB().get(id),
@@ -5623,8 +5629,9 @@ function utmToLL(E,N,zone,south){const a=6378137,f=1/298.257222101,k0=0.9996,e2=
   function render(){if(!$('hpList'))return;renderFilters();const L=filtered();
     $('hpCount').textContent=`${L.length} programaç${L.length===1?'ão':'ões'}`;
     if(ERR){$('hpMsg').hidden=false;$('hpMsg').textContent='Não foi possível ler o histórico'+(ERR.code==='permission-denied'?': sem permissão.':'. Confira a conexão.')}else if(!$('hpMsg').dataset.keep)$('hpMsg').hidden=true;
-    if(!READY){$('hpList').innerHTML='<p class="hpempty">Carregando o histórico…</p>';return}
-    if(!L.length){$('hpList').innerHTML=`<p class="hpempty">${ALL.length?'Nenhuma programação com estes filtros.':'Nenhuma programação salva ainda. Na Calculadora, gere o relatório e toque em <b>Salvar no histórico</b>.'}</p>`;return}
+    if(!READY){$('hpList').innerHTML=`<p class="hpempty">Carregando o histórico…${SLOW?'<br>O servidor ainda não respondeu: o sinal pode estar fraco. <button type="button" class="pd-b" data-retry="1">Tentar de novo</button>':''}</p>`;return}
+    const more=SINCE&&!DB().local?`<p class="hpempty hpmore">Mostrando as programações a partir de ${brD(SINCE)}. <button type="button" class="pd-b" data-more="1">Carregar anteriores</button></p>`:'';
+    if(!L.length){$('hpList').innerHTML=`<p class="hpempty">${ALL.length?'Nenhuma programação com estes filtros.':SINCE&&!DB().local?'Nenhuma programação neste período.':'Nenhuma programação salva ainda. Na Calculadora, gere o relatório e toque em <b>Salvar no histórico</b>.'}</p>${more}`;return}
     const by=new Map();for(const r of L.sort((a,b)=>a.data<b.data?1:a.data>b.data?-1:a.equipe.localeCompare(b.equipe,'pt'))){if(!by.has(r.data))by.set(r.data,[]);by.get(r.data).push(r)}
     $('hpList').innerHTML=[...by].map(([d,rs],di)=>`<section class="hpday${di%2?' alt':''}"><header class="hpdh"><h2>${esc(WD(d))}, ${brD(d)}</h2>${relDia(d)?`<span class="hprel">${relDia(d)}</span>`:''}<span class="hpcnt" title="${rs.length} programaç${rs.length===1?'ão':'ões'}">${rs.length}<span class="lg"> programaç${rs.length===1?'ão':'ões'}</span></span></header>
       <div class="hpcards">${rs.map(r=>`<article class="hpcard${r.excluido?' exc':''}" data-id="${esc(r.id)}" style="--eqc:${eqCor(r.equipe)}">
@@ -5633,7 +5640,7 @@ function utmToLL(E,N,zone,south){const a=6378137,f=1/298.257222101,k0=0.9996,e2=
         <p class="hpkm"><span class="lg">Km </span>${esc(r.kmA)}<span class="lg"> ao Km</span><span class="sh"> →</span> ${esc(r.kmB)}</p>
         <div class="hpsv"><span class="hpsvh">Serviços</span>${servHtml(r)}</div>
         ${r.excluido?'':`<div class="hpbtns"><button type="button" class="hpb" data-open="${esc(r.id)}">${IC.open}<span class="lg">Visualizar / Editar</span><span class="sh">Editar</span></button><button type="button" class="hpb" data-rep="${esc(r.id)}">${IC.rep}<span>Relatório</span></button><button type="button" class="hpb rdo" data-rdo="${esc(r.id)}"${r.nSeg?'':' disabled title="Sem panos de pavimentação"'}>${IC.rdo}<span class="lg">Exportar para o RDO</span><span class="sh">RDO</span></button><button type="button" class="hpb del" data-del="${esc(r.id)}" data-acl="histprog:delete">${IC.del}<span>Excluir</span></button></div>`}
-      </article>`).join('')}</div></section>`).join('')}
+      </article>`).join('')}</div></section>`).join('')+more}
   function say(t){const m=$('hpMsg');m.hidden=false;m.textContent=t;m.dataset.keep='1';setTimeout(()=>{delete m.dataset.keep},6000)}
   async function load(id,report){const sum=ALL.find(r=>r.id===id);if(!sum)return;
     if(!can('calculadora')){say('Para abrir a programação é preciso ter acesso à Calculadora de programação.');return}
@@ -5649,10 +5656,10 @@ function utmToLL(E,N,zone,south){const a=6378137,f=1/298.257222101,k0=0.9996,e2=
       const i=ALL.findIndex(x=>x.id===id);if(i>=0&&!ALL[i].excluido)ALL[i]={...ALL[i],excluido:true};render();say(`Programação de ${brD(r.data)} – ${r.equipe} excluída do histórico.`)}
     catch(e){say('Não foi possível excluir: '+(e&&e.code==='permission-denied'?'sem permissão.':(e&&e.message||e)))}}
   function init(){if(!$('pHist'))return;
-    [['hpDe','de'],['hpAte','ate'],['hpEq','eq']].forEach(([id,k])=>$(id).addEventListener('change',()=>{F[k]=$(id).value;render()}));
+    [['hpDe','de'],['hpAte','ate'],['hpEq','eq']].forEach(([id,k])=>$(id).addEventListener('change',()=>{F[k]=$(id).value;if(k==='de'&&F.de&&SINCE&&F.de<SINCE&&!DB().local){restart(F.de);return}render()}));
     $('hpQ').addEventListener('input',()=>{F.q=$('hpQ').value;render()});$('hpExc').addEventListener('change',()=>{F.exc=$('hpExc').checked;render()});
     $('hpClr').onclick=()=>{Object.assign(F,{de:'',ate:'',eq:'ALL',q:''});['hpDe','hpAte','hpQ'].forEach(i=>$(i).value='');render()};
-    $('hpList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.open)load(b.dataset.open,false);else if(b.dataset.rep)load(b.dataset.rep,true);else if(b.dataset.del)del(b.dataset.del);else if(b.dataset.rdo)toRdo(b.dataset.rdo)});
+    $('hpList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.retry){restart();return}if(b.dataset.more){restart(isoAdd(SINCE,-180));return}if(b.dataset.open)load(b.dataset.open,false);else if(b.dataset.rep)load(b.dataset.rep,true);else if(b.dataset.del)del(b.dataset.del);else if(b.dataset.rdo)toRdo(b.dataset.rdo)});
     const show=()=>{if(location.hash==='#histprog'){start();render()}};window.addEventListener('hashchange',show);show();
     if(can('histprog')&&can('calculadora'))setTimeout(start,1500)}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
