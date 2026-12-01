@@ -55,7 +55,7 @@ service cloud.firestore {
     function rdoRead() { return isAdmin() || (hasMe() && me().active == true && (canView(permsOf(me()), 'rdo') || canView(permsOf(me()), 'producao'))); }
     function pesOk(d) {
       return d.nome is string && d.nome.size() > 1 && d.nome.size() <= 120 && d.funcao is string && d.funcao.size() <= 80
-          && d.papel in ['eng', 'enc', 'fis', 'outro'] && d.ativo is bool && d.docs is list
+          && d.papel in ['eng', 'enc', 'fis', 'apt', 'outro'] && d.ativo is bool && d.docs is list
           && (d.get('assinatura', '') == '' || (d.assinatura is string && d.assinatura.size() < 200000));
     }
     function levRead() { return isAdmin() || (hasMe() && me().active == true && canView(permsOf(me()), 'levbe')); }

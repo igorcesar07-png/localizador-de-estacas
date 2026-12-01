@@ -5428,7 +5428,7 @@ const PROD=(function(){
     eng:String(r.eng||'').slice(0,120),fis:String(r.fis||'').slice(0,120),usinado:us,aplicado:apl,sobra:Math.round((us-apl)*100)/100}}
   // ----- central de acompanhamento -----
   let RDRAW=[],ASS={},ASSL=[],PES=[],CONV=[];
-  const PAPEL_P={eng:'Engenheiro de Produção',enc:'Encarregado',fis:'Fiscal',outro:'Outro'};
+  const PAPEL_P={eng:'Engenheiro de Produção',enc:'Encarregado',fis:'Fiscal',apt:'Apontador',outro:'Outro'};
   const pesAt=()=>PES.filter(x=>x.ativo!==false).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR'));
   const pesById=id=>PES.find(x=>x.id===id&&x.ativo!==false)||null;
   // ----- cadastro dos responsáveis pelas assinaturas -----
@@ -5849,7 +5849,7 @@ const PROD=(function(){
   function rmArq(id){const r=resolve().all.find(x=>x.id===id);if(!r)return;const c=RMPC.get(id)||{};const w=canRmp();const au=rmAutoDados(r);const A=Object.assign({},au,c.arq||{});
     const ass=rmAss(c),assin=!!(ass.sol&&ass.sol.status==='assinado');
     const anx0=`Anexo 1 – Foto(s) da patologia (${((c.fotos||{}).patologia||[]).length}).\nAnexo 2 – Foto(s) da linha mostrando a espessura (${((c.fotos||{}).espessura||[]).length}).`;
-    const pes=(sel,p)=>{const L=pesAt();return `<option value="">${L.length?'— escolha —':'(cadastre em RDO › Responsáveis pelas assinaturas)'}</option>${L.map(x=>`<option value="${esc(x.id)}"${x.id===sel?' selected':''}>${esc(x.nome)}${x.funcao?' · '+esc(x.funcao):''}${x.papel===p?'':' ('+esc(PAPEL_P[x.papel]||x.papel)+')'}</option>`).join('')}`};
+    const pes=(sel,p)=>{const L=pesAt().slice().sort((x,y)=>(y.papel===p)-(x.papel===p));return `<option value="">${L.length?'— escolha —':'(cadastre em RDO › Responsáveis pelas assinaturas)'}</option>${L.map(x=>`<option value="${esc(x.id)}"${x.id===sel?' selected':''}>${esc(x.nome)}${x.funcao?' · '+esc(x.funcao):''}${x.papel===p?'':' ('+esc(PAPEL_P[x.papel]||x.papel)+')'}</option>`).join('')}`};
     let d=$('rmDlg');if(!d){d=document.createElement('div');d.id='rmDlg';d.className='pd-dlg';document.body.appendChild(d)}
     const dis=w?'':' disabled';const inp=(k,lab,v,a='')=>`<div class="fld"><label for="ra_${k}">${lab}</label><input id="ra_${k}" value="${esc(v??'')}"${a}${dis}></div>`;
     d.innerHTML=`<div class="pd-dbox rm-box" role="dialog" aria-modal="true" aria-labelledby="rmAT"><h3 id="rmAT">Arquivo do RMP · ${esc(A.numero||'novo')}</h3>
@@ -5857,7 +5857,7 @@ const PROD=(function(){
       ${c.arq&&c.arq.env?`<p class="pd-note rm-warn">${assin?'O solicitante já assinou: salvar alterações e enviar de novo gera uma nova versão e as assinaturas recomeçam.':'Já enviado para assinatura: se alterar e enviar de novo, os links anteriores são cancelados.'}</p>`:''}
       <div class="cm-g2">${inp('estIni','Estaca inicial',A.estIni)}${inp('estFim','Estaca final',A.estFim)}${inp('pista','Pista (sentido)',A.pista)}${inp('faixa','Faixa',A.faixa)}
         ${inp('comp','Comprimento (m)',A.comp,' inputmode="decimal"')}${inp('larg','Largura (m)',A.larg,' inputmode="decimal"')}${inp('esp','Espessura (cm)',A.esp,' inputmode="decimal"')}</div>
-      <div class="cm-g2"><div class="fld"><label for="ra_solP">Solicitante (engenharia — 1ª assinatura)</label><select id="ra_solP"${dis}>${pes(A.solP,'eng')}</select></div>
+      <div class="cm-g2"><div class="fld"><label for="ra_solP">Solicitante (apontador — 1ª assinatura)</label><select id="ra_solP"${dis}>${pes(A.solP,'apt')}</select></div>
         <div class="fld"><label for="ra_fisP">Fiscal da vistoria (2ª assinatura)</label><select id="ra_fisP"${dis}>${pes(A.fiscalP,'fis')}</select></div></div>
       ${!A.fiscalP&&A.fiscal?`<p class="pd-note">Fiscal do RDO do dia: <b>${esc(A.fiscal)}</b> (sem cadastro: escolha a pessoa cadastrada para que ela receba o RMP na página de assinaturas).</p>`:''}
       <div class="fld"><label for="ra_anexos">Anexos (projetos / croquis / memoriais)</label><textarea id="ra_anexos" rows="3" maxlength="900"${dis}>${esc(A.anexos!=null?A.anexos:anx0)}</textarea></div>
@@ -5911,7 +5911,7 @@ const PROD=(function(){
     fit(`Tipo de RMP: ${tp||'—'} · Projeto: ${solProj(r)} → Executado: ${solExec(r)}${(c.patologias||[]).length?' · Patologia: '+c.patologias.join(', '):''}`,P(40),P(282),P(498),P(14),7.5);
     bar(314,11,'ANEXOS (projetos / croquis / memoriais)',LAV);R(P(27),P(325),P(524),P(82));fit(a.anexos||'',P(40),P(340),P(498),P(62),8);
     bar(420,11,'MOTIVAÇÃO (justificativa técnica / econômica / normativa)',LAV);R(P(27),P(431),P(524),P(81));fit(a.motivacao||'',P(40),P(445),P(498),P(62),8.5);
-    // solicitante (engenharia) e fiscal da vistoria
+    // solicitante (apontador) e fiscal da vistoria
     R(P(27),P(527),P(524),P(57));
     const sig=(x0,lab,s,nome,fun)=>{R(P(x0),P(532),P(144),P(50));T(lab,P(x0+72),P(539),{s:5,a:'center'});
       if(s&&s.status==='assinado'){if(s.assinatura)try{doc.addImage(s.assinatura,'PNG',P(x0+22),P(540),P(100),P(26))}catch(e){}
@@ -6152,7 +6152,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='01/12/2026 09:04';
+  const CUR_VER='01/12/2026 10:53';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';

@@ -8,7 +8,7 @@ import {getFirestore,doc,getDoc,updateDoc,writeBatch,connectFirestoreEmulator} f
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const PAPEL={eng:'Engenheiro de Produção',enc:'Encarregado de obras',fis:'Fiscalização',sol:'Solicitante (engenharia)',outro:'Responsável'};
+const PAPEL={eng:'Engenheiro de Produção',enc:'Encarregado de obras',fis:'Fiscalização',sol:'Solicitante',apt:'Apontador',outro:'Responsável'};
 const brD=d=>d?String(d).split('-').reverse().join('/'):'—';
 const nf=(v,d)=>v==null||v===''?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const quando=ms=>ms?new Date(ms).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
@@ -76,7 +76,7 @@ function perfil(P,primeiro){box.innerHTML=`${HEAD}<h1>${primeiro?'Cadastro para 
     catch(e){$('sv').disabled=false;em.textContent='Não foi possível salvar: '+(e.code==='permission-denied'?'cadastro desativado ou dados inválidos.':(e.message||e));em.hidden=false}}}
 
 /* ---------- autocadastro pelo link de convite ---------- */
-const PAPEL_SEL=[['eng','Engenheiro de Produção'],['enc','Encarregado'],['fis','Fiscal'],['outro','Outro']];
+const PAPEL_SEL=[['eng','Engenheiro de Produção'],['enc','Encarregado'],['fis','Fiscal'],['apt','Apontador'],['outro','Outro']];
 async function convite(){msg('Carregando o convite…');
   let C;try{C=await get('assin_convites',cid)}catch(e){return msg('Não foi possível abrir o convite: '+esc(e.message||e),'bad')}
   if(!C)return msg('Este link de cadastro não existe ou foi cancelado. Peça um novo à equipe da obra.','bad');
