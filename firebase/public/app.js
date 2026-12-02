@@ -2559,7 +2559,9 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
     lines.push({k:'Data e hora',v:fmtDate(date)});
     lines.push({k:'Latitude',v:fix?fix.lat.toFixed(6):'indisponível',warn:!fix});
     lines.push({k:'Longitude',v:fix?fix.lon.toFixed(6):'indisponível',warn:!fix});
-    const st=stakeFor(fix);lines.push({k:'Rodovia',v:st.rodTxt,warn:!st.name});lines.push({k:'Localização',v:`${st.txt} — ${sel.sent} | ${sel.faixa}`,warn:st.warn});
+    // foto pedida com semEstaca (RMP do RDO): o quadro de informações não mostra a estaca
+    const st=stakeFor(fix),noSt=!!(window.__fotoAlvo&&window.__fotoAlvo.semEstaca);lines.push({k:'Rodovia',v:st.rodTxt,warn:!st.name});
+    lines.push(noSt?{k:'Localização',v:`${sel.sent} | ${sel.faixa}`}:{k:'Localização',v:`${st.txt} — ${sel.sent} | ${sel.faixa}`,warn:st.warn});
     if(sel.note)lines.push({k:'Nota',v:sel.note,wrap:true});
     return {lines,stake:st,low,fix}}
   function liveFix(){const g=Loc.gps,st=Loc.st;if(g.on&&g.status==='on'&&st.mode==='gps'&&Date.now()-g.lastFix<=5000)return {lat:st.lat,lon:st.lon,acc:st.acc,t:g.lastFix};return null}
@@ -2666,8 +2668,8 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
   on('page',p=>{if(p==='foto')setTimeout(fotoAlvoUi,50);else if(window.__fotoAlvo&&p!=='foto'){const a=window.__fotoAlvo;window.__fotoAlvo=null;a.abort&&a.abort()}});
   // API única: qualquer página que precise de foto (Controle de RMPs, Levantamentos de bota-espera e de patologias) usa esta tela,
   // com o mesmo GPS, estaca, layout e marcas-d'água; o que mudar aqui vale para todas
-  window.FotoGeo={tirar:({rotulo,voltar,esconder})=>new Promise((res,rej)=>{const hid=esconder&&!esconder.hidden?esconder:null;if(hid)hid.hidden=true;const show=()=>{if(hid)setTimeout(()=>{hid.hidden=false},350)};
-    window.__fotoAlvo={rotulo:rotulo||'Foto',cb:async b=>{location.hash=voltar;show();res(b)},cancel:()=>{location.hash=voltar;show();rej(new Error('cancelado'))},abort:()=>{show();rej(new Error('cancelado'))}};location.hash='#foto'})};
+  window.FotoGeo={tirar:({rotulo,voltar,esconder,semEstaca})=>new Promise((res,rej)=>{const hid=esconder&&!esconder.hidden?esconder:null;if(hid)hid.hidden=true;const show=()=>{if(hid)setTimeout(()=>{hid.hidden=false},350)};
+    window.__fotoAlvo={rotulo:rotulo||'Foto',semEstaca:!!semEstaca,cb:async b=>{location.hash=voltar;show();res(b)},cancel:()=>{location.hash=voltar;show();rej(new Error('cancelado'))},abort:()=>{show();rej(new Error('cancelado'))}};location.hash='#foto'})};
   function shoot(){if(!can('foto','create')&&!window.__fotoAlvo){msg('warn','Sem permissão.',' Seu usuário pode ver a câmera, mas não gravar fotos.');return}const now=Date.now();if(busy||now-lastShot<700||!video.videoWidth||!stream)return;lastShot=now;
     const date=new Date(),W=video.videoWidth,H=video.videoHeight;const frame=document.createElement('canvas');frame.width=W;frame.height=H;frame.getContext('2d').drawImage(video,0,0,W,H);
     const fl=$('fFlash');fl.classList.add('go');requestAnimationFrame(()=>requestAnimationFrame(()=>fl.classList.remove('go')));
@@ -5209,13 +5211,13 @@ window.RMP_PATS=['Sola','Segregação','Trincas','Vertente de água','Desagrega�
 window.RMP_TIPOS={espessura:'Espessura',extensao:'Extensão',pano_novo:'Pano novo fora de projeto'};
 // bloco do RMP no card: tipo, patologia e fotos (espessura e patologia); vão para o Controle de RMPs no envio do RDO
 const rmpC=f=>{const c=f.rmpc||{};return {tipos:c.tipos||[],patologias:c.patologias||[],fotos:{patologia:(c.fotos&&c.fotos.patologia)||[],espessura:(c.fotos&&c.fotos.espessura)||[]},th:c.th||{}}};
-function rmpBox(f,i,lock){const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),c=rmpC(f),P=window.RMP_PATS,T=window.RMP_TIPOS,dis=lock?' disabled':'',outra=c.patologias.filter(x=>!P.includes(x)).join(', ');
-  const ths=k=>c.fotos[k].map(id=>c.th[id]?`<button type="button" class="cm-rx-t" data-rmpdel="${k}:${esc(id)}" data-i="${i}"${dis} title="${lock?'Foto':'Toque para remover esta foto'}"><img src="${c.th[id]}" alt="Foto"></button>`:'<span class="cm-rx-t">foto</span>').join('');
-  return `<div class="cm-rx" data-rmpi="${i}">
-    <div class="cm-rx-r"><span class="cm-rx-l">Tipo de RMP</span>${Object.entries(T).map(([k,t])=>`<label class="cm-chip"><input type="checkbox" data-rmpt="${k}" data-i="${i}"${c.tipos.includes(k)?' checked':''}${dis}> ${esc(t)}</label>`).join('')}</div>
-    <div class="cm-rx-r"><span class="cm-rx-l">Patologia</span>${P.map(p=>`<label class="cm-chip"><input type="checkbox" data-rmpp="${esc(p)}" data-i="${i}"${c.patologias.includes(p)?' checked':''}${dis}> ${esc(p)}</label>`).join('')}<input class="cm-rx-o" data-rmpo="1" data-i="${i}" placeholder="Outra patologia" value="${esc(outra)}" maxlength="60"${dis}></div>
-    <div class="cm-rx-f">${[['espessura','Foto da espessura (linha)'],['patologia','Foto da patologia']].map(([k,t])=>`<div class="cm-rx-c"><button type="button" class="pd-b" data-rmpf="${k}" data-i="${i}"${dis}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="vertical-align:-3px"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg> ${t}</button><div class="cm-rx-ths">${ths(k)}</div></div>`).join('')}</div>
-    <small class="cm-rx-n">${lock?'Enviado com o RDO para o Controle de RMPs.':'Vai para o Controle de RMPs junto com o envio do RDO. Sem internet, as fotos sobem quando a conexão voltar.'}</small></div>`}
+// tipo do RMP sai do próprio aviso do card: espessura, extensão ou segmento adicional (extensão se o projeto tem solução ali; senão pano novo)
+function rmpTipos(f){if(!f||!f.rmp)return [];const o=[];if(f.rmp.esp)o.push('espessura');if(f.rmp.ext)o.push('extensao');
+  if(f.rmp.add){let p=null;try{p=cmProj(f.start,f.direction,f.lane)}catch(e){}o.push(p&&p.code?'extensao':'pano_novo')}return [...new Set(o)]}
+function rmpBox(f,i,lock){const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),c=rmpC(f),T=window.RMP_TIPOS;
+  const n=(c.patologias.length?1:0)+(c.fotos.espessura.length?1:0)+(c.fotos.patologia.length?1:0);
+  return `<div class="cm-rxb"><div class="cm-rx-r"><span class="cm-rx-l">Tipo de RMP</span>${rmpTipos(f).map(t=>`<span class="cm-chip on">${esc(T[t]||t)}</span>`).join('')}</div>
+    <button type="button" class="pd-b cm-rxo${n===3?' ok':''}" data-rmpdlg="${esc(f.id)}">${n===3?'✓ ':''}Patologia e fotos · ${n} de 3</button></div>`}
 const rmpTx=f=>f.rmp?[f.rmp.add?`RMP: segmento adicional, fora da programação (${fmt(f.length||0,2)} m)`:'',f.rmp.esp?`RMP de espessura (${fmt(f.thickness*100,1)} × ${fmt(f.espProjeto*100,1)} cm)`:'',f.rmp.ext?`RMP de extensão (+${fmt(f.rmp.ext,2)} m)`:''].filter(Boolean).join(' · '):'';
   // segmento marcado como "ainda não fresado" fica fora de todas as contas até o apontador marcar como fresado
   const tot=l0=>{const l=l0.filter(f=>!f.naoFres);return {n:l.length,ext:l.reduce((a,f)=>a+(f.length||0),0),v:l.reduce((a,f)=>a+vol(f),0),t:l.reduce((a,f)=>a+mas(f),0)}};
@@ -5321,6 +5323,37 @@ const rmpTx=f=>f.rmp?[f.rmp.add?`RMP: segmento adicional, fora da programação 
   function cmMove(i,j){if(j<0||j>=CM.fres.length)return;const [f]=CM.fres.splice(i,1);CM.fres.splice(j,0,f);cmSeqFix();cmSave()}
   function cmSeqFix(){CM.fres.forEach((f,i)=>{if(f.sequential){const p=CM.fres[i-1];if(!p||cmEnd(p)!==f.start)f.sequential=false}})}
   // dividir / RMP
+  // camada do RMP do segmento: patologia e fotos (espessura e patologia) pela tela de foto georreferenciada, sem a estaca no quadro
+  function rmpDlg(fid){const cur=()=>CM.fres.find(x=>x.id===fid);if(!cur())return;
+    let d=$('cmRmpDlg');if(!d){d=document.createElement('div');d.id='cmRmpDlg';d.className='pd-dlg';document.body.appendChild(d)}
+    const rc=()=>{const f=cur();if(!f)return null;if(!f.rmpc)f.rmpc={};const r=f.rmpc;r.fotos=r.fotos||{};r.fotos.patologia=r.fotos.patologia||[];r.fotos.espessura=r.fotos.espessura||[];r.th=r.th||{};r.patologias=r.patologias||[];return r};
+    const FT=[['espessura','Foto da espessura (linha)'],['patologia','Foto da patologia']];
+    const draw=()=>{const f=cur(),r=rc();if(!f||!r){d.hidden=true;return}const lock=!!f.envio,dis=lock?' disabled':'',P=window.RMP_PATS,T=window.RMP_TIPOS,outra=r.patologias.filter(x=>!P.includes(x)).join(', ');
+      const ths=k=>r.fotos[k].map(id=>`<button type="button" class="cm-rx-t" data-del="${k}:${esc(id)}"${dis} title="${lock?'Foto':'Toque para remover'}">${r.th[id]?`<img src="${r.th[id]}" alt="Foto">`:'foto'}</button>`).join('');
+      d.innerHTML=`<div class="pd-dbox cm-box"><h3>RMP · pano ${esc(cmXI(f))}</h3><p class="pd-note">${esc(rmpTx(f))}</p>
+        <div class="cm-rx-r"><span class="cm-rx-l">Tipo de RMP (automático)</span>${rmpTipos(f).map(t=>`<span class="cm-chip on">${esc(T[t]||t)}</span>`).join('')}</div>
+        <div class="cm-rx-r"><span class="cm-rx-l">Patologia</span>${P.map(p=>`<label class="cm-chip"><input type="checkbox" data-p="${esc(p)}"${r.patologias.includes(p)?' checked':''}${dis}> ${esc(p)}</label>`).join('')}<input class="cm-rx-o" data-o="1" placeholder="Outra patologia" value="${esc(outra)}" maxlength="60"${dis}></div>
+        ${FT.map(([k,t])=>`<div class="cm-rx-c"><span class="cm-rx-l">${t}</span>${lock?'':`<div class="pd-acts"><button type="button" class="pd-b" data-cam="${k}">📷 Tirar foto</button><button type="button" class="pd-b" data-gal="${k}">Galeria</button></div>`}<div class="cm-rx-ths">${ths(k)}</div></div>`).join('')}
+        <p class="pd-note">${lock?'Enviado com o RDO para o Controle de RMPs.':'Vai para o Controle de RMPs junto com o envio do RDO. Sem internet, as fotos sobem quando a conexão voltar.'}</p>
+        <div class="pd-acts"><button type="button" class="pd-b pri" data-ok="1">Concluir</button></div></div>`;d.hidden=false};
+    const addBlobs=async(k,list)=>{let ok=0,er='';if(!window.__rmPrep){alert('Fotos indisponíveis: feche e abra o app de novo.');return}
+      for(let n=0;n<list.length;n++){toast(`Preparando foto ${n+1} de ${list.length}…`,8000);
+        try{const f=cur(),r=rc();if(!f)break;const P=await window.__rmPrep(list[n]),id=window.__rmNewId(),m={id,reg:'RDO-pend-'+f.id,cat:k,tipo:'foto',mime:'image/jpeg',data:P.data,bytes:Math.round(P.data.length*0.75),criado_em:Date.now()};
+          r.fotos[k].push(id);r.th[id]=P.th;store.set(CMK,CM);ok++;
+          if(window.RdoDB&&window.RdoDB.rmpMedia)Promise.resolve(window.RdoDB.rmpMedia(m)).catch(x=>toast('A foto ficou no aparelho, mas o servidor recusou: '+(x.message||x),7000))}
+        catch(x){er=x.message||String(x)}}
+      draw();toast(ok?`${ok} foto${ok>1?'s':''} adicionada${ok>1?'s':''}${navigator.onLine===false?'; sobe'+(ok>1?'m':'')+' quando houver internet':''}.`:'Não foi possível preparar a foto: '+er,5000)};
+    d.onchange=e=>{const t=e.target;if(t.dataset.p==null&&t.dataset.o==null)return;const r=rc();if(!r)return;const P=[...d.querySelectorAll('[data-p]:checked')].map(x=>x.dataset.p),
+        o=String((d.querySelector('[data-o]')||{}).value||'').split(',').map(x=>x.trim()).filter(Boolean);r.patologias=[...new Set([...P,...o])].slice(0,10);store.set(CMK,CM)};
+    d.onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.ok){d.hidden=true;cmRenderKeep();return}
+      if(b.dataset.del){const [k,id]=b.dataset.del.split(':'),r=rc();if(!r||!confirm('Remover esta foto do RMP?'))return;r.fotos[k]=r.fotos[k].filter(x=>x!==id);delete r.th[id];store.set(CMK,CM);draw();return}
+      if(b.dataset.cam){const k=b.dataset.cam;if(!window.FotoGeo){alert('A câmera do app não está disponível.');return}
+        try{const blob=await window.FotoGeo.tirar({rotulo:`RMP · ${k==='espessura'?'foto da espessura (linha)':'foto da patologia'}`,voltar:'#rdo',esconder:d,semEstaca:true});await addBlobs(k,[blob])}
+        catch(x){if(!/cancelado/.test(x&&x.message||''))toast('Não foi possível usar a câmera: '+(x.message||x),6000)}return}
+      if(b.dataset.gal){const k=b.dataset.gal,inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.multiple=true;inp.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';document.body.appendChild(inp);
+        inp.onchange=()=>{const fs=[...(inp.files||[])];setTimeout(()=>inp.remove(),1000);if(fs.length)addBlobs(k,fs)};inp.click()}};
+    draw()}
   function cmCut(i){const f0=CM.fres[i];const grp=f0.origem?CM.fres.filter(x=>x.origem&&x.origem.id===f0.origem.id):[f0];const o=f0.origem||{id:cmId(),start:f0.start,length:f0.length,thickness:f0.espProjeto!=null?f0.espProjeto:f0.thickness,solucao:f0.solucao||'',acr:'final'};
     const segs=grp.map(x=>({xi:cmPos(cmXI(x)),length:x.length,thickness:x.thickness,width:x.width,id:x.id}));
     // estacas de cada segmento no sentido da execução (pode ser contra a pista): início, fim e comprimento ligados
@@ -5655,9 +5688,9 @@ const rmpTx=f=>f.rmp?[f.rmp.add?`RMP: segmento adicional, fora da programação 
         .map(o=>{const x=pesById(RL[o.papel+'P']);return {...o,...(x?{pessoa:x.id,nome:x.nome}:{}),tipo:'RDO',envio:id,pdf:tp,resumo,grupo:{eng:tk.eng,enc:tk.enc,fis:tk.fis}}}),{tok:tp,data:pdf,envio:id,lay:2},arq);
       store.set('rdoResp',{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||'',usina:RL.usina,projeto:RL.projeto,massa:RL.massa});
       // RMP preenchido no card (tipo, patologia e fotos) → Controle de RMPs, no id do segmento da Produção executada
-      if(window.RdoDB.rmpReg)for(const f of ex){if(!f.rmp||!f.rmpc)continue;const c=rmpC(f);if(!c.tipos.length&&!c.patologias.length&&!c.fotos.patologia.length&&!c.fotos.espessura.length)continue;
+      if(window.RdoDB.rmpReg)for(const f of ex){if(!f.rmp)continue;const c=rmpC(f);
         const rid='RDO-'+String(id).slice(-12)+'-'+f.id;
-        Promise.resolve(window.RdoDB.rmpReg({id:rid,seg:rid,k:CM.job==='BR373'?'B4':'B23',data:CM.date||'',origem:'RDO',tipos:c.tipos.slice(0,3),patologias:c.patologias.slice(0,10),fotos:{patologia:c.fotos.patologia,espessura:c.fotos.espessura,assinado:[]},th:c.th}))
+        Promise.resolve(window.RdoDB.rmpReg({id:rid,seg:rid,k:CM.job==='BR373'?'B4':'B23',data:CM.date||'',origem:'RDO',tipos:rmpTipos(f).slice(0,3),patologias:c.patologias.slice(0,10),fotos:{patologia:c.fotos.patologia,espessura:c.fotos.espessura,assinado:[]},th:c.th}))
           .catch(x=>toast(`O RMP do pano ${f.start} não foi registrado no Controle de RMPs: ${x.message||x}`,7000))}
       relSnap();for(const f of ex)f.envio={id,st:'aguardando'};CM.rel=Object.assign(relNew(),{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||'',usina:RL.usina,projeto:RL.projeto,massa:RL.massa});store.set(CMK,CM);cmRender();
       const pe=pesById(RL.engP),url=pe?pesUrl(pe.id):assUrl(tk.eng);setTimeout(()=>{const m=$('cmMsg');if(!m)return;if(pe){m.innerHTML=`RDO de ${brD(CM.date)} (${esc(sum.rel.numero)}) gerado: ${segs.length} segmento(s), ${fmt(t,1)} t. Já está pendente na página de assinaturas de <b>${esc(pe.nome)}</b> (Engenheiro de Produção)${RL.encP||RL.fisP?'; encarregado e fiscal recebem na página deles quando ele assinar':''}. <button type="button" class="pd-b rd-v" data-pslk="${esc(pe.id)}">Copiar endereço dele</button> <a class="pd-b rd-v" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('RDO de '+brD(CM.date)+' ('+EQ_CURTO(CM.equipe||'')+')'+' aguardando a sua assinatura: '+url)}">Avisar no WhatsApp</a>. Acompanhe na Central de RDOs.`;return}
@@ -5747,24 +5780,8 @@ const rmpTx=f=>f.rmp?[f.rmp.add?`RMP: segmento adicional, fora da programação 
     root.addEventListener('contextmenu',e=>{if(DG&&DG.on)e.preventDefault()});
     root.addEventListener('click',e=>{if(Date.now()-DGskip<350){e.stopPropagation();e.preventDefault()}},true);
     root.addEventListener('focusout',e=>{if(!CMDIRTY)return;const art=CMDIRTY;setTimeout(()=>{if(CMDIRTY===art&&!art.contains(document.activeElement)){CMDIRTY=null;cmRender()}},300)});
-    // RMP no card: tipo, patologia e fotos (espessura e patologia)
-    const rmpF=t=>{const f=CM.fres[+t.dataset.i];if(!f||f.envio)return null;if(!f.rmpc)f.rmpc={tipos:[],patologias:[],fotos:{patologia:[],espessura:[]},th:{}};
-      if(!f.rmpc.fotos)f.rmpc.fotos={patologia:[],espessura:[]};if(!f.rmpc.th)f.rmpc.th={};return f};
-    root.addEventListener('change',e=>{const t=e.target;if(!t.dataset)return;
-      if(t.dataset.rmpt){const f=rmpF(t);if(!f)return;const L=new Set(f.rmpc.tipos||[]);t.checked?L.add(t.dataset.rmpt):L.delete(t.dataset.rmpt);f.rmpc.tipos=[...L];store.set(CMK,CM);return}
-      if(t.dataset.rmpp||t.dataset.rmpo){const f=rmpF(t);if(!f)return;const box=t.closest('.cm-rx'),P=[...box.querySelectorAll('[data-rmpp]:checked')].map(x=>x.dataset.rmpp),
-          o=String((box.querySelector('[data-rmpo]')||{}).value||'').split(',').map(x=>x.trim()).filter(Boolean);f.rmpc.patologias=[...new Set([...P,...o])].slice(0,10);store.set(CMK,CM)}});
-    root.addEventListener('click',e=>{const b=e.target.closest('[data-rmpf],[data-rmpdel]');if(!b||!root.contains(b))return;const f=rmpF(b);if(!f)return;
-      if(b.dataset.rmpdel){const [k,id]=b.dataset.rmpdel.split(':');if(!confirm('Remover esta foto do RMP?'))return;f.rmpc.fotos[k]=(f.rmpc.fotos[k]||[]).filter(x=>x!==id);delete f.rmpc.th[id];store.set(CMK,CM);cmRenderKeep();return}
-      const k=b.dataset.rmpf,inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.multiple=true;inp.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';document.body.appendChild(inp);
-      inp.onchange=async()=>{const fs=[...(inp.files||[])];setTimeout(()=>inp.remove(),1000);if(!fs.length)return;if(!window.__rmPrep){alert('Fotos indisponíveis: feche e abra o app de novo.');return}
-        let ok=0,er='';for(let n=0;n<fs.length;n++){toast(`Preparando foto ${n+1} de ${fs.length}…`,8000);
-          try{const P=await window.__rmPrep(fs[n]),id=window.__rmNewId(),m={id,reg:'RDO-pend-'+f.id,cat:k,tipo:'foto',mime:'image/jpeg',data:P.data,bytes:Math.round(P.data.length*0.75),criado_em:Date.now()};
-            (f.rmpc.fotos[k]=f.rmpc.fotos[k]||[]).push(id);f.rmpc.th[id]=P.th;store.set(CMK,CM);ok++;
-            if(window.RdoDB&&window.RdoDB.rmpMedia)Promise.resolve(window.RdoDB.rmpMedia(m)).catch(x=>toast('A foto ficou no aparelho, mas o servidor recusou: '+(x.message||x),7000))}
-          catch(x){er=x.message||String(x)}}
-        cmRenderKeep();toast(ok?`${ok} foto${ok>1?'s':''} adicionada${ok>1?'s':''}${navigator.onLine===false?'; sobe'+(ok>1?'m':'')+' quando houver internet':''}.`:'Não foi possível preparar a foto: '+er,5000)};
-      inp.click()});
+    // RMP no card: abre a camada de patologia e fotos
+    root.addEventListener('click',e=>{const b=e.target.closest('[data-rmpdlg]');if(b&&root.contains(b))rmpDlg(b.dataset.rmpdlg)});
     // massa usinada e densidade aparecem no topo e no fim do RDO: os dois campos são o mesmo valor, um preenche o outro
     const SYNC={usinado:'cmUsi',density:'cmDens'};
     root.addEventListener('input',e=>{const t=e.target;let k=null;for(const [kk,id] of Object.entries(SYNC))if(t.id===id||(t.dataset&&t.dataset.relcm===kk))k=kk;if(!k)return;
@@ -6320,7 +6337,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='02/12/2026 19:34';
+  const CUR_VER='02/12/2026 19:52';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
