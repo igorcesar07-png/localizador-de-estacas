@@ -2444,15 +2444,14 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
       msg.textContent=`PDF gerado (${name}). O download foi solicitado ao navegador; confira na pasta de downloads.`}catch(e){msg.textContent='PDF gerado, mas o navegador bloqueou o download. Use Imprimir e escolha salvar como PDF.'}};
   /* ---------- imagem PNG (layout do relatório simplificado, altura conforme o nº de panos) ---------- */
   const PDFJS='lib/';
-  // imagem em 300 dpi (2480 px de largura). Relatório mais alto que uma folha A4 sai em partes no formato A4, cortadas entre linhas
-  // e com o cabeçalho da tabela repetido: uma imagem única muito alta perdia resolução (limite de área do canvas no iPhone)
-  // e ficava ilegível depois da compressão do WhatsApp, que reduz o lado maior da foto.
+  // imagem única em até 300 dpi (2480 px de largura); em relatórios muito altos a largura cai só o necessário para caber no
+  // limite de área do canvas do iPhone (~16,7 milhões de pixels)
   async function makePng(){const T=await makePdfSimple({tall:true,meta:true});
     await loadLib(PDFJS+'pdf.min.js',()=>!!window.pdfjsLib);window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';
     const doc=await window.pdfjsLib.getDocument({data:new Uint8Array(await T.blob.arrayBuffer())}).promise;const pg=await doc.getPage(1);
-    const v1=pg.getViewport({scale:1}),WPX=2480,sc=WPX/v1.width,pxmm=WPX/T.W,PAGE=T.W*1.414,TOP=7,BOT=4;
+    const v1=pg.getViewport({scale:1}),WPX=Math.max(900,Math.min(2480,Math.floor(Math.sqrt(16.5e6*T.W/T.H)))),sc=WPX/v1.width,pxmm=WPX/T.W,PAGE=T.W*1.414,TOP=7,BOT=4;
     // fatias (mm)
-    const sl=[];if(T.H<=PAGE*1.08)sl.push({y0:0,y1:T.H,head:null});
+    const sl=[];if(true)sl.push({y0:0,y1:T.H,head:null});// sempre uma imagem só (pedido do usuário); a divisão em partes A4 fica desativada
     else{let y0=0,head=null;while(y0<T.H-0.5){const hh=head?head.y1-head.y0:0,room=PAGE-(sl.length?TOP:0)-hh-BOT;let end,nx=null;
         if(y0+room>=T.H)end=T.H;else{const c=T.cuts.filter(c=>c.y>y0+30&&c.y<=y0+room).pop();if(c){end=c.y;nx=c.head!=null?T.heads[c.head]:null}else end=y0+room}
         sl.push({y0,y1:end,head});y0=end;head=nx}}
@@ -6211,7 +6210,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='02/12/2026 06:19';
+  const CUR_VER='02/12/2026 07:41';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
