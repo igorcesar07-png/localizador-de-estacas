@@ -4979,6 +4979,11 @@ const PROD=(function(){
     $('pdRTab').innerHTML=rows.length?`<table class="pd-t sm"><thead><tr>${cols.map(c=>`<th>${esc(c[1])}</th>`).join('')}</tr></thead><tbody>${rows.slice(0,300).map(r=>`<tr>${cols.map(([k])=>`<td${NUMC.has(k)?' class="n"':''}>${cell(k,r[k])}</td>`).join('')}</tr>`).join('')}</tbody>
       <tfoot><tr>${cols.map(([k],i)=>`<td${NUMC.has(k)?' class="n"':''}><b>${i===0?'Total':k in tot?cell(k,tot[k]):''}</b></td>`).join('')}</tr></tfoot></table>${rows.length>300?`<p class="pd-note">Mostrando 300 de ${rows.length} linhas; a exportação leva todas.</p>`:''}`:'<p class="pd-note">Nenhum dado neste filtro.</p>'}
   const saveRF=()=>store.set('pdRep',RF);
+  // aviso do RDO: o #toast global fica dentro do mapa (e "toast" aqui resolvia para esse elemento, sem mostrar nada)
+  function toast(t,ms){let e=document.getElementById('rdToast');if(!e){e=document.createElement('div');e.id='rdToast';e.setAttribute('role','status');
+      e.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:3000;max-width:560px;margin:0 auto;background:#1A1E1C;color:#fff;border-radius:12px;padding:12px 14px;font:500 15px/1.4 var(--body);box-shadow:0 6px 24px rgba(0,0,0,.3)';document.body.appendChild(e)}
+    e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>{e.hidden=true},ms||4500)}
+  const readTxt=f=>f.text?f.text():new Promise((ok,bad)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>bad(r.error||new Error('não foi possível ler o arquivo'));r.readAsText(f)});
   const loadS=(src,ok)=>new Promise((res,rej)=>{if(ok())return res();const el=document.createElement('script');el.src=src;el.onload=()=>res();el.onerror=()=>rej(new Error('não foi possível carregar a biblioteca (sem internet?)'));document.head.appendChild(el)});
   function repMeta(){const rods=[...new Set(repRows().map(r=>r.rod))].join(' e ')||'—';return {rods,per:RF.de||RF.ate?`${RF.de?brD(RF.de):'início'} a ${RF.ate?brD(RF.ate):dt(Date.now()).slice(0,10)}`:'todo o período',
     filt:[RF.blk!=='ALL'?'Bloco '+RF.blk.slice(1).padStart(2,'0'):'',RF.eq!=='ALL'?'Equipe '+RF.eq:'',RF.fam!=='ALL'?FAMN[RF.fam]||RF.fam:'',RF.cls!=='ALL'?CLS[RF.cls]:''].filter(Boolean).join(' · ')||'sem filtros',fonte:META?`${META.arq} (salvo em ${dt(META.mod)})`:''}}
@@ -5612,7 +5617,14 @@ const PROD=(function(){
       else if(a==='ped'){const s=cmDisp()-cmNec();const t=`Pedido de CBUQ — ${CM.job==='BR373'?'BR-373':'BR-277'} ${brD(CM.date)}${CM.equipe?' — '+CM.equipe:''}\nFaltam ${fmt(-s,2)} t para os segmentos a aplicar (${fmt(cmNec(),2)} t necessárias; ${fmt(cmDisp(),2)} t disponíveis).`;navigator.clipboard.writeText(t).then(()=>toast('Pedido copiado.'),()=>toast(t))}
       else if(a==='relprev')relPrev();else if(a==='prog')cmProg();else if(a==='novo'){if(confirm('Começar um apontamento novo? Os panos atuais serão apagados deste aparelho.')){const eq=CM.equipe;CM=cmNew();CM.equipe=eq;cmSave()}}
       else if(a==='savef'){const blob=new Blob([JSON.stringify(CM,null,1)],{type:'application/json'});const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=`apontamento-massa-${CM.job}-${CM.date}.json`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
-      else if(a==='open'){const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';inp.onchange=async()=>{try{const d=JSON.parse(await inp.files[0].text());const er=rdoCheck(d).filter(x=>!/sem segmentos/.test(x));if(er.length)throw new Error(er.join('; '));if(CM.fres.length&&!confirm('Substituir o apontamento atual pelo arquivo?'))return;cmLoad(d,false)}catch(x){toast('Arquivo inválido: '+(x.message||x))}};inp.click()}
+      else if(a==='open'){// o campo fica na página até a escolha terminar: solto, o Android (WebView do APK) pode descartá-lo e a seleção não chega
+        const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json,text/plain,application/octet-stream';inp.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';document.body.appendChild(inp);
+        inp.onchange=async()=>{const f=inp.files&&inp.files[0];setTimeout(()=>inp.remove(),1000);if(!f)return;
+          try{let d;try{d=JSON.parse(String(await readTxt(f)).replace(/^\uFEFF/,''))}catch(x){throw new Error('o arquivo não é um JSON válido'+(/\.json$/i.test(f.name||'')?'':' (escolha o arquivo .json salvo pelo app)'))}
+            if(!d||!Array.isArray(d.fres))throw new Error('não é um arquivo de apontamento do RDO (use o arquivo de "Salvar em arquivo")');
+            const er=rdoCheck(d).filter(x=>!/sem segmentos/.test(x));if(er.length)throw new Error(er.join('; '));if(CM.fres.length&&!confirm('Substituir o apontamento atual pelo arquivo?'))return;cmLoad(d,false);toast(`Arquivo aberto: ${f.name||'apontamento'} (${d.fres.length} segmento${d.fres.length===1?'':'s'}).`)}
+          catch(x){alert('Não foi possível abrir o arquivo'+(f.name?' '+f.name:'')+': '+(x.message||x))}};
+        inp.click()}
       else if(a==='send')cmSend();
       else if(a==='camp'){const f=CM.fres[i];f.campo=!f.campo;f.mexeu=true;cmSave()}
       else if(a==='nfres'){const f=CM.fres[i];if(!f||f.envio)return;f.naoFres=!f.naoFres;cmSave()}});
@@ -6199,7 +6211,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='02/12/2026 05:27';
+  const CUR_VER='02/12/2026 06:19';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
