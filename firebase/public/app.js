@@ -5329,11 +5329,14 @@ const rmpTx=f=>f.rmp?[f.rmp.add?`RMP: segmento adicional, fora da programação 
     const rc=()=>{const f=cur();if(!f)return null;if(!f.rmpc)f.rmpc={};const r=f.rmpc;r.fotos=r.fotos||{};r.fotos.patologia=r.fotos.patologia||[];r.fotos.espessura=r.fotos.espessura||[];r.th=r.th||{};r.patologias=r.patologias||[];return r};
     const FT=[['espessura','Foto da espessura (linha)'],['patologia','Foto da patologia']];
     const draw=()=>{const f=cur(),r=rc();if(!f||!r){d.hidden=true;return}const lock=!!f.envio,dis=lock?' disabled':'',P=window.RMP_PATS,T=window.RMP_TIPOS,outra=r.patologias.filter(x=>!P.includes(x)).join(', ');
+      // ordem: tipo do RMP → foto da patologia → tipo da patologia → foto da espessura (linha)
+      const fBox=k=>{const t=FT.find(x=>x[0]===k)[1];return `<div class="cm-rx-c"><span class="cm-rx-l">${t}</span>${lock?'':`<div class="pd-acts"><button type="button" class="pd-b" data-cam="${k}">📷 Tirar foto</button><button type="button" class="pd-b" data-gal="${k}">Galeria</button></div>`}<div class="cm-rx-ths">${ths(k)}</div></div>`};
       const ths=k=>r.fotos[k].map(id=>`<button type="button" class="cm-rx-t" data-del="${k}:${esc(id)}"${dis} title="${lock?'Foto':'Toque para remover'}">${r.th[id]?`<img src="${r.th[id]}" alt="Foto">`:'foto'}</button>`).join('');
       d.innerHTML=`<div class="pd-dbox cm-box"><h3>RMP · pano ${esc(cmXI(f))}</h3><p class="pd-note">${esc(rmpTx(f))}</p>
         <div class="cm-rx-r"><span class="cm-rx-l">Tipo de RMP (automático)</span>${rmpTipos(f).map(t=>`<span class="cm-chip on">${esc(T[t]||t)}</span>`).join('')}</div>
-        <div class="cm-rx-r"><span class="cm-rx-l">Patologia</span>${P.map(p=>`<label class="cm-chip"><input type="checkbox" data-p="${esc(p)}"${r.patologias.includes(p)?' checked':''}${dis}> ${esc(p)}</label>`).join('')}<input class="cm-rx-o" data-o="1" placeholder="Outra patologia" value="${esc(outra)}" maxlength="60"${dis}></div>
-        ${FT.map(([k,t])=>`<div class="cm-rx-c"><span class="cm-rx-l">${t}</span>${lock?'':`<div class="pd-acts"><button type="button" class="pd-b" data-cam="${k}">📷 Tirar foto</button><button type="button" class="pd-b" data-gal="${k}">Galeria</button></div>`}<div class="cm-rx-ths">${ths(k)}</div></div>`).join('')}
+        ${fBox('patologia')}
+        <div class="cm-rx-r"><span class="cm-rx-l">Tipo da patologia</span>${P.map(p=>`<label class="cm-chip"><input type="checkbox" data-p="${esc(p)}"${r.patologias.includes(p)?' checked':''}${dis}> ${esc(p)}</label>`).join('')}<input class="cm-rx-o" data-o="1" placeholder="Outra patologia" value="${esc(outra)}" maxlength="60"${dis}></div>
+        ${fBox('espessura')}
         <p class="pd-note">${lock?'Enviado com o RDO para o Controle de RMPs.':'Vai para o Controle de RMPs junto com o envio do RDO. Sem internet, as fotos sobem quando a conexão voltar.'}</p>
         <div class="pd-acts"><button type="button" class="pd-b pri" data-ok="1">Concluir</button></div></div>`;d.hidden=false};
     const addBlobs=async(k,list)=>{let ok=0,er='';if(!window.__rmPrep){alert('Fotos indisponíveis: feche e abra o app de novo.');return}
@@ -6337,7 +6340,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='02/12/2026 19:52';
+  const CUR_VER='02/12/2026 20:16';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
