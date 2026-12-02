@@ -5364,10 +5364,15 @@ const rmpTx=f=>f.rmp?[f.rmp.add?`RMP: segmento adicional, fora da programação 
     // mudou o fim de um segmento: o seguinte, se começava exatamente ali, acompanha (mantendo o comprimento dele)
     const cascade=(k,old)=>{const nx=segs[k+1];if(!nx||old==null||nx.xi==null||Math.abs(nx.xi-old)>0.01)return;const o2=xfOf(nx);nx.xi=xfOf(segs[k]);cascade(k+1,o2)};
     // situação de cada segmento (cor): projeto (verde) ou RMP de espessura (laranja); barra do pano proporcional aos comprimentos
-    const segSt=s=>s.thickness!=null&&o.thickness!=null&&Math.abs(s.thickness-o.thickness)>0.0004?{c:'alt',t:`RMP espessura ${fmt(s.thickness*100,1)} × ${fmt(o.thickness*100,1)} cm`}:{c:'ok',t:'Projeto'};
-    const segHd=(s,k)=>`<span class="cm-ctn">${k+1}</span><span class="cm-ctr"><b>${esc(cmNm(s.xi)||'—')} → ${esc(cmNm(xfOf(s))||'—')}</b><small>${s.length>0?fmt(s.length,2)+' m':'sem comprimento'} · ${s.thickness!=null?fmt(s.thickness*100,1)+' cm':'—'} · ${s.width>0?fmt(s.width,2)+' m':'—'}</small></span><span class="cm-cts-b ${segSt(s).c}">${esc(segSt(s).t)}</span>`;
-    const barH=()=>{const tot=segs.reduce((a,s)=>a+(s.length>0?s.length:0),0)||1;return segs.map((s,k)=>`<span class="cm-ctbar-s ${segSt(s).c}" style="flex:${Math.max(0.0001,(s.length>0?s.length:0)/tot)}" title="Segmento ${k+1}">${k+1}</span>`).join('')};
-    const refresh=()=>{segs.forEach((sg,k)=>{const h=d.querySelector(`[data-sh="${k}"]`);if(h)h.innerHTML=segHd(sg,k);const c=d.querySelector(`[data-sc="${k}"]`);if(c)c.className='cm-ctc '+segSt(sg).c});const br=d.querySelector('.cm-ctbar');if(br)br.innerHTML=barH();
+    // extensão além do projeto: o excedente fica no fim (ou no início) do pano, conforme "Onde o acréscimo foi incorporado?"
+    const segExt=k=>{const L=segs.map(s=>s.length>0?s.length:0),tot=L.reduce((a,b)=>a+b,0),ex=tot-(o.length||0);if(!(ex>0.005))return 0;
+      const a=L.slice(0,k).reduce((x,y)=>x+y,0),b=a+L[k];return Math.max(0,o.acr==='inicio'?Math.min(b,ex)-a:b-Math.max(a,o.length||0))};
+    const segSt=(s,k)=>{const t=[],e=segExt(k),dE=s.thickness!=null&&o.thickness!=null&&Math.abs(s.thickness-o.thickness)>0.0004;
+      if(e>0.005)t.push(`RMP extensão +${fmt(e,2)} m`);if(dE)t.push(`RMP espessura ${fmt(s.thickness*100,1)} × ${fmt(o.thickness*100,1)} cm`);
+      return t.length?{c:'alt',t:t.join(' · ')}:{c:'ok',t:'Projeto'}};
+    const segHd=(s,k)=>`<span class="cm-ctn">${k+1}</span><span class="cm-ctr"><b>${esc(cmNm(s.xi)||'—')} → ${esc(cmNm(xfOf(s))||'—')}</b><small>${s.length>0?fmt(s.length,2)+' m':'sem comprimento'} · ${s.thickness!=null?fmt(s.thickness*100,1)+' cm':'—'} · ${s.width>0?fmt(s.width,2)+' m':'—'}</small></span><span class="cm-cts-b ${segSt(s,k).c}">${esc(segSt(s,k).t)}</span>`;
+    const barH=()=>{const tot=segs.reduce((a,s)=>a+(s.length>0?s.length:0),0)||1;return segs.map((s,k)=>`<span class="cm-ctbar-s ${segSt(s,k).c}" style="flex:${Math.max(0.0001,(s.length>0?s.length:0)/tot)}" title="Segmento ${k+1}">${k+1}</span>`).join('')};
+    const refresh=()=>{segs.forEach((sg,k)=>{const h=d.querySelector(`[data-sh="${k}"]`);if(h)h.innerHTML=segHd(sg,k);const c=d.querySelector(`[data-sc="${k}"]`);if(c)c.className='cm-ctc '+segSt(sg,k).c});const br=d.querySelector('.cm-ctbar');if(br)br.innerHTML=barH();
       d.querySelectorAll('[data-sx]').forEach(inp=>{if(inp===document.activeElement)return;const sg=segs[+inp.dataset.k],x=inp.dataset.sx;
         if(x==='xi')inp.value=cmNm(sg.xi);else if(x==='xf')inp.value=cmNm(xfOf(sg));else if(x==='length')inp.value=sg.length??''});updSum()};let d=$('cmDlg');if(!d){d=document.createElement('div');d.id='cmDlg';d.className='pd-dlg';document.body.appendChild(d)}
     const sumTx=()=>{const soma=segs.reduce((a,s)=>a+(n(s.length)||0),0),dif=Math.round((soma-o.length)*100)/100;return {dif,cls:dif>0.005?'pd-erro':'pd-note',tx:`Soma ${fmt(soma,2)} m · projeto ${fmt(o.length,2)} m · ${Math.abs(dif)<0.005?'igual ao projeto (sem RMP de extensão)':dif>0?`excede ${fmt(dif,2)} m: RMP de extensão`:`faltam ${fmt(-dif,2)} m (aviso, não é RMP)`}`}};
@@ -5376,7 +5381,7 @@ const rmpTx=f=>f.rmp?[f.rmp.add?`RMP: segmento adicional, fora da programação 
       d.innerHTML=`<div class="pd-dbox cm-box"><h3>Dividir / RMP · pano ${esc(o.start)}</h3><p class="pd-note">Pano original de projeto: confira extensão, espessura e solução.</p>
         <div class="cm-g2"><div class="fld"><label for="ctL">Extensão de projeto (m)</label><input id="ctL" type="number" step="0.01" value="${o.length}"></div><div class="fld"><label for="ctE">Espessura de projeto (cm)</label><input id="ctE" type="number" step="0.1" value="${Math.round(o.thickness*1000)/10}"></div>
           <div class="fld"><label for="ctS">Solução</label><input id="ctS" value="${esc(o.solucao||'')}"></div><div class="fld"><label>&nbsp;</label><button type="button" class="pd-b" id="ctB">Buscar no projeto</button></div></div>
-        <h3 class="cm-h">Segmentos executados${ctr?' <small>(na ordem e no sentido da execução)</small>':''}</h3><div class="cm-ctbar" aria-hidden="true">${barH()}</div><div class="cm-cts">${segs.map((s,k)=>`<div class="cm-ctc ${segSt(s).c}" data-sc="${k}"><div class="cm-cth"><div class="cm-cthd" data-sh="${k}">${segHd(s,k)}</div>${segs.length>1?`<button type="button" class="cm-mini" data-sdel="${k}" aria-label="Remover o segmento ${k+1}" title="Remover">${IC.del}</button>`:''}</div>
+        <h3 class="cm-h">Segmentos executados${ctr?' <small>(na ordem e no sentido da execução)</small>':''}</h3><div class="cm-ctbar" aria-hidden="true">${barH()}</div><div class="cm-cts">${segs.map((s,k)=>`<div class="cm-ctc ${segSt(s,k).c}" data-sc="${k}"><div class="cm-cth"><div class="cm-cthd" data-sh="${k}">${segHd(s,k)}</div>${segs.length>1?`<button type="button" class="cm-mini" data-sdel="${k}" aria-label="Remover o segmento ${k+1}" title="Remover">${IC.del}</button>`:''}</div>
           <div class="cm-ctg2"><label>${LI}<input data-sx="xi" data-k="${k}" inputmode="decimal" value="${esc(cmNm(s.xi))}"></label><label>${LF}<input data-sx="xf" data-k="${k}" inputmode="decimal" value="${esc(cmNm(xfOf(s)))}"></label></div>
           <div class="cm-ctg3"><label>Compr. (m)<input type="number" step="0.01" inputmode="decimal" data-sx="length" data-k="${k}" value="${s.length??''}"></label><label>Esp. (cm)<input type="number" step="0.1" inputmode="decimal" data-sk="thickness" data-k="${k}" value="${s.thickness!=null?Math.round(s.thickness*1000)/10:''}"></label><label>Larg. (m)<input type="number" step="0.01" inputmode="decimal" data-sk="width" data-k="${k}" value="${s.width??''}"></label></div></div>`).join('')}</div><p id="ctXE" class="pd-erro" role="alert" hidden></p>
         <div class="pd-acts"><button type="button" class="pd-b" id="ctAdd">+ Adicionar segmento</button></div>
@@ -5393,7 +5398,7 @@ const rmpTx=f=>f.rmp?[f.rmp.add?`RMP: segmento adicional, fora da programação 
         else{if(sg.xi==null)return xe(`Informe a ${LI.toLowerCase()} do segmento ${k+1}.`);const L=Math.round((p-sg.xi)*eX*100)/100;
           if(!(L>0)){inp.classList.add('bad');return xe(`O fim do segmento ${k+1} precisa ficar ${eX>0?'depois':'antes'} do início (${cmNm(sg.xi)}): execução no sentido ${cmXDir(f0).toLowerCase()}.`)}sg.length=L}
         cascade(k,old);xe('');refresh()});
-      ['ctL','ctE','ctS','ctA'].forEach(id=>{const el=$(id);if(el)el.oninput=el.onchange=()=>{rd();updSum()}});
+      ['ctL','ctE','ctS','ctA'].forEach(id=>{const el=$(id);if(el)el.oninput=el.onchange=()=>{rd();refresh()}});
       $('ctB').onclick=()=>{const p=cmProj(o.start,f0.direction,f0.lane);if(p){o.solucao=p.code;if(p.esp!=null)o.thickness=p.esp;draw()}};
       $('ctAdd').onclick=()=>{rd();const lst=segs[segs.length-1];segs.push({xi:lst?xfOf(lst):cmPos(cmXI(f0)),length:null,thickness:o.thickness,width:f0.width});draw()};d.querySelectorAll('[data-sdel]').forEach(b=>b.onclick=()=>{rd();segs.splice(+b.dataset.sdel,1);draw()});
       $('ctC').onclick=()=>{d.hidden=true};
@@ -6345,7 +6350,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='02/12/2026 20:21';
+  const CUR_VER='02/12/2026 20:30';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
