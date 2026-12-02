@@ -5380,7 +5380,7 @@ const rmpTx=f=>f.rmp?[f.rmp.add?`RMP: segmento adicional, fora da programação 
       d.innerHTML=`<div class="pd-dbox cm-box"><h3>Dividir / RMP · pano ${esc(o.start)}</h3><p class="pd-note">Pano original de projeto: confira extensão, espessura e solução.</p>
         <div class="cm-g2"><div class="fld"><label for="ctL">Extensão de projeto (m)</label><input id="ctL" type="number" step="0.01" value="${o.length}"></div><div class="fld"><label for="ctE">Espessura de projeto (cm)</label><input id="ctE" type="number" step="0.1" value="${Math.round(o.thickness*1000)/10}"></div>
           <div class="fld"><label for="ctS">Solução</label><input id="ctS" value="${esc(o.solucao||'')}"></div><div class="fld"><label>&nbsp;</label><button type="button" class="pd-b" id="ctB">Buscar no projeto</button></div></div>
-        <h3 class="cm-h">Segmentos executados${ctr?' <small>(na ordem e no sentido da execução)</small>':''}</h3><div class="cm-ctbar" aria-hidden="true">${barH()}</div><div class="cm-cts">${segs.map((s,k)=>`<div class="cm-ctc ${segSt(s,k).c}" data-sc="${k}"><div class="cm-cth"><div class="cm-cthd" data-sh="${k}">${segHd(s,k)}</div>${segs.length>1?`<button type="button" class="cm-mini" data-sdel="${k}" aria-label="Remover o segmento ${k+1}" title="Remover">${IC.del}</button>`:''}</div>
+        <h3 class="cm-h">Segmentos executados${ctr?' <small>(na ordem e no sentido da execução)</small>':''}</h3><div class="cm-ctbar" aria-hidden="true">${barH()}</div>${segs.length>1?'<p class="pd-note cm-cthint">Toque e segure um segmento para arrastar e mudar a ordem.</p>':''}<div class="cm-cts">${segs.map((s,k)=>`<div class="cm-ctc ${segSt(s,k).c}" data-sc="${k}"><div class="cm-cth"><div class="cm-cthd" data-sh="${k}">${segHd(s,k)}</div>${segs.length>1?`<button type="button" class="cm-mini" data-sdel="${k}" aria-label="Remover o segmento ${k+1}" title="Remover">${IC.del}</button>`:''}</div>
           <div class="cm-ctg2"><label>${LI}<input data-sx="xi" data-k="${k}" inputmode="decimal" value="${esc(cmNm(s.xi))}"></label><label>${LF}<input data-sx="xf" data-k="${k}" inputmode="decimal" value="${esc(cmNm(xfOf(s)))}"></label></div>
           <div class="cm-ctg3"><label>Compr. (m)<input type="number" step="0.01" inputmode="decimal" data-sx="length" data-k="${k}" value="${s.length??''}"></label><label>Esp. (cm)<input type="number" step="0.1" inputmode="decimal" data-sk="thickness" data-k="${k}" value="${s.thickness!=null?Math.round(s.thickness*1000)/10:''}"></label><label>Larg. (m)<input type="number" step="0.01" inputmode="decimal" data-sk="width" data-k="${k}" value="${s.width??''}"></label></div></div>`).join('')}</div><p id="ctXE" class="pd-erro" role="alert" hidden></p>
         <div class="pd-acts"><button type="button" class="pd-b" id="ctAdd">+ Adicionar segmento</button></div>
@@ -5398,6 +5398,17 @@ const rmpTx=f=>f.rmp?[f.rmp.add?`RMP: segmento adicional, fora da programação 
           if(!(L>0)){inp.classList.add('bad');return xe(`O fim do segmento ${k+1} precisa ficar ${eX>0?'depois':'antes'} do início (${cmNm(sg.xi)}): execução no sentido ${cmXDir(f0).toLowerCase()}.`)}sg.length=L}
         cascade(k,old);xe('');refresh()});
       ['ctL','ctE','ctS','ctA'].forEach(id=>{const el=$(id);if(el)el.oninput=el.onchange=()=>{rd();refresh()}});
+      // tocar e segurar (~0,4 s) um segmento e arrastar: muda a ordem; as estacas são reencadeadas a partir do início do pano
+      const box=d.querySelector('.cm-cts');let DRG=null;
+      if(box&&segs.length>1){box.addEventListener('touchmove',ev=>{if(DRG&&DRG.on)ev.preventDefault()},{passive:false});
+        box.onpointerdown=e=>{const c=e.target.closest('.cm-ctc');if(!c||e.target.closest('input,button,select,a'))return;const k=+c.dataset.sc,y0=e.clientY;
+          DRG={on:false,k,c,y0,tm:setTimeout(()=>{DRG.on=true;c.classList.add('drag');try{navigator.vibrate&&navigator.vibrate(25)}catch(x){}},400)};
+          const mv=ev=>{if(!DRG)return;if(!DRG.on){if(Math.abs(ev.clientY-y0)>8){clearTimeout(DRG.tm);end()}return}ev.preventDefault();c.style.transform=`translateY(${ev.clientY-y0}px)`};
+          const end=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up)};
+          const up=ev=>{end();if(!DRG)return;clearTimeout(DRG.tm);const on=DRG.on;DRG=null;c.style.transform='';c.classList.remove('drag');if(!on)return;
+            let to=k;[...box.querySelectorAll('.cm-ctc')].forEach((el,j)=>{if(j===k)return;const r=el.getBoundingClientRect(),mid=r.top+r.height/2;if(j>k&&ev.clientY>mid)to=Math.max(to,j);if(j<k&&ev.clientY<mid)to=Math.min(to,j)});
+            if(to===k)return;rd();const x0=segs[0].xi;const [m]=segs.splice(k,1);segs.splice(to,0,m);let x=x0;for(const sg of segs){sg.xi=x;const xf=xfOf(sg);if(xf!=null)x=xf}draw()};
+          window.addEventListener('pointermove',mv,{passive:false});window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)}}
       $('ctB').onclick=()=>{const p=cmProj(o.start,f0.direction,f0.lane);if(p){o.solucao=p.code;if(p.esp!=null)o.thickness=p.esp;draw()}};
       $('ctAdd').onclick=()=>{rd();const lst=segs[segs.length-1];segs.push({xi:lst?xfOf(lst):cmPos(cmXI(f0)),length:null,thickness:o.thickness,width:f0.width});draw()};d.querySelectorAll('[data-sdel]').forEach(b=>b.onclick=()=>{rd();segs.splice(+b.dataset.sdel,1);draw()});
       $('ctC').onclick=()=>{d.hidden=true};
@@ -6349,7 +6360,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='02/12/2026 20:34';
+  const CUR_VER='02/12/2026 20:37';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
