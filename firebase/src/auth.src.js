@@ -5,7 +5,7 @@ import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWith
   createUserWithEmailAndPassword,sendPasswordResetEmail,sendEmailVerification,signOut,connectAuthEmulator,updateProfile,
   setPersistence,indexedDBLocalPersistence,browserLocalPersistence} from 'firebase/auth';
 import {initializeFirestore,persistentLocalCache,persistentSingleTabManager,memoryLocalCache,doc,getDoc,getDocFromServer,setDoc,collection,getDocs,
-  updateDoc,deleteDoc,arrayUnion,runTransaction,serverTimestamp,connectFirestoreEmulator,onSnapshot,query,where,writeBatch,waitForPendingWrites,enableNetwork,setLogLevel} from 'firebase/firestore';
+  updateDoc,deleteDoc,arrayUnion,runTransaction,serverTimestamp,connectFirestoreEmulator,onSnapshot,query,where,writeBatch,getDocFromCache,waitForPendingWrites,enableNetwork,setLogLevel} from 'firebase/firestore';
 
 const doSignOut=()=>{try{window.NATIVE&&NATIVE.googleSignOut&&NATIVE.googleSignOut()}catch(e){}return signOut(auth)};
 const ADMIN='igordalmolin.eng@gmail.com';
@@ -296,7 +296,8 @@ onAuthStateChanged(auth,async user=>{
     if(isAdm||hpp.view){const C='programacoes',CD='programacoes_dados';
       window.HistDB={subscribe:(cb,since)=>onSnapshot(since?query(collection(db,C),where('data','>=',since)):collection(db,C),{includeMetadataChanges:true},s=>cb(s.docs.map(d=>({...d.data(),id:d.id,__pend:d.metadata.hasPendingWrites}))),e=>cb(null,e)),
         save:(sum,data)=>{const b=writeBatch(db);b.set(doc(db,C,sum.id),sum);b.set(doc(db,CD,sum.id),data);return track(b.commit())},
-        get:async id=>{const s=await getDoc(doc(db,CD,id));return s.exists()?s.data():null},
+        // sem rede: lê direto do cache local do Firestore (sem esperar o tempo-limite do servidor)
+        get:async id=>{const r=doc(db,CD,id);let s;if(navigator.onLine===false){try{s=await getDocFromCache(r)}catch(e){return null}}else{try{s=await getDoc(r)}catch(e){try{s=await getDocFromCache(r)}catch(_){throw e}}}return s.exists()?s.data():null},
         remove:(id,patch)=>track(updateDoc(doc(db,C,id),patch))}}
     // levantamento de patologias: mesmo modelo do levantamento de bota-espera, coleções próprias
     const pp=window.ACL.perms.levpat||{};

@@ -4324,7 +4324,7 @@ function utmToLL(E,N,zone,south){const a=6378137,f=1/298.257222101,k0=0.9996,e2=
   const isoAdd=(iso,n)=>{const t=new Date(iso+'T12:00:00');t.setDate(t.getDate()+n);return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`};
   function sub(){clearTimeout(TMO);SLOW=false;
     try{SUB=DB().subscribe((list,err)=>{clearTimeout(TMO);SLOW=false;if(err){ERR=err;READY=true;waiters.splice(0).forEach(f=>f());render();return}
-      ALL=list||[];ERR=null;READY=true;waiters.splice(0).forEach(f=>f());render()},SINCE||null)}catch(e){ERR=e;READY=true}
+      ALL=list||[];ERR=null;READY=true;waiters.splice(0).forEach(f=>f());render();setTimeout(warm,1500)},SINCE||null)}catch(e){ERR=e;READY=true}
     TMO=setTimeout(()=>{if(!READY){SLOW=true;render()}},15000)}
   function start(){if(SUB)return;if(SINCE===undefined){const t=new Date();SINCE=isoAdd(`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`,-60)}sub()}
   function restart(since){if(since!==undefined)SINCE=since;if(typeof SUB==='function'){try{SUB()}catch(e){}}SUB=null;if(!ALL.length)READY=false;ERR=null;sub();render()}
@@ -4350,9 +4350,25 @@ function utmToLL(E,N,zone,south){const a=6378137,f=1/298.257222101,k0=0.9996,e2=
     rep:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>',
     del:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>',
     rdo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h12M12 6l6 6-6 6"/><path d="M20 4v16"/></svg>'};
+  // cópia local (no aparelho) dos dados completos das programações recentes: o botão RDO funciona sem internet.
+  // É baixada quando a lista chega com internet e atualizada quando a programação muda (revisão / data de alteração).
+  const HCK='br277.hist.dados',hcStamp=r=>`${r.revisao||1}|${r.atualizado_em||r.criado_em||''}`;
+  const hcRead=()=>{try{return JSON.parse(localStorage.getItem(HCK)||'{}')||{}}catch(e){return {}}};
+  function hcPut(id,stamp,data){const C=hcRead();C[id]={s:stamp,d:data,t:Date.now()};const ks=Object.keys(C).sort((a,b)=>C[b].t-C[a].t);for(const k of ks.slice(14))delete C[k];
+    for(let n=14;n>0;n-=3){try{localStorage.setItem(HCK,JSON.stringify(C));return}catch(e){for(const k of Object.keys(C).sort((a,b)=>C[b].t-C[a].t).slice(n-3))delete C[k]}}}
+  let warming=false;
+  async function warm(){if(warming||!READY||ERR||DB().local||navigator.onLine===false)return;warming=true;
+    try{const C=hcRead(),t=new Date(),lim=isoAdd(`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`,-5);
+      const need=ALL.filter(r=>!r.excluido&&r.data>=lim&&!(C[r.id]&&C[r.id].s===hcStamp(r))).sort((a,b)=>b.data<a.data?-1:1).slice(0,12);
+      for(const r of need){try{const d=await Promise.race([DB().get(r.id),new Promise((_,rej)=>setTimeout(()=>rej(new Error('tempo')),15000))]);if(d&&d.rows)hcPut(r.id,hcStamp(r),d)}catch(e){break}}}
+    finally{warming=false}}
+  window.addEventListener('online',()=>setTimeout(warm,2000));
   async function toRdo(id){const sum=ALL.find(r=>r.id===id);if(!sum)return;if(!window.__cmFromHist){say('RDO indisponível.');return}
-    say('Levando a programação para o RDO…');let data=null;
-    try{data=await Promise.race([DB().get(id),new Promise((_,rej)=>setTimeout(()=>rej(new Error('tempo esgotado')),12000))])}catch(e){say('Não foi possível ler os dados desta programação (sem internet?).');return}
+    const C=hcRead()[id];let data=C&&C.s===hcStamp(sum)?C.d:null;
+    if(!data){say('Levando a programação para o RDO…');
+      try{data=await Promise.race([DB().get(id),new Promise((_,rej)=>setTimeout(()=>rej(new Error('tempo esgotado')),navigator.onLine===false?2000:10000))]);if(data&&data.rows)hcPut(id,hcStamp(sum),data)}catch(e){data=null}
+      if(!data&&C)data=C.d;
+      if(!data){say(navigator.onLine===false?'Sem internet, e esta programação ainda não foi guardada neste aparelho. Abra o histórico com internet uma vez (as programações dos últimos dias ficam guardadas) e tente de novo.':'Não foi possível ler os dados desta programação. Confira a internet e tente de novo.');return}}
     if(!data||!data.rows){say('Dados desta programação não encontrados.');return}
     const err=window.__cmFromHist(sum,data);if(err==='cancelado')return;if(err){say(err);return}location.hash='#rdo'}
   // cor fixa por equipe (segue a equipe, não a posição na lista)
@@ -5411,12 +5427,12 @@ const PROD=(function(){
       grp.forEach(([t,i,n])=>{const w=COL.slice(i,i+n).reduce((a,c)=>a+c[1],0);T(t,cxs[i]+w/2,y0+3,{s:5.8,a:'center'});doc.line(cxs[i],y0+4,cxs[i]+w,y0+4)});
       COL.forEach((c,i)=>{const lbl=c[0];if(i<2){T(lbl.replace('\n',' '),cxs[i]+c[1]/2,y0+5,{s:5.5,a:'center',w:c[1]-1})}else T(lbl,cxs[i]+c[1]/2,y0+7,{s:5.2,a:'center'});doc.line(cxs[i],i<2||[2,4,6,9,11].includes(i)?y0:y0+4,cxs[i],y0+hh+28*rh)});
       doc.line(x,y0,x,y0+hh+28*rh);
-      if(segs.some(g=>g.rmp&&(g.rmp.esp||g.rmp.ext>0||g.rmp.add))){doc.setFillColor(255,242,170);doc.setFontSize(5.5);doc.rect(x-1-doc.getTextWidth('Linha em amarelo: segmento que será objeto de RMP')-5,y0+hh+28*rh+1.6,4,2.4,'F');T('Linha em amarelo: segmento que será objeto de RMP',x-1,y0+hh+28*rh+3.5,{s:5.5,c:60,a:'right'})}
+      if(segs.some(g=>g.rmp&&(g.rmp.esp||g.rmp.ext>0||g.rmp.add))){doc.setFillColor(255,250,219);doc.setFontSize(5.5);doc.rect(x-1-doc.getTextWidth('Linha em amarelo: segmento que será objeto de RMP')-5,y0+hh+28*rh+1.6,4,2.4,'F');T('Linha em amarelo: segmento que será objeto de RMP',x-1,y0+hh+28*rh+3.5,{s:5.5,c:60,a:'right'})}
       for(let k=0;k<28;k++){const y=y0+hh+k*rh,g=segs[pg*28+k];doc.line(x0,y+rh,x,y+rh);T(pg*28+k+1,cxs[0]+3,y+3.2,{s:6,a:'center'});
         const C=i=>cxs[i]+COL[i][1]/2;
         if(!g){T('+',C(2),y+3.2,{s:6,a:'center',c:150});T('+',C(3),y+3.2,{s:6,a:'center',c:150});continue}
         // segmento que será objeto de RMP (espessura, extensão ou adicional): linha em amarelo suave
-        if(g.rmp&&(g.rmp.esp||g.rmp.ext>0||g.rmp.add)){doc.setFillColor(255,242,170);doc.rect(x0+0.15,y+0.15,x-x0-0.3,rh-0.3,'F');doc.setDrawColor(0);doc.setLineWidth(0.2);for(const cx of cxs.slice(1))doc.line(cx,y,cx,y+rh);T(pg*28+k+1,cxs[0]+3,y+3.2,{s:6,a:'center'})}
+        if(g.rmp&&(g.rmp.esp||g.rmp.ext>0||g.rmp.add)){doc.setFillColor(255,250,219);doc.rect(x0+0.15,y+0.15,x-x0-0.3,rh-0.3,'F');doc.setDrawColor(0);doc.setLineWidth(0.2);for(const cx of cxs.slice(1))doc.line(cx,y,cx,y+rh);T(pg*28+k+1,cxs[0]+3,y+3.2,{s:6,a:'center'})}
         const fim=segFim(e,g),gr=g.lane===1?6:g.lane===2?7:8;
         T(g.ser||'',C(1),y+3.2,{s:5.8,a:'center',w:COL[1][1]-1});T(g.ini,C(2),y+3.2,{s:6.4,a:'center'});T(fim,C(3),y+3.2,{s:6.4,a:'center'});
         T('X',C(g.side==='D'?5:4),y+3.3,{s:7,b:true,a:'center'});T('X',C(gr),y+3.3,{s:7,b:true,a:'center'});
@@ -6210,7 +6226,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='02/12/2026 07:41';
+  const CUR_VER='02/12/2026 08:43';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
