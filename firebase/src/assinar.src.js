@@ -21,6 +21,7 @@ const titulo=A=>{const R=A.resumo||{},n=String(R.numero||'');return `${n.startsW
 const cfg=window.FIREBASE_CONFIG;
 const Q=new URLSearchParams(location.search);
 const tok=(Q.get('t')||'').trim(),pid0=(Q.get('p')||'').trim(),cid=(Q.get('c')||'').trim();let pid=pid0;
+const aid=(Q.get('a')||'').trim(),afmt=(Q.get('f')||'').trim();
 const okId=s=>/^[a-f0-9]{24,64}$/.test(s);
 let db=null;
 const get=async(c,id)=>{const s=await getDoc(doc(db,c,id));return s.exists()?s.data():null};
@@ -201,9 +202,21 @@ async function verPdf(){if(!PDFU8)return;let d=$('pdfFull');if(d)d.remove();d=do
   d.addEventListener('keydown',e=>{if(e.key==='Escape')$('pfX').click()});$('pfX').focus();
   try{await renderPdf(PDFU8,V,Math.min(2600,(window.innerWidth||1000)*2.5));zoom()}catch(e){V.innerHTML='<p class="as-sub">Não foi possível mostrar o PDF.</p>'}}
 
+// arquivos do RDO (links "JSON" e "Excel" no rodapé do PDF): ?a=<token>&f=json|xlsx
+async function arquivo(t,f){msg('Buscando os arquivos do RDO…');
+  try{const s=await getDoc(doc(db,'rdo_arq',t));if(!s.exists()){msg('Arquivos do RDO não encontrados. O RDO pode ter sido excluído.','bad');return}
+    const A=s.data(),nome=String(A.nome||'RDO').replace(/[^\w.-]+/g,'_');
+    const baixar=k=>{let blob,fn;if(k==='xlsx'){if(!A.xlsx)return false;const bin=atob(A.xlsx),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+        blob=new Blob([u],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});fn=nome+'.xlsx'}else{blob=new Blob([A.json],{type:'application/json'});fn=nome+'.json'}
+      const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);return true};
+    box.innerHTML=HEAD+`<h1>Arquivos do RDO</h1><p class="as-sub">${esc(nome)}</p><div class="abr"><button type="button" class="ab" id="arJ">Baixar JSON</button>${A.xlsx?'<button type="button" class="ab" id="arX">Baixar Excel</button>':''}</div><p class="as-sub" id="arM" role="status"></p>`;
+    $('arJ').onclick=()=>baixar('json');if($('arX'))$('arX').onclick=()=>baixar('xlsx');
+    if(f==='json'||f==='xlsx')$('arM').textContent=baixar(f)?'O download foi iniciado. Se não começar, toque no botão acima.':'O Excel não está disponível para este RDO; baixe o JSON.'}
+  catch(e){msg('Não foi possível buscar os arquivos ('+esc(e&&e.message||e)+'). Confira a internet e tente de novo.','bad')}}
+
 // início (no fim do arquivo: as funções acima já estão definidas)
 if(!cfg){msg('Configuração do servidor indisponível.','bad')}
-else if(!okId(tok)&&!okId(pid)&&!okId(cid)){msg('Link de assinatura inválido. Confira o endereço recebido.','bad')}
+else if(!okId(tok)&&!okId(pid)&&!okId(cid)&&!okId(aid)){msg('Link inválido. Confira o endereço recebido.','bad')}
 else{const app=initializeApp(cfg);db=getFirestore(app);
   if(/[?&]emu=1/.test(location.search)||cfg.emulator)connectFirestoreEmulator(db,'127.0.0.1',8080);
-  if(okId(cid))convite();else if(okId(pid))portal();else openDoc(tok,null)}
+  if(okId(aid))arquivo(aid,afmt);else if(okId(cid))convite();else if(okId(pid))portal();else openDoc(tok,null)}

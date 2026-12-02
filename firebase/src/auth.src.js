@@ -358,10 +358,12 @@ onAuthStateChanged(auth,async user=>{
         delSeg:(id,o)=>track(updateDoc(doc(db,'rdo_envios',id),{segs:o.segs,t:o.t,excl:o.excl||[],excl_hist:(o.excl_hist||[]).map(h=>({...h,por:h.por||user.email}))})),
         // assinaturas do RDO por link (engenheiro → encarregado e fiscal) e PDF para conferência
         assSubscribe:cb=>onSnapshot(collection(db,'rdo_assin'),{includeMetadataChanges:true},s=>cb(s.docs.map(d=>({...d.data(),id:d.id,__pend:d.metadata.hasPendingWrites}))),e=>cb(null,e)),
-        assCreate:(docs,pdf)=>{const b=writeBatch(db);for(const o of docs)b.set(doc(db,'rdo_assin',o.tok),{...o,status:'pendente',criado_por:user.email,criado_em:Date.now()});
+        assCreate:(docs,pdf,arq)=>{const b=writeBatch(db);for(const o of docs)b.set(doc(db,'rdo_assin',o.tok),{...o,status:'pendente',criado_por:user.email,criado_em:Date.now()});
           // o documento entra na caixa de assinaturas da pessoa cadastrada (página pessoal de assinaturas)
           for(const o of docs)if(o.pessoa)b.update(doc(db,'assinantes',o.pessoa),{docs:arrayUnion(o.tok)});
-          if(pdf)b.set(doc(db,'rdo_pdf',pdf.tok),{pdf:pdf.data,envio:pdf.envio,...(pdf.lay?{lay:+pdf.lay}:{}),criado_por:user.email,criado_em:Date.now()});return track(b.commit())},
+          if(pdf)b.set(doc(db,'rdo_pdf',pdf.tok),{pdf:pdf.data,envio:pdf.envio,...(pdf.lay?{lay:+pdf.lay}:{}),criado_por:user.email,criado_em:Date.now()});
+          // arquivos do RDO (JSON e Excel) baixados pelos links do PDF
+          if(arq)b.set(doc(db,'rdo_arq',arq.tok),{json:arq.json,...(arq.xlsx?{xlsx:arq.xlsx}:{}),nome:arq.nome,envio:arq.envio,criado_por:user.email,criado_em:Date.now()});return track(b.commit())},
         // responsáveis pelas assinaturas (cadastro): cada pessoa tem um endereço próprio com as assinaturas pendentes
         pesSubscribe:cb=>onSnapshot(collection(db,'assinantes'),{includeMetadataChanges:true},s=>cb(s.docs.map(d=>({...d.data(),id:d.id,__pend:d.metadata.hasPendingWrites}))),e=>cb(null,e)),
         pesCreate:p=>track(setDoc(doc(db,'assinantes',p.id),{id:p.id,nome:String(p.nome||'').slice(0,120),funcao:String(p.funcao||'').slice(0,80),papel:p.papel,ativo:true,docs:[],criado_por:user.email,criado_em:Date.now()})),
@@ -375,7 +377,7 @@ onAuthStateChanged(auth,async user=>{
         convSubscribe:cb=>onSnapshot(collection(db,'assin_convites'),s=>cb(s.docs.map(d=>({...d.data(),id:d.id}))),e=>cb(null,e)),
         convDel:tok=>track(deleteDoc(doc(db,'assin_convites',tok))),
         assReset:tok=>track(updateDoc(doc(db,'rdo_assin',tok),{status:'pendente',assinado_nome:null,assinado_em:null,assinatura:null,ua:null})),
-        assDel:(toks,pdf)=>{const b=writeBatch(db);for(const t of toks)b.delete(doc(db,'rdo_assin',t));if(pdf)b.delete(doc(db,'rdo_pdf',pdf));return track(b.commit())},
+        assDel:(toks,pdf,arq)=>{const b=writeBatch(db);for(const t of toks)b.delete(doc(db,'rdo_assin',t));if(pdf)b.delete(doc(db,'rdo_pdf',pdf));if(arq)b.delete(doc(db,'rdo_arq',arq));return track(b.commit())},
         can:isAdm||!!prd.create,val:isAdm||!!prd.edit,admin:isAdm}}
     // versões do projeto (unifilares) com data de corte: lista leve (metadados) + dados lidos só quando usados
     {const VC=new Map();

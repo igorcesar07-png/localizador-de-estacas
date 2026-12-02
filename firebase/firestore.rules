@@ -277,6 +277,16 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if canDo('rdo', 'edit') || (canDo('rmp', 'create') && resource.data.envio.matches('^RMP:.*'));
     }
+    // Arquivos do RDO (JSON do apontamento e Excel) baixados pelos links do PDF: lidos por token, gravados por quem envia o RDO
+    match /rdo_arq/{tok} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if canDo('rdo', 'create') && tok.size() >= 24
+                    && request.resource.data.json is string && request.resource.data.json.size() < 700000
+                    && (!('xlsx' in request.resource.data) || (request.resource.data.xlsx is string && request.resource.data.xlsx.size() < 300000));
+      allow update: if false;
+      allow delete: if canDo('rdo', 'edit');
+    }
     // Histórico de programações: resumo (lista) e dados completos. Cria em nome próprio; o autor altera a própria;
     // "editar" altera a de qualquer usuário; "excluir" só marca a exclusão. Nada é apagado do servidor.
     match /programacoes/{id} {

@@ -157,6 +157,11 @@ try{
     ok(/1 assinatura já feita/.test(await s.textContent('#pdfs').catch(()=>''))&&!(await s.$('a[download]')),'PDF atual com a assinatura do engenheiro, visto na página (sem baixar)');
     await draw();await s.check('#ok');await s.click('#go');await s.waitForSelector('#sig .am.ok',{timeout:15000});await s.shot('8-enc-assinou');
     const dc=await (await fetch(`${FS}/rdo_assin/${TC}`,{headers:{'Authorization':'Bearer owner'}})).json();ok(dc.fields.status.stringValue==='assinado','depois do engenheiro, o encarregado assina pelo link');
+    // links "JSON" e "Excel" do rodapé do PDF: baixam os arquivos do RDO sem login
+    {const TA='d7'.repeat(16);await W('rdo_arq',TA,{json:S('{"job":"BR373","fres":[]}'),xlsx:S(Buffer.from('PK teste').toString('base64')),nome:S('RDO-470-BR373-2026-11-25'),envio:S('r-e2e')});
+      for(const f of ['json','xlsx']){const dl=s.waitForEvent('download',{timeout:15000}).catch(()=>null);await s.goto(`http://127.0.0.1:5000/assinar.html?a=${TA}&f=${f}&emu=1`);const d=await dl;
+        ok(d&&d.suggestedFilename()===`RDO-470-BR373-2026-11-25.${f}`,`link ${f==='json'?'JSON':'Excel'} do PDF baixa o arquivo do RDO sem login`)}
+      await s.shot('8-arquivos-rdo')}
     // página pessoal do responsável cadastrado: 1º acesso (cadastro) e assinatura com a assinatura padrão
     {const PID='b7'.repeat(16),TF='d9'.repeat(16);
       await W('rdo_assin',TF,{tok:S(TF),papel:S('fis'),nome:S('Fiscal Teste'),dep:S(TE),envio:S('r-e2e'),pdf:S(TP),resumo:RS,status:S('pendente'),tipo:S('RDO'),pessoa:S(PID)});

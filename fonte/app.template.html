@@ -6346,7 +6346,7 @@ const PROD=(function(){
     if(!confirm(`Excluir DEFINITIVAMENTE o RDO de ${brD(e.data)} · ${e.obra} · ${EQ_CURTO(e.equipe||'')} (${e.status||'aguardando'})?\n\n${sg.length} segmento(s), ${fmt(e.t||0,1)} t. Todos saem da Produção executada, da Calculadora, do mapa${nReg?` e do Controle de RMPs (${nReg} registro(s) com motivo/fotos)`:' e do Controle de RMPs'}. Não dá para desfazer: para voltar, o RDO tem de ser lançado e enviado de novo.`))return;
     const i=RDOS.indexOf(e);if(i>=0)RDOS.splice(i,1);window.__RDOS=RDOS;RES=null;render();rdRender();emit('prod',1);
     try{await window.RdoDB.delEnvio(e.id)}catch(x){if(i>=0)RDOS.splice(i,0,e);RES=null;render();rdRender();alert('Não foi possível excluir o RDO: '+(x.message||x));return}
-    try{if(e.ass&&window.RdoDB.assDel)await window.RdoDB.assDel(Object.values(e.ass),e.pdf)}catch(x){}
+    try{if(e.ass&&window.RdoDB.assDel)await window.RdoDB.assDel(Object.values(e.ass),e.pdf,e.arq)}catch(x){}
     await rdoLimpa(rids);RES=null;render();rdRender();rmRender()}
   // estaca do RDO ("236+300") → posição (m) na base da obra; fim pelo comprimento no sentido
   // serial do Kartado do segmento do RDO: o digitado/da programação; senão, o único apontamento compatível (mesma regra da Calculadora)
@@ -6654,7 +6654,17 @@ const PROD=(function(){
   async function jsPdf(){if(window.jspdf&&window.jspdf.jsPDF)return window.jspdf.jsPDF;if(!JSPDF)JSPDF=loadScr('lib/jspdf.umd.min.js').catch(()=>loadScr('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'));await JSPDF;return window.jspdf.jsPDF}
   const LOGO={};async function logo(src,wpx){if(LOGO[src])return LOGO[src];LOGO[src]=new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=wpx;c.height=Math.round(im.naturalHeight*wpx/im.naturalWidth);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res({d:c.toDataURL('image/jpeg',0.9),r:c.height/c.width})};im.onerror=()=>res(null);im.src=src});return LOGO[src]}
   function segFim(e,g){try{const src=srcOf(e.obra==='BR-373'?'B4':'B23');const A=src.Data.parseKm(String(g.ini).replace(',','.'));return A.err?'':src.Data.nameAt(g.side==='D'?A.s-g.len:A.s+g.len)}catch(x){return ''}}
-  window.__rdoPdf=(e,A)=>rdoPdf(e,A);
+  window.__rdoPdf=(e,A)=>rdoPdf(e,A);window.__rdoXls=rdoXlsB64;
+  // Excel do RDO enviado (base64, guardado com o envio para o link do PDF)
+  async function rdoXlsB64(sum,segs){await loadS('lib/xlsx.full.min.js',()=>!!window.XLSX);const X=window.XLSX,r=sum.rel||{};
+    const H=['Ord.','Estaca inicial','Estaca final','Sentido','Faixa','Comprimento (m)','Largura (m)','Espessura (cm)','Massa (t)','Solução','Serial','Alterado no RDO','RMP','Observação'];
+    const rows=segs.filter(g=>!g.extra).map((g,i)=>{const dir=g.side==='D'?'Decrescente':'Crescente';let fim='';try{fim=cmEnd({start:g.ini,length:g.len,direction:dir})}catch(x){}
+      return [i+1,g.ini,fim,dir,g.lane===1?'Faixa 1':g.lane===2?'Faixa 2/3':'Acostamento',Math.round(g.len*100)/100,Math.round(g.w*100)/100,Math.round(g.e*1000)/10,Math.round(g.t*100)/100,g.sol||g.tag||'',g.ser||'',g.alt?'Sim':'Não',g.rmp?'Sim':'',g.obs||'']});
+    const info=[['RDO de massa',r.numero||''],['Data',brD(sum.data)],['Obra',sum.obra],['Equipe',sum.equipe],['Responsável',sum.resp||''],['Engenheiro de Produção',r.eng||''],['Encarregado',r.encarregado||''],['Fiscalização',r.fis||''],
+      ['Massa usinada (t)',r.usinado??''],['Massa aplicada (t)',r.aplicado??''],['Sobra (t)',r.sobra??''],['Densidade (t/m³)',sum.densidade||''],['Usina',r.usina||''],['Projeto de massa',r.projeto||''],['Massa',r.massa||''],['Observações',r.obs||''],['ID do envio',sum.id]];
+    const ws=X.utils.aoa_to_sheet([...info,[],H,...rows]);ws['!cols']=H.map((h,i)=>({wch:i===0?22:/Observação/.test(h)?40:14}));
+    ws['!autofilter']={ref:X.utils.encode_range({s:{r:info.length+1,c:0},e:{r:info.length+1+rows.length,c:H.length-1}})};
+    const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'RDO');return X.write(wb,{bookType:'xlsx',type:'base64'})}
   async function rdoPdf(e,A){const J=await jsPdf();const doc=new J({orientation:'landscape',unit:'mm',format:'a4'});const r=e.rel||{},A0=A||{};
     const [lN,lV]=await Promise.all([logo('logo_neovia.png',360),logo('logo_via.png',260)]);
     const segs=(e.segs||[]).filter(g=>!g.extra),pages=Math.max(1,Math.ceil(segs.length/28));
@@ -6719,11 +6729,15 @@ const PROD=(function(){
         if(a&&a.status==='assinado'){if(a.assinatura)try{doc.addImage(a.assinatura,'PNG',sx+3,sy-9.4,30,10)}catch(x){}T(new Date(a.assinado_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}).replace(',',''),sx+40,sy+0.2,{s:4,a:'right',c:110})}
         doc.line(sx,sy+1,sx+40,sy+1);T(a&&a.status==='assinado'?a.assinado_nome:(r[p==='enc'?'encarregado':p]||''),sx+20,sy+3.6,{s:5.6,a:'center',w:42});T(t,sx+20,sy+9.3,{s:5.6,a:'center'});T(em,sx+20,sy+11.8,{s:5.6,a:'center'})});
       T('As dimensões apresentadas neste documento poderão sofrer alterações após conferência pela fiscalização.',290,206,{s:6,a:'right'});
-      T(`Rev16 - Elaborada em 18/09/2026 · gerado pelo Localizador de Estacas${pages>1?` · página ${pg+1}/${pages}`:''}`,290,209,{s:5,a:'right',c:110})}
+      T(`Rev16 - Elaborada em 18/09/2026 · gerado pelo Localizador de Estacas${pages>1?` · página ${pg+1}/${pages}`:''}`,290,209,{s:5,a:'right',c:110});
+      // links discretos para baixar os arquivos deste RDO (JSON do apontamento e Excel)
+      if(e.arq){const u=arqUrl(e.arq);let x=7;doc.setFont('helvetica','normal');doc.setFontSize(6);doc.setTextColor(21,101,192);doc.setDrawColor(21,101,192);doc.setLineWidth(0.12);
+        for(const [t,f] of [['JSON','json'],['Excel','xlsx']]){doc.textWithLink(t,x,209,{url:u+'&f='+f});const w=doc.getTextWidth(t);doc.line(x,209.5,x+w,209.5);x+=w+3}doc.setDrawColor(0)}}
     return doc}
   const tokNew=()=>{const a=new Uint8Array(16);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
   const convUrl=t=>(/^https?:/.test(location.protocol)&&!/^capacitor|^file/.test(location.protocol)?location.origin:'https://localizador-estacas.web.app')+'/assinar.html?c='+t;
   const pesUrl=id=>(/^https?:/.test(location.protocol)&&!/^capacitor|^file/.test(location.protocol)?location.origin:'https://localizador-estacas.web.app')+'/assinar.html?p='+id;
+  const arqUrl=t=>(/^https?:/.test(location.protocol)&&!/^capacitor|^file/.test(location.protocol)?location.origin:'https://localizador-estacas.web.app')+'/assinar.html?a='+t;
   const assUrl=t=>(/^https?:/.test(location.protocol)&&!/^capacitor|^file/.test(location.protocol)?location.origin:'https://localizador-estacas.web.app')+'/assinar.html?t='+t;
   // pré-visualização do RDO dentro do app (o apontador confere antes de enviar; baixar é opcional)
   async function relPrev(){let d=$('rdPrevDlg');if(!d){d=document.createElement('div');d.id='rdPrevDlg';d.className='pd-dlg';document.body.appendChild(d)}
@@ -6847,11 +6861,14 @@ const PROD=(function(){
         ...(s.tag?{tag:s.tag}:{}),...(s.ser?{ser:s.ser}:{}),...(s.prog?{prog:s.prog}:{}),...(s.ep!=null?{ep:s.ep}:{}),...(s.sol?{sol:s.sol}:{}),...(s.rmp?{rmp:s.rmp}:{}),...(s.mot?{mot:s.mot}:{})})),
       t:Math.round(t*100)/100,arquivo:'controle de massa (app) · '+new Date().toLocaleString('pt-BR'),...(CM.progRef?{prog:{id:CM.progRef.id,data:CM.progRef.data,equipe:CM.progRef.equipe}}:{})};
     const tk={eng:tokNew(),enc:tokNew(),fis:tokNew()},tp=tokNew();sum.rel=relClean(RL,Math.round(t*100)/100);sum.ass=tk;sum.pdf=tp;
-    msg.textContent='Gerando o PDF…';let pdf;try{pdf=(await rdoPdf(sum,{})).output('datauristring')}catch(e){msg.textContent='Não foi possível gerar o PDF: '+(e.message||e);return}
+    msg.textContent='Gerando o PDF…';
+    // arquivos do RDO para os links do PDF: o mesmo JSON do "Salvar arquivo" e um Excel com os segmentos
+    let arq=null;{const json=JSON.stringify(D0,null,1);if(json.length<700000){const ta=tokNew();let xlsx=null;try{xlsx=await rdoXlsB64(sum,segs)}catch(x){}
+      arq={tok:ta,json,...(xlsx&&xlsx.length<300000?{xlsx}:{}),nome:`RDO-${String(sum.rel.numero||'').replace(/[^\w-]+/g,'')||'massa'}-${CM.job}-${CM.date}`,envio:id};sum.arq=ta}}let pdf;try{pdf=(await rdoPdf(sum,{})).output('datauristring')}catch(e){msg.textContent='Não foi possível gerar o PDF: '+(e.message||e);return}
     const resumo={numero:sum.rel.numero,data:sum.data,obra:sum.obra,equipe:sum.equipe,n:segs.length,usinado:sum.rel.usinado,aplicado:sum.rel.aplicado,sobra:sum.rel.sobra};
     try{await window.RdoDB.save(sum,raw);
       if(window.RdoDB.assCreate)await window.RdoDB.assCreate([{tok:tk.eng,papel:'eng',nome:sum.rel.eng,dep:null},{tok:tk.enc,papel:'enc',nome:sum.rel.encarregado,dep:tk.eng},{tok:tk.fis,papel:'fis',nome:sum.rel.fis,dep:tk.eng}]
-        .map(o=>{const x=pesById(RL[o.papel+'P']);return {...o,...(x?{pessoa:x.id,nome:x.nome}:{}),tipo:'RDO',envio:id,pdf:tp,resumo,grupo:{eng:tk.eng,enc:tk.enc,fis:tk.fis}}}),{tok:tp,data:pdf,envio:id,lay:2});
+        .map(o=>{const x=pesById(RL[o.papel+'P']);return {...o,...(x?{pessoa:x.id,nome:x.nome}:{}),tipo:'RDO',envio:id,pdf:tp,resumo,grupo:{eng:tk.eng,enc:tk.enc,fis:tk.fis}}}),{tok:tp,data:pdf,envio:id,lay:2},arq);
       store.set('rdoResp',{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||'',usina:RL.usina,projeto:RL.projeto,massa:RL.massa});
       for(const f of ex)f.envio={id,st:'aguardando'};CM.rel=Object.assign(relNew(),{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||'',usina:RL.usina,projeto:RL.projeto,massa:RL.massa});store.set(CMK,CM);cmRender();
       const pe=pesById(RL.engP),url=pe?pesUrl(pe.id):assUrl(tk.eng);setTimeout(()=>{const m=$('cmMsg');if(!m)return;if(pe){m.innerHTML=`RDO de ${brD(CM.date)} (${esc(sum.rel.numero)}) gerado: ${segs.length} segmento(s), ${fmt(t,1)} t. Já está pendente na página de assinaturas de <b>${esc(pe.nome)}</b> (Engenheiro de Produção)${RL.encP||RL.fisP?'; encarregado e fiscal recebem na página deles quando ele assinar':''}. <button type="button" class="pd-b rd-v" data-pslk="${esc(pe.id)}">Copiar endereço dele</button> <a class="pd-b rd-v" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('RDO de '+brD(CM.date)+' ('+EQ_CURTO(CM.equipe||'')+')'+' aguardando a sua assinatura: '+url)}">Avisar no WhatsApp</a>. Acompanhe na Central de RDOs.`;return}
