@@ -3473,6 +3473,11 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
       const hP=(str,w,z,b)=>{font(z,b);return doc.splitTextToSize(clean(str),w).length*lh(z)};
       const box=(x,yy,w,h,{fill,stroke,lw=0.3,r=1.5}={})=>{if(fill)doc.setFillColor(...fill);if(stroke){doc.setDrawColor(...stroke);doc.setLineWidth(lw)}doc.roundedRect(x,yy,w,h,r,r,fill&&stroke?'FD':fill?'F':'S')};
       const g=3*s;let y=Mg;
+      // pontos onde a imagem pode ser cortada em partes (entre linhas da tabela e entre blocos) e faixas de cabeçalho das tabelas
+      const cuts=[],heads=[],cut=yy=>cuts.push({y:yy,head:null});
+      const T=o=>{const t=heads.length;heads.push(null);const u=o.didDrawCell;o.didDrawCell=d=>{if(d.column.index===0){const y1=d.cell.y+d.cell.height;
+          if(d.section==='head')heads[t]={y0:d.cell.y,y1};else if(d.section==='body')cuts.push({y:y1,head:t})}if(u)u(d)};
+        cut(o.startY);doc.autoTable(o);const f=doc.lastAutoTable.finalY;for(let k=cuts.length-1;k>=0&&Math.abs(cuts[k].y-f)<0.05;k--)cuts.splice(k,1);cut(f)};
       // cabeçalho
       const lg=9*s;doc.addImage(LOGOS.neo,'PNG',Mg,y,lg*aN,lg,'neo','FAST');doc.addImage(LOGOS.via,'PNG',W-Mg-lg*aV,y,lg*aV,lg,'via','FAST');
       para(M.title,Mg,y+0.5,CW,14,{b:true,a:'center'});const sx=Mg+lg*aN+2,sw=CW-lg*(aN+aV)-4;let sz=7.5;while(sz>6&&hP(M.subtitle,sw,sz)>lh(sz))sz-=0.25;const sh=para(M.subtitle,sx,y+0.5+lh(14)+0.6,sw,sz,{c:MUT,a:'center'});
@@ -3500,7 +3505,7 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
         [{content:r.ord,styles:{fontStyle:'bold',halign:'center',fillColor:INK,textColor:WH}},r.contra?{content:(r.lane.startsWith('Cres')?'Cresc.':'Decr.')+'\nexec. '+(r.xSide==='C'?'cresc.':'decr.'),styles:{fontSize:6.8*s}}:(r.lane.startsWith('Cres')?'Cresc.':'Decr.'),faixaAb(r.lane.split(' · ')[1]),{content:r.serial||'-',styles:{fontSize:6.9*s,textColor:r.serial?INK:MUT}},{content:r.ini,styles:{fontStyle:'bold'}},{content:r.fim,styles:{fontStyle:'bold'}},
          {content:clean(abrv(r.code)),raw:r},{content:r.espOk?r.esp:'s/ esp.',styles:r.espOk?{fillColor:hex(r.espColor),textColor:hex(r.espInk),fontStyle:'bold',halign:'center'}:{textColor:RED,fontStyle:'bold',halign:'center'}},
          r.largOk?r.larg.replace(' m',''):'s/ larg.',r.ext.replace(' m',''),{content:r.unit?r.qty:r.qty.replace('sem ','s/ '),styles:{fontStyle:'bold',textColor:r.unit?INK:MUT}},{content:r.acc,styles:{fontStyle:'bold',fillColor:LIGHT}}]);
-      if(M.count)doc.autoTable({startY:y,margin:{left:Mg,right:Mg},head:[['Ord.','Pista','Faixa',SRCK==='B4'?'Serial Kartado':'Serial','Est. inicial','Est. final','Solução','Esp.','Larg. (m)','Ext. (m)','CBUQ (t)','CBUQ acumulado (t)']],body,
+      if(M.count)T({startY:y,margin:{left:Mg,right:Mg},head:[['Ord.','Pista','Faixa',SRCK==='B4'?'Serial Kartado':'Serial','Est. inicial','Est. final','Solução','Esp.','Larg. (m)','Ext. (m)','CBUQ (t)','CBUQ acumulado (t)']],body,
         theme:'grid',styles:{font:'helvetica',fontSize:8.2*s,cellPadding:{top:1.1*s,bottom:1.1*s,left:1.2*s,right:1.2*s},lineColor:LINE,lineWidth:0.15,textColor:INK,valign:'middle'},
         headStyles:{fillColor:INK,textColor:WH,fontSize:7.2*s,fontStyle:'bold',halign:'center'},
         columnStyles:{0:{cellWidth:9*s},1:{cellWidth:(M.xdir?14:11)*s},2:{cellWidth:12.5*s},3:{cellWidth:26*s},4:{halign:'right'},5:{halign:'right'},7:{cellWidth:13*s},8:{halign:'right'},9:{halign:'right'},10:{halign:'right',cellWidth:15*s},11:{halign:'right',cellWidth:21*s}},
@@ -3511,7 +3516,7 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
       if(M.count)y=doc.lastAutoTable.finalY+g;
       if(M.dcount){const dbody=[];for(const sd of M.dsides){
           for(const r of sd.panos)dbody.push([{content:r.ord,styles:{fontStyle:'bold',halign:'center',fillColor:[11,94,67],textColor:WH}},(r.lane.startsWith('Cres')?'Cresc.':'Decr.'),{content:clean(r.desc),raw:r},{content:r.serial||'-',styles:{fontSize:6.9*s,textColor:r.serial?INK:MUT}},{content:r.ini,styles:{fontStyle:'bold'}},{content:r.fim,styles:{fontStyle:'bold'}},{content:r.qty,styles:{fontStyle:'bold'}},{content:String(r.nSai),styles:{fontStyle:'bold',halign:'center'}},{content:clean(r.obs||''),styles:{fontSize:7*s,halign:'left',valign:'middle'}}].map((c,i)=>{if(!r.obs||i===0)return c;const o=typeof c==='object'?c:{content:c};o.styles=Object.assign({},o.styles||{},{fillColor:OBS});return o}))}
-        doc.autoTable({startY:y,margin:{left:Mg,right:Mg},head:[['Ord.','Pista','Serviço',SRCK==='B4'?'Serial Kartado':'Serial','Est. inicial','Est. final','Ext. (m)','Qtd. de saídas','Observações']],body:dbody,
+        T({startY:y,margin:{left:Mg,right:Mg},head:[['Ord.','Pista','Serviço',SRCK==='B4'?'Serial Kartado':'Serial','Est. inicial','Est. final','Ext. (m)','Qtd. de saídas','Observações']],body:dbody,
           theme:'grid',styles:{font:'helvetica',fontSize:8.2*s,cellPadding:{top:1.1*s,bottom:1.1*s,left:1.2*s,right:1.2*s},lineColor:LINE,lineWidth:0.15,textColor:INK,valign:'middle'},
           headStyles:{fillColor:[11,94,67],textColor:WH,fontSize:7.2*s,fontStyle:'bold',halign:'center'},
           columnStyles:{0:{cellWidth:9*s},1:{cellWidth:11*s},2:{cellWidth:31*s},3:{cellWidth:28*s},4:{halign:'right',cellWidth:16*s},5:{halign:'right',cellWidth:16*s},6:{halign:'right',cellWidth:13*s},7:{halign:'center',cellWidth:14*s},8:{halign:'left'}},
@@ -3530,9 +3535,10 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
           if(!o.n){para('Sem saídas previstas neste segmento',Mg+2*s,y,CW,7.5,{c:MUT});y+=lh(7.5)+2.4*s;continue}
           font(9.5,true);const gp=1.2*s,cw0=Math.max(doc.getTextWidth('000+0000'),...M.saidas.flatMap(o=>o.sai).map(k=>doc.getTextWidth(k)))+3*s,cols=Math.max(1,Math.floor((CW+gp)/(cw0+gp))),cw=(CW-(cols-1)*gp)/cols,ch=lh(9.5)+1.8*s;
           o.sai.forEach((k,i)=>{const cx=Mg+(i%cols)*(cw+gp),cy=y+Math.floor(i/cols)*(ch+gp);box(cx,cy,cw,ch,{stroke:LINE,r:0.8});font(9.5,true);doc.setTextColor(...INK);doc.text(k,cx+cw/2,cy+ch/2+1.2*s,{align:'center'})});
-          y+=Math.ceil(o.sai.length/cols)*(ch+gp)+1.6*s}
+          y+=Math.ceil(o.sai.length/cols)*(ch+gp)+1.6*s;cut(y-0.8*s)}
         y+=g*0.4}
       // rodapé: resumo + por solução + nota + mensagem final
+      cut(y-g*0.5);
       {const n=M.tiles.length,tw=(CW-(n-1)*2)/n,h=lh(6)+lh(12)+3*s;M.tiles.forEach(([k,v,hl],i)=>{const x=Mg+i*(tw+2);if(hl)box(x,y,tw,h,{fill:RED});else box(x,y,tw,h,{stroke:LINE});
           para(k.toUpperCase(),x+2,y+1.2*s,tw-4,6,{b:true,c:hl?WH:MUT});para(v,x+2,y+1.2*s+lh(6)+0.5,tw-4,12,{b:true,c:hl?WH:INK})});y+=h+g*0.8}
       {let x=Mg;const ch=lh(8)+1.6*s;for(const o of M.sol){const txt=clean(`${o.line.replace(/ panos?/,'p')} · ${o.val}`);font(8,false);const w0=doc.getTextWidth(txt);font(6.8,true);const tw=doc.getTextWidth(o.code)+2;const w=tw+w0+4;
@@ -3544,11 +3550,11 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
       font(9,false);const c0=clean(M.close[0]),c1=clean(M.close[1]);const w0=doc.getTextWidth(c0+'  ');font(9,true);const w1=doc.getTextWidth(c1);const x0=Mg+(CW-w0-w1)/2;
       font(9,false);doc.setTextColor(...INK);doc.text(c0,x0,y+9*s*PT+0.5);font(9,true);doc.setTextColor(...RED);doc.text(c1,x0+w0,y+9*s*PT+0.5);y+=lh(9)+2;
       font(6.5,false);doc.setTextColor(...MUT);doc.text('Neovia Engenharia · Localizador de Estacas · relatório simplificado',Mg,H-4);
-      return {doc,y}};
+      return {doc,y,cuts,heads}};
     // a descrição da solução é escrita pelo autotable depois da etiqueta: reserva o espaço com espaços iniciais
     const fits=r=>r.doc.getNumberOfPages()===1&&r.y<=r.H-6;
     // imagem: escala cheia e altura ajustada ao conteúdo (sem reduzir a letra quando há muitos panos)
-    if(opt.tall){const probe=draw(1,H0*12);const hNeed=Math.max(120,Math.ceil(probe.y+10));return draw(1,hNeed).doc.output('blob')}
+    if(opt.tall){const probe=draw(1,H0*12);const hNeed=Math.max(120,Math.ceil(probe.y+10));const r=draw(1,hNeed);return opt.meta?{blob:r.doc.output('blob'),cuts:r.cuts,heads:r.heads,H:hNeed,W}:r.doc.output('blob')}
     let res=null;for(const s of [1,0.95,0.9,0.85,0.8,0.76,0.72]){res=draw(s,H0);res.H=H0;if(fits(res))break}
     if(!fits(res)){ // muitos panos: continua em 1 página, estendendo a altura da página (A4 de largura)
       const probe=draw(0.72,H0*12);const hNeed=Math.ceil(probe.y+10);res=draw(0.72,hNeed);res.H=hNeed}
@@ -3726,23 +3732,40 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
       msg.textContent=`PDF gerado (${name}). O download foi solicitado ao navegador; confira na pasta de downloads.`}catch(e){msg.textContent='PDF gerado, mas o navegador bloqueou o download. Use Imprimir e escolha salvar como PDF.'}};
   /* ---------- imagem PNG (layout do relatório simplificado, altura conforme o nº de panos) ---------- */
   const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-  async function makePng(){const pdf=await makePdfSimple({tall:true});
+  // imagem em 300 dpi (2480 px de largura). Relatório mais alto que uma folha A4 sai em partes no formato A4, cortadas entre linhas
+  // e com o cabeçalho da tabela repetido: uma imagem única muito alta perdia resolução (limite de área do canvas no iPhone)
+  // e ficava ilegível depois da compressão do WhatsApp, que reduz o lado maior da foto.
+  async function makePng(){const T=await makePdfSimple({tall:true,meta:true});
     await loadLib(PDFJS+'pdf.min.js',()=>!!window.pdfjsLib);window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';
-    const doc=await window.pdfjsLib.getDocument({data:new Uint8Array(await pdf.arrayBuffer())}).promise;const pg=await doc.getPage(1);
-    const v1=pg.getViewport({scale:1});let sc=1800/v1.width;if(v1.width*sc*v1.height*sc>16e6)sc=Math.sqrt(16e6/(v1.width*v1.height)); // limite de área do canvas no iPhone
-    const vp=pg.getViewport({scale:sc});const cv=document.createElement('canvas');cv.width=Math.floor(vp.width);cv.height=Math.floor(vp.height);
-    const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:g,viewport:vp}).promise;
-    const png=await new Promise((ok,bad)=>cv.toBlob(b=>b?ok(b):bad(new Error('imagem')),'image/png'));try{doc.destroy()}catch(e){}return {png,w:cv.width,h:cv.height}}
+    const doc=await window.pdfjsLib.getDocument({data:new Uint8Array(await T.blob.arrayBuffer())}).promise;const pg=await doc.getPage(1);
+    const v1=pg.getViewport({scale:1}),WPX=2480,sc=WPX/v1.width,pxmm=WPX/T.W,PAGE=T.W*1.414,TOP=7,BOT=4;
+    // fatias (mm)
+    const sl=[];if(T.H<=PAGE*1.08)sl.push({y0:0,y1:T.H,head:null});
+    else{let y0=0,head=null;while(y0<T.H-0.5){const hh=head?head.y1-head.y0:0,room=PAGE-(sl.length?TOP:0)-hh-BOT;let end,nx=null;
+        if(y0+room>=T.H)end=T.H;else{const c=T.cuts.filter(c=>c.y>y0+30&&c.y<=y0+room).pop();if(c){end=c.y;nx=c.head!=null?T.heads[c.head]:null}else end=y0+room}
+        sl.push({y0,y1:end,head});y0=end;head=nx}}
+    const parts=[];
+    for(let k=0;k<sl.length;k++){const f=sl[k],cont=k>0,hh=f.head?f.head.y1-f.head.y0:0,top=cont?TOP:0,last=k===sl.length-1;
+      const hmm=top+hh+(f.y1-f.y0)+(last?0:BOT),cv=document.createElement('canvas');cv.width=WPX;cv.height=Math.ceil(hmm*pxmm);
+      const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);
+      const band=async(dst,src0,src1)=>{g.save();g.beginPath();g.rect(0,dst*pxmm,cv.width,(src1-src0)*pxmm);g.clip();
+        await pg.render({canvasContext:g,viewport:pg.getViewport({scale:sc,offsetY:(dst-src0)*pxmm})}).promise;g.restore()};
+      if(f.head)await band(top,f.head.y0,f.head.y1);
+      await band(top+hh,f.y0,f.y1);
+      if(sl.length>1){g.fillStyle='#6b6b6b';g.font=`700 ${Math.round(2.6*pxmm)}px Helvetica, Arial, sans-serif`;g.textAlign='right';g.fillText(`Parte ${k+1} de ${sl.length}`,WPX-9*pxmm,(cont?4.6:5.2)*pxmm)}
+      const png=await new Promise((ok,bad)=>cv.toBlob(b=>b?ok(b):bad(new Error('imagem')),'image/png'));parts.push({png,w:cv.width,h:cv.height});cv.width=cv.height=0}
+    try{doc.destroy()}catch(e){}return {parts,png:parts[0].png,w:parts[0].w,h:parts[0].h}}
   const pngName=()=>pdfName().replace(/\.pdf$/i,'')+'.png';
   function preparePng(){if(!PROG)return;PROG.pngP=makePng().catch(e=>{PROG.pngErr=e;return null})}
   $('rvPng').onclick=async()=>{const msg=$('rvMsg');msg.hidden=false;msg.textContent='Gerando a imagem…';
     let r=null;try{if(!PROG.pngP)preparePng();r=await PROG.pngP;if(!r){const e=PROG.pngErr;PROG.pngP=null;throw e||new Error('falha')}}catch(e){msg.textContent='Não foi possível gerar a imagem ('+(e&&e.message||e)+'). Tente de novo com internet ou use Gerar PDF.';return}
-    const name=pngName(),file=new File([r.png],name,{type:'image/png'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Programação de serviços'});msg.textContent=`Imagem gerada (${r.w}×${r.h} px) e compartilhada.`;return}
-      catch(e){if(e&&e.name==='AbortError'){msg.textContent='Imagem pronta; compartilhamento cancelado. Toque em Baixar imagem de novo para enviar.';return}
-        if(e&&e.name==='NotAllowedError'){msg.textContent='Imagem pronta. Toque em Baixar imagem (PNG) de novo para enviar ou salvar.';return}}}
-    try{const u=URL.createObjectURL(r.png);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
-      msg.textContent=`Imagem gerada (${name}, ${r.w}×${r.h} px). O download foi solicitado ao navegador.`}catch(e){msg.textContent='Imagem gerada, mas o navegador bloqueou o download.'}};
+    const n=r.parts.length,base=pngName().replace(/\.png$/i,''),names=r.parts.map((p,i)=>n>1?`${base}_parte${i+1}de${n}.png`:base+'.png'),files=r.parts.map((p,i)=>new File([p.png],names[i],{type:'image/png'}));
+    const desc=n>1?`${n} imagens (cada uma no formato de uma folha A4, ${r.w} px de largura)`:`Imagem gerada (${r.w}×${r.h} px)`;
+    if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files,title:'Programação de serviços'});msg.textContent=`${desc} e compartilhada${n>1?'s':''}.`;return}
+      catch(e){if(e&&e.name==='AbortError'){msg.textContent=`${n>1?'Imagens prontas':'Imagem pronta'}; compartilhamento cancelado. Toque em Baixar imagem de novo para enviar.`;return}
+        if(e&&e.name==='NotAllowedError'){msg.textContent=`${n>1?'Imagens prontas':'Imagem pronta'}. Toque em Baixar imagem (PNG) de novo para enviar ou salvar.`;return}}}
+    try{files.forEach((f,i)=>setTimeout(()=>{const u=URL.createObjectURL(f);const a=document.createElement('a');a.href=u;a.download=names[i];document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)},i*400));
+      msg.textContent=`${desc}. O download foi solicitado ao navegador.`}catch(e){msg.textContent='Imagem gerada, mas o navegador bloqueou o download.'}};
 
   Router.onInit('calculadora',()=>{if(S.done)calc(false)});
 })();
