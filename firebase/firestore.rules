@@ -146,7 +146,9 @@ service cloud.firestore {
     // Controle de RMPs: um documento por segmento da produção; quem tem "Controle de RMPs: criar" registra e completa. Nada é apagado.
     match /rmp_controle/{id} {
       allow read: if rmpRead();
-      allow create, update: if canDo('rmp', 'create') && rmpOk(request.resource.data, id);
+      allow create: if (canDo('rmp', 'create') || (canDo('rdo', 'create') && id.matches('^RDO-.*'))) && rmpOk(request.resource.data, id);
+      // quem envia o RDO só cria o registro do segmento (tipo, patologia e fotos tirados no card); completar/alterar é do Controle de RMPs
+      allow update: if canDo('rmp', 'create') && rmpOk(request.resource.data, id);
       // só o registro de um segmento do RDO excluído definitivamente (id "RDO-…"), por quem valida RDO
       allow delete: if canDo('rdo', 'edit') && id.matches('^RDO-.*');
     }
@@ -162,7 +164,8 @@ service cloud.firestore {
     }
     match /rmp_controle_midia/{id} {
       allow read: if rmpRead();
-      allow create: if canDo('rmp', 'create') && request.resource.data.id == id && request.resource.data.tipo == 'foto'
+      allow create: if (canDo('rmp', 'create') || (canDo('rdo', 'create') && request.resource.data.reg is string && request.resource.data.reg.matches('^RDO-.*')))
+                    && request.resource.data.id == id && request.resource.data.tipo == 'foto'
                     && request.resource.data.data is string && request.resource.data.data.size() < 1000000
                     && request.resource.data.reg is string && request.resource.data.criado_por == request.auth.token.email;
       allow update: if false;
