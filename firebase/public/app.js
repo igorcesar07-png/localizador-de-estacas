@@ -5402,12 +5402,19 @@ const rmpTx=f=>f.rmp?[f.rmp.add?`RMP: segmento adicional, fora da programação 
       const box=d.querySelector('.cm-cts');let DRG=null;
       if(box&&segs.length>1){box.addEventListener('touchmove',ev=>{if(DRG&&DRG.on)ev.preventDefault()},{passive:false});
         box.onpointerdown=e=>{const c=e.target.closest('.cm-ctc');if(!c||e.target.closest('input,button,select,a'))return;const k=+c.dataset.sc,y0=e.clientY;
-          DRG={on:false,k,c,y0,tm:setTimeout(()=>{DRG.on=true;c.classList.add('drag');try{navigator.vibrate&&navigator.vibrate(25)}catch(x){}},400)};
-          const mv=ev=>{if(!DRG)return;if(!DRG.on){if(Math.abs(ev.clientY-y0)>8){clearTimeout(DRG.tm);end()}return}ev.preventDefault();c.style.transform=`translateY(${ev.clientY-y0}px)`};
+          // posições no início do arraste: os outros segmentos abrem espaço (deslizando) e, ao soltar, o arrastado escorrega até a vaga
+          let C=[],R=[],gap=10,to=k;
+          const slot=(a,b)=>{let t=0;for(let j=Math.min(a,b);j<=Math.max(a,b);j++)if(j!==k)t+=R[j].height+gap;return a<b?t:-t};
+          DRG={on:false,tm:setTimeout(()=>{DRG.on=true;C=[...box.querySelectorAll('.cm-ctc')];R=C.map(el=>el.getBoundingClientRect());if(R.length>1)gap=Math.max(0,R[1].top-R[0].bottom);
+            C.forEach((el,j)=>{if(j!==k)el.style.transition='transform .2s ease'});c.classList.add('drag');try{navigator.vibrate&&navigator.vibrate(25)}catch(x){}},400)};
+          const mv=ev=>{if(!DRG)return;if(!DRG.on){if(Math.abs(ev.clientY-y0)>8){clearTimeout(DRG.tm);DRG=null;end()}return}ev.preventDefault();
+            const dy=ev.clientY-y0,cen=R[k].top+R[k].height/2+dy,hk=R[k].height+gap;c.style.transform=`translateY(${dy}px)`;to=k;
+            C.forEach((el,j)=>{if(j===k)return;const mid=R[j].top+R[j].height/2;let t=0;if(j>k&&cen>mid){t=-hk;to=Math.max(to,j)}else if(j<k&&cen<mid){t=hk;to=Math.min(to,j)}el.style.transform=t?`translateY(${t}px)`:''})};
           const end=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up)};
-          const up=ev=>{end();if(!DRG)return;clearTimeout(DRG.tm);const on=DRG.on;DRG=null;c.style.transform='';c.classList.remove('drag');if(!on)return;
-            let to=k;[...box.querySelectorAll('.cm-ctc')].forEach((el,j)=>{if(j===k)return;const r=el.getBoundingClientRect(),mid=r.top+r.height/2;if(j>k&&ev.clientY>mid)to=Math.max(to,j);if(j<k&&ev.clientY<mid)to=Math.min(to,j)});
-            if(to===k)return;rd();const x0=segs[0].xi;const [m]=segs.splice(k,1);segs.splice(to,0,m);let x=x0;for(const sg of segs){sg.xi=x;const xf=xfOf(sg);if(xf!=null)x=xf}draw()};
+          const up=()=>{end();if(!DRG)return;clearTimeout(DRG.tm);const on=DRG.on;DRG=null;if(!on)return;
+            const fin=()=>{C.forEach(el=>{el.style.transition='';el.style.transform=''});c.classList.remove('drag');
+              if(to===k)return;rd();const x0=segs[0].xi;const [m]=segs.splice(k,1);segs.splice(to,0,m);let x=x0;for(const sg of segs){sg.xi=x;const xf=xfOf(sg);if(xf!=null)x=xf}draw()};
+            c.style.transition='transform .2s ease';c.style.transform=`translateY(${to===k?0:slot(k,to)}px)`;setTimeout(fin,210)};
           window.addEventListener('pointermove',mv,{passive:false});window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)}}
       $('ctB').onclick=()=>{const p=cmProj(o.start,f0.direction,f0.lane);if(p){o.solucao=p.code;if(p.esp!=null)o.thickness=p.esp;draw()}};
       $('ctAdd').onclick=()=>{rd();const lst=segs[segs.length-1];segs.push({xi:lst?xfOf(lst):cmPos(cmXI(f0)),length:null,thickness:o.thickness,width:f0.width});draw()};d.querySelectorAll('[data-sdel]').forEach(b=>b.onclick=()=>{rd();segs.splice(+b.dataset.sdel,1);draw()});
@@ -6360,7 +6367,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='02/12/2026 20:45';
+  const CUR_VER='02/12/2026 21:11';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
