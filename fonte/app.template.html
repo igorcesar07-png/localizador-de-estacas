@@ -2500,7 +2500,8 @@ const Extra=(function(){
   const OBK=window.__mapB4===map?'B4':'B23',ORK=OBK==='B4'?'B4':'277',PG=OBK==='B4'?'mapab4':'mapa',fOk=f=>canF(PG,f);
   const mppX=z=>156543.03392*Math.cos(Geo.lat0*Math.PI/180)/Math.pow(2,z),exagX=z=>Math.max(1,5*mppX(z)/3.6);
   // executado numa camada própria, sempre por cima do projeto e das revisões (o desenho na mesma tela trocava a ordem ao alternar a revisão)
-  if(!map.getPane('mxExec')){map.createPane('mxExec').style.zIndex=460;map.createPane('mxExecTop').style.zIndex=470}
+  // painéis dentro do rotatePane (leaflet-rotate): fora dele, a camada não girava junto com o mapa e ficava desalinhada da rodovia
+  if(!map.getPane('mxExec')){const rp=map.getPane('rotatePane')||undefined;map.createPane('mxExec',rp).style.zIndex=460;map.createPane('mxExecTop',rp).style.zIndex=470;map.createPane('mxExecLbl').style.zIndex=480}
   const exR=L.canvas({padding:0.5,tolerance:8,pane:'mxExec'}),hlR=L.canvas({padding:0.5,pane:'mxExecTop'});
   const exL=L.layerGroup().addTo(map),revL=L.layerGroup().addTo(map),difL=L.layerGroup().addTo(map),hlL=L.layerGroup().addTo(map);
   const ST={exec:fOk('exec')&&store.get('mxExec',true),rev:'',dif:true,cor:store.get('mxCor','cls'),pista:store.get('mxPista',{C:true,D:true}),fx:store.get('mxFx',{F1:true,F23:true,AC:true,X:true})};
@@ -2546,7 +2547,7 @@ const Extra=(function(){
       // divisa entre segmentos executados: traço escuro atravessando a faixa no início e no fim de cada segmento
       if(L0.grp!=='DRN'&&z>=16){const hw=(w/2+2)*m;for(const s0 of [r.a,r.b])L.polyline([ptAt(s0,o-hw),ptAt(s0,o+hw)],{renderer:exR,color:'#1A1E1C',weight:z>=18?2.5:1.6,opacity:.95,interactive:false}).addTo(exL)}
       // rótulo com a espessura no meio do segmento (zoom de perto)
-      if(z>=18&&L0.grp!=='DRN'&&espCm(r)!=null&&(r.b-r.a)>=8&&(ll=>{const q=map.latLngToContainerPoint(ll);if(LBL.some(u=>Math.abs(u.x-q.x)<48&&Math.abs(u.y-q.y)<18))return false;LBL.push(q);return true})(ptAt((r.a+r.b)/2,o)))L.marker(ptAt((r.a+r.b)/2,o),{pane:'mxExecTop',interactive:false,keyboard:false,icon:L.divIcon({className:'mx-esp',html:`<span>${f1(espCm(r),espCm(r)%1?1:0)} cm</span>`,iconSize:null})}).addTo(exL)}
+      if(z>=18&&L0.grp!=='DRN'&&espCm(r)!=null&&(r.b-r.a)>=8&&(ll=>{const q=map.latLngToContainerPoint(ll);if(LBL.some(u=>Math.abs(u.x-q.x)<48&&Math.abs(u.y-q.y)<18))return false;LBL.push(q);return true})(ptAt((r.a+r.b)/2,o)))L.marker(ptAt((r.a+r.b)/2,o),{pane:'mxExecLbl',interactive:false,keyboard:false,icon:L.divIcon({className:'mx-esp',html:`<span>${f1(espCm(r),espCm(r)%1?1:0)} cm</span>`,iconSize:null})}).addTo(exL)}
     const lg=map.getContainer().querySelector('.mx-legx');if(lg)lg.innerHTML=ST.cor==='esp'?[...esps].sort((a,b)=>a-b).map(c=>`<span><i style="background:${espCol({esp:c/100})}"></i>${f1(c,c%1?1:0)} cm</span>`).join('')||'<small>sem espessura informada</small>'
       :[['Projeto',CC.projeto],['TRO',CC.TRO],['Monitoramento',CC.Monitoramento],['Retrabalho',CC.retrabalho]].map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('');
     const nn=map.getContainer().querySelector('.mx-exn');if(nn)nn.textContent=`${L1.length} segmento(s) executado(s) no filtro.${fora?` ${fora} com estaca fora do trecho não aparece${fora>1?'m':''} no mapa (ver Produção executada).`:''}`}
