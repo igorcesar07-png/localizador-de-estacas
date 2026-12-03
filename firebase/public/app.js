@@ -40,7 +40,7 @@ const Data=(function(){
   function inkOn(hex){const n=parseInt(hex.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;return (0.299*r+0.587*g+0.114*b)>150?'#141715':'#FFFFFF'}
   function info(code){let fam,param=null,esp=null;
     if(code==='FF'){fam='FF';esp='6 cm'}else if(code==='FE'){fam='FE';esp='10 cm'}else if(code==='FS'){fam='FS';esp='3 cm'}
-    else if(code==='DR'){fam='DR';esp='0,60 m'}else if(code==='DP'){fam='DP';esp='1,50 m'}
+    else if(code==='DR'){fam='DR';esp='0,60 m'}else if(code==='DP'){fam='DP';esp='1,40 m'}
     else if(/^REC/.test(code)){fam='REC';param=code.slice(3)}else if(/^PA/.test(code)){fam='PA';param=code.slice(2)}
     else if(/^RP/.test(code)){fam='RP';param=code.slice(2)}else fam='RF';
     let color=FAM[fam].color;if(fam==='PA'&&PA_SHADES[param])color=PA_SHADES[param];
@@ -496,7 +496,7 @@ function renderFilters(){const st=Filters.get();
   $('fSent').innerHTML=[['C','Crescente'],['D','Decrescente'],['ALL','Todas']].map(([k,t])=>`<button type="button" class="segb" data-k="${k}" aria-pressed="${st.sent===k}">${t}</button>`).join('');
   $('fFaixa').innerHTML=[['F1','Faixa 1'],['F23','Faixa 2/3'],['AC','Acostamento']].map(([k,t])=>`<button type="button" class="pill" data-k="${k}" aria-pressed="${st.faixa.includes(k)}"><span class="sw" style="background:var(--ink);color:var(--surface)">${k==='AC'?'AC':k==='F1'?'1':'2/3'}</span><span>${t}</span></button>`).join('');
   $('fSol').innerHTML=Data.FAM_ORDER.map(f=>{const inf=Data.info(f==='REC'?'RECe25':f==='PA'?'PA3,0':f==='RP'?'RPe25':f);
-    const sub=f==='FF'?'6 cm':f==='FE'?'10 cm':f==='FS'?'3 cm':f==='DR'?'0,60 m':f==='DP'?'1,50 m':'';
+    const sub=f==='FF'?'6 cm':f==='FE'?'10 cm':f==='FS'?'3 cm':f==='DR'?'0,60 m':f==='DP'?'1,40 m':'';
     return `<button type="button" class="pill" data-k="${f}" aria-pressed="${st.sol.includes(f)}"><span class="sw" style="background:${inf.color};color:${inf.ink}">${f}</span><span>${Data.FAM[f].desc}${sub?' '+sub:''}<small>${(Data.famCount[f]||0).toLocaleString('pt-BR')} panos</small></span></button>`}).join('');
   $('fSent').querySelectorAll('button').forEach(b=>b.onclick=()=>Filters.set('sent',b.dataset.k));
   $('fFaixa').querySelectorAll('button').forEach(b=>b.onclick=()=>{const s=new Set(Filters.get().faixa);s.has(b.dataset.k)?s.delete(b.dataset.k):s.add(b.dataset.k);Filters.set('faixa',[...s])});
@@ -1347,8 +1347,8 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
     inp.addEventListener('input',()=>{S.esp[c]=inp.value;save();cadFlag();if(S.done)calc(false)});
     chk.addEventListener('change',()=>{S.excl[c]=chk.checked;save();cadFlag();if(S.done)calc(false)})})}
   renderEsp();
-  // drenagem: DR (verde-claro, 0,60 m) e DP (verde-escuro, 1,50 m); exibir no resumo e nos segmentos
-  const DRN_CODES=['DR','DP'],DRN_PROF={DR:'0,60',DP:'1,50'};
+  // drenagem: DR (verde-claro, 0,60 m) e DP (verde-escuro, 1,40 m — revisado de 1,50 m); exibir no resumo e nos segmentos
+  const DRN_CODES=['DR','DP'],DRN_PROF={DR:'0,60',DP:'1,40'};
   // profundidade de corte do dreno (m): padrão do projeto, editável no cadastro; vai para os segmentos e o relatório
   const profN=c=>{const v=num((S.prof||{})[c]);return v>0?v:num(String(DRN_PROF[c]||'').replace(',','.'))};
   const profOf=c=>{const v=profN(c);return v>0?nf(v,2)+' m':null};
@@ -4603,7 +4603,16 @@ const PROD=(function(){
       const fimN=src.Data.nameAt(sg.side==='D'?A.s-sg.len:A.s+sg.len),cm=(sg.e||0)*100;
       out.push({id:'RDO-'+String(e.id).slice(-12)+'-'+sg.sid,aba:k,lin:[],data:e.data,equipe:e.equipe||'',serial:'',side:sg.side,faixa:sg.lane===1?'FX 1':sg.lane===2?'FX 2':'ACOSTAMENTO',local:'',bloco:null,
         kmIni:st(sg.ini),kmFim:st(fimN),comp:sg.len,larg:sg.w,esp:sg.e,solAdot:sg.sol||'',solApl:'',fam:cm<6?'FS':cm<8?'FF':'FE',tipo:'',obs:sg.obs||'',mun:'',usina:'',dens:[],serv:[],q:{t:sg.t},is:[],pontual:false,
-        origem:'RDO',rdoInfo:{envio:e.id,sid:sg.sid,por:e.validado_por||'',em:e.validado_em||null,prog:sg.prog||null,mot:sg.mot||'',ep:sg.ep!=null?sg.ep:null,tag:sg.tag||'',ini:sg.ini,fim:fimN,add:!!(sg.rmp&&sg.rmp.add)}})}}
+        origem:'RDO',rdoInfo:{envio:e.id,sid:sg.sid,por:e.validado_por||'',em:e.validado_em||null,prog:sg.prog||null,mot:sg.mot||'',ep:sg.ep!=null?sg.ep:null,tag:sg.tag||'',ini:sg.ini,fim:fimN,add:!!(sg.rmp&&sg.rmp.add)}})}
+      // RDO de dreno: dreno longitudinal (DR/DP, metros) e saídas (pontuais, como na planilha); profundidade em esp (0,60 / 1,40 m)
+      for(const d of (e.drn||[])){if(EX.has(d.sid))continue;const A=src.Data.parseKm(String(d.ini).replace(',','.'));if(A.err)continue;
+        const fimN=d.fim||src.Data.nameAt(d.side==='D'?A.s-d.len:A.s+d.len),base={aba:k,lin:[],data:e.data,equipe:e.equipe||'',serial:d.ser||'',side:d.side,faixa:'DRENO',local:'',bloco:null,mun:'',usina:'',dens:[],serv:[],is:[],tipo:'',solApl:'',origem:'RDO'};
+        const ri=(sid,x)=>Object.assign({envio:e.id,sid,por:e.validado_por||'',em:e.validado_em||null,tag:d.tag||'',dreno:true},x);
+        out.push(Object.assign({},base,{id:'RDO-'+String(e.id).slice(-12)+'-'+d.sid,kmIni:st(d.ini),kmFim:st(fimN),comp:d.len,larg:d.larg,esp:d.prof,solAdot:d.tipo,fam:d.tipo==='DP'?'DP':'DR',obs:d.obs||'',q:{m:d.len},pontual:false,
+          rdoInfo:ri(d.sid,{prog:d.prog||null,ini:d.ini,fim:fimN,add:!!d.adic})}));
+        (d.sai||[]).forEach((x,j)=>{const sid=d.sid+'-s'+(j+1);if(EX.has(sid))return;const km=st(x.est);if(km==null)return;
+          out.push(Object.assign({},base,{id:'RDO-'+String(e.id).slice(-12)+'-'+sid,serial:'',kmIni:km,kmFim:km,comp:x.comp,larg:x.larg,esp:d.prof,solAdot:d.tipo,fam:'SAIDA',obs:`Saída do dreno ${d.ini} (${d.tipo==='DP'?'profundo':'raso'})`,q:{un:1,m:x.comp},pontual:true,
+            rdoInfo:ri(sid,{ini:x.est,fim:x.est,saida:true})}))})}}
     return out}
   function resolve(){if(RES)return RES;const out={B23:[],B4:[],all:[]};
     for(const k of ['B23','B4']){const S=SEG[k],RV=rdoValSegs(k);if(!S&&!RV.length)continue;const src=srcOf(k);
@@ -5476,7 +5485,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
      (a produção passa a valer como validada em todas as páginas) → liberam os links do Encarregado e da Fiscalização. */
   const REL_ATV_P=[['mont','Montagem sinalização'],['fres','Fresagem do pavimento'],['lig','Pintura de ligação'],['cbuq','Aplicação de CBUQ'],['rol','Rolagem/ Compactação'],['pint','Pintura de faixas/ Tachas'],['desm','Desmontagem sinalização']];
   // RDO de dreno: só as atividades do serviço de drenagem
-  const REL_ATV_D=[['mont','Montagem sinalização'],['drn','Execução do dreno'],['desm','Desmontagem sinalização']];
+  const REL_ATV_D=[['mont','Montagem sinalização'],['drn','Dreno'],['desm','Desmontagem sinalização']];
   const relAtv=()=>CM&&CM.modo==='dreno'?REL_ATV_D:REL_ATV_P;
   const PAPEL={eng:'Engenheiro de Produção',enc:'Encarregado',fis:'Fiscal'};
   // nº do projeto no RDO por obra (o apontador pode alterar)
@@ -6501,7 +6510,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='03/12/2026 11:31';
+  const CUR_VER='03/12/2026 20:43';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';

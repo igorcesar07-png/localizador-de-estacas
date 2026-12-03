@@ -82,7 +82,7 @@ def add_b4(t):
     js=_rep(js,"L0.grp==='F23'?'F2/3':'Acost.'","L0.grp==='F23'?'F2':'Acost.'")
     js=_rep(js,"[['F1','Faixa 1'],['F23','Faixa 2/3'],['AC','Acostamento']]","[['F1','Faixa 1'],['F23','Faixa 2 / adicional'],['AC','Acostamento / bordo']]")
     js=_rep(js,"${k==='AC'?'AC':k==='F1'?'1':'2/3'}","${k==='AC'?'AC':k==='F1'?'1':'2'}")
-    js=_rep(js,"const sub=f==='FF'?'6 cm':f==='FE'?'10 cm':f==='FS'?'3 cm':f==='DR'?'0,60 m':f==='DP'?'1,50 m':'';",
+    js=_rep(js,"const sub=f==='FF'?'6 cm':f==='FE'?'10 cm':f==='FS'?'3 cm':f==='DR'?'0,60 m':f==='DP'?'1,40 m':'';",
                "const sub=f==='FF'?'6 cm':f==='FE'?'10 cm':f==='FS'?'3 cm':f==='REC'||f==='RP'?'25 cm':'';")
     js=_rep(js,"Data.info(f==='REC'?'RECe25':f==='PA'?'PA3,0':f==='RP'?'RPe25':f)","Data.info(f==='PA'?'PA3,0':f)")
     # detalhes do pano e da saída com os dados do unifilar
