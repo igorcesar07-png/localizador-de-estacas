@@ -591,7 +591,7 @@ const Extra=(function(){
   const clsTxt=r=>r.cls==='retrabalho'?'Retrabalho':r.extra?r.extra+' (fora de projeto)':'Projeto';
   function ptAt(s,o){let i=Math.floor((s-ODO[0])/20+1e-9);i=Math.max(0,Math.min(N-1,i));const j=Math.min(N-1,i+1),t=Math.max(0,Math.min(1,(s-ODO[i])/20));
     const x=X[i]+(X[j]-X[i])*t+NX[i]*o,y=Y[i]+(Y[j]-Y[i])*t+NY[i]*o;return Geo.toLL(x,y)}
-  function lineAt(a,b,o){const pts=[ptAt(a,o)];for(let i=Math.ceil((a-ODO[0])/20+1e-6);i<N&&ODO[i]<b-1e-6;i++)pts.push(Geo.off(i,o));pts.push(ptAt(b,o));return pts}
+  function lineAt(a,b,o){const pts=[ptAt(a,o)];for(let i=Math.max(0,Math.ceil((a-ODO[0])/20+1e-6));i<N&&ODO[i]<b-1e-6;i++)pts.push(Geo.off(i,o));pts.push(ptAt(b,o));return pts}
   const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const f1=(v,d)=>v==null?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
   const brD=d=>d?d.split('-').reverse().join('/'):'—';
@@ -614,7 +614,9 @@ const Extra=(function(){
       L.popup({maxWidth:330}).setLatLng(ptAt(mid,L0.off*k)).setContent(popup(r)).openOn(map);setTimeout(()=>hlL.clearLayers(),12000)},400);return true}
   function tryFoco(){const f=window.__mxFoco;if(!f||f.k!==OBK)return;if(!window.PROD||!window.PROD.has(OBK)){setTimeout(tryFoco,700);return}window.__mxFoco=null;setTimeout(()=>focus(f.id),350)}
   function drawExec(){exL.clearLayers();if(!ST.exec||!fOk('exec')||!window.PROD||!window.PROD.has(OBK==='B4'?'B4':'B23'))return;const z=map.getZoom(),k=exagX(z),m=mppX(z);
-    const L1=window.PROD.resolve()[OBK].filter(r=>{if(r.a==null||r.b==null||r.L<0||!(r.b>r.a))return false;const L0=LANES[r.L];return L0&&ST.pista[L0.side]!==false&&ST.fx[fxOf(L0)]!==false});
+    // segmento com estaca fora do trecho desta rodovia não é desenhado (antes virava uma reta a partir do início do trecho)
+    const LO=ODO[0]-0.5,HI=ODO[N-1]+20.5;let fora=0;
+    const L1=window.PROD.resolve()[OBK].filter(r=>{if(r.a==null||r.b==null||r.L<0||!(r.b>r.a))return false;if(r.a<LO||r.b>HI){fora++;return false}const L0=LANES[r.L];return L0&&ST.pista[L0.side]!==false&&ST.fx[fxOf(L0)]!==false});
     const cor=r=>ST.cor==='esp'?espCol(r):colOf(r),esps=new Set(),LBL=[];
     for(const r of L1){const L0=LANES[r.L],o=L0.off*k,pts=lineAt(r.a,r.b,o);const w=Math.max(2,L0.grp==='DRN'?2.5:(L0.w*k/m)*0.42);if(espCm(r)!=null)esps.add(espCm(r));
       L.polyline(pts,{renderer:exR,color:'#fff',weight:w+2.5,opacity:.95,lineCap:'butt',interactive:false}).addTo(exL);
@@ -625,7 +627,7 @@ const Extra=(function(){
       if(z>=18&&L0.grp!=='DRN'&&espCm(r)!=null&&(r.b-r.a)>=8&&(ll=>{const q=map.latLngToContainerPoint(ll);if(LBL.some(u=>Math.abs(u.x-q.x)<48&&Math.abs(u.y-q.y)<18))return false;LBL.push(q);return true})(ptAt((r.a+r.b)/2,o)))L.marker(ptAt((r.a+r.b)/2,o),{pane:'mxExecTop',interactive:false,keyboard:false,icon:L.divIcon({className:'mx-esp',html:`<span>${f1(espCm(r),espCm(r)%1?1:0)} cm</span>`,iconSize:null})}).addTo(exL)}
     const lg=map.getContainer().querySelector('.mx-legx');if(lg)lg.innerHTML=ST.cor==='esp'?[...esps].sort((a,b)=>a-b).map(c=>`<span><i style="background:${espCol({esp:c/100})}"></i>${f1(c,c%1?1:0)} cm</span>`).join('')||'<small>sem espessura informada</small>'
       :[['Projeto',CC.projeto],['TRO',CC.TRO],['Monitoramento',CC.Monitoramento],['Retrabalho',CC.retrabalho]].map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('');
-    const nn=map.getContainer().querySelector('.mx-exn');if(nn)nn.textContent=`${L1.length} segmento(s) executado(s) no filtro.`}
+    const nn=map.getContainer().querySelector('.mx-exn');if(nn)nn.textContent=`${L1.length} segmento(s) executado(s) no filtro.${fora?` ${fora} com estaca fora do trecho não aparece${fora>1?'m':''} no mapa (ver Produção executada).`:''}`}
   map.on('popupopen',async e=>{const el=e.popup.getElement();const b=el&&el.querySelector('[data-fts]');if(!b||!window.PROD)return;try{b.innerHTML=await window.PROD.fotosHtml(b.dataset.fts)}catch(x){b.innerHTML='<small>fotos indisponíveis</small>'}});
   // revisões
   function vModel(json){const codes=json.codes.map(c=>OBK==='B4'&&c==='G'?'FS':c),R2=json.rows,DREN={R:'DR',P:'DP'};const byO=new Map();
@@ -1163,7 +1165,7 @@ const Extra=(function(){
   const clsTxt=r=>r.cls==='retrabalho'?'Retrabalho':r.extra?r.extra+' (fora de projeto)':'Projeto';
   function ptAt(s,o){let i=Math.floor((s-ODO[0])/20+1e-9);i=Math.max(0,Math.min(N-1,i));const j=Math.min(N-1,i+1),t=Math.max(0,Math.min(1,(s-ODO[i])/20));
     const x=X[i]+(X[j]-X[i])*t+NX[i]*o,y=Y[i]+(Y[j]-Y[i])*t+NY[i]*o;return Geo.toLL(x,y)}
-  function lineAt(a,b,o){const pts=[ptAt(a,o)];for(let i=Math.ceil((a-ODO[0])/20+1e-6);i<N&&ODO[i]<b-1e-6;i++)pts.push(Geo.off(i,o));pts.push(ptAt(b,o));return pts}
+  function lineAt(a,b,o){const pts=[ptAt(a,o)];for(let i=Math.max(0,Math.ceil((a-ODO[0])/20+1e-6));i<N&&ODO[i]<b-1e-6;i++)pts.push(Geo.off(i,o));pts.push(ptAt(b,o));return pts}
   const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const f1=(v,d)=>v==null?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
   const brD=d=>d?d.split('-').reverse().join('/'):'—';
@@ -1186,7 +1188,9 @@ const Extra=(function(){
       L.popup({maxWidth:330}).setLatLng(ptAt(mid,L0.off*k)).setContent(popup(r)).openOn(map);setTimeout(()=>hlL.clearLayers(),12000)},400);return true}
   function tryFoco(){const f=window.__mxFoco;if(!f||f.k!==OBK)return;if(!window.PROD||!window.PROD.has(OBK)){setTimeout(tryFoco,700);return}window.__mxFoco=null;setTimeout(()=>focus(f.id),350)}
   function drawExec(){exL.clearLayers();if(!ST.exec||!fOk('exec')||!window.PROD||!window.PROD.has(OBK==='B4'?'B4':'B23'))return;const z=map.getZoom(),k=exagX(z),m=mppX(z);
-    const L1=window.PROD.resolve()[OBK].filter(r=>{if(r.a==null||r.b==null||r.L<0||!(r.b>r.a))return false;const L0=LANES[r.L];return L0&&ST.pista[L0.side]!==false&&ST.fx[fxOf(L0)]!==false});
+    // segmento com estaca fora do trecho desta rodovia não é desenhado (antes virava uma reta a partir do início do trecho)
+    const LO=ODO[0]-0.5,HI=ODO[N-1]+20.5;let fora=0;
+    const L1=window.PROD.resolve()[OBK].filter(r=>{if(r.a==null||r.b==null||r.L<0||!(r.b>r.a))return false;if(r.a<LO||r.b>HI){fora++;return false}const L0=LANES[r.L];return L0&&ST.pista[L0.side]!==false&&ST.fx[fxOf(L0)]!==false});
     const cor=r=>ST.cor==='esp'?espCol(r):colOf(r),esps=new Set(),LBL=[];
     for(const r of L1){const L0=LANES[r.L],o=L0.off*k,pts=lineAt(r.a,r.b,o);const w=Math.max(2,L0.grp==='DRN'?2.5:(L0.w*k/m)*0.42);if(espCm(r)!=null)esps.add(espCm(r));
       L.polyline(pts,{renderer:exR,color:'#fff',weight:w+2.5,opacity:.95,lineCap:'butt',interactive:false}).addTo(exL);
@@ -1197,7 +1201,7 @@ const Extra=(function(){
       if(z>=18&&L0.grp!=='DRN'&&espCm(r)!=null&&(r.b-r.a)>=8&&(ll=>{const q=map.latLngToContainerPoint(ll);if(LBL.some(u=>Math.abs(u.x-q.x)<48&&Math.abs(u.y-q.y)<18))return false;LBL.push(q);return true})(ptAt((r.a+r.b)/2,o)))L.marker(ptAt((r.a+r.b)/2,o),{pane:'mxExecTop',interactive:false,keyboard:false,icon:L.divIcon({className:'mx-esp',html:`<span>${f1(espCm(r),espCm(r)%1?1:0)} cm</span>`,iconSize:null})}).addTo(exL)}
     const lg=map.getContainer().querySelector('.mx-legx');if(lg)lg.innerHTML=ST.cor==='esp'?[...esps].sort((a,b)=>a-b).map(c=>`<span><i style="background:${espCol({esp:c/100})}"></i>${f1(c,c%1?1:0)} cm</span>`).join('')||'<small>sem espessura informada</small>'
       :[['Projeto',CC.projeto],['TRO',CC.TRO],['Monitoramento',CC.Monitoramento],['Retrabalho',CC.retrabalho]].map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('');
-    const nn=map.getContainer().querySelector('.mx-exn');if(nn)nn.textContent=`${L1.length} segmento(s) executado(s) no filtro.`}
+    const nn=map.getContainer().querySelector('.mx-exn');if(nn)nn.textContent=`${L1.length} segmento(s) executado(s) no filtro.${fora?` ${fora} com estaca fora do trecho não aparece${fora>1?'m':''} no mapa (ver Produção executada).`:''}`}
   map.on('popupopen',async e=>{const el=e.popup.getElement();const b=el&&el.querySelector('[data-fts]');if(!b||!window.PROD)return;try{b.innerHTML=await window.PROD.fotosHtml(b.dataset.fts)}catch(x){b.innerHTML='<small>fotos indisponíveis</small>'}});
   // revisões
   function vModel(json){const codes=json.codes.map(c=>OBK==='B4'&&c==='G'?'FS':c),R2=json.rows,DREN={R:'DR',P:'DP'};const byO=new Map();
@@ -4639,6 +4643,8 @@ const PROD=(function(){
               if((iniOver&&fimOver)||b-a<0.5){a=b-L} // os dois pontos no fim do km de projeto ou depois dele: os últimos L metros antes do marco
               const o=A.over?r.kmIni:r.kmFim,P2=A.over?A.s:B.s;
               add('info','equivalencia',`Equivalência de fim de km: ${est(o)} = ${src.Data.nameAt(P2)} (fim do km ${kmo(o).km} = início do km ${kmo(o).km+1}). Comprimento e quantidades da planilha mantidos.`)}
+            // estaca fora do trecho da base (ex.: km digitado errado): aponta o erro; o mapa não desenha esse segmento
+            {const lo=src.ODO[0],hi=src.ODO[src.ODO.length-1]+20;if(a<lo-0.5||b>hi+0.5)add('erro','estaca_fora',`Estaca fora do trecho da base ${k==='B4'?'da BR-373 B4':'da BR-277'} (${src.Data.nameAt(lo)} a ${src.Data.nameAt(hi)}): ${est(a<lo-0.5?(r.kmIni<r.kmFim?r.kmIni:r.kmFim):(r.kmIni<r.kmFim?r.kmFim:r.kmIni))}. Corrigir a estaca na planilha ou no RDO.`)}
             r.a=a;r.b=b;const i=Math.max(0,Math.min(src.R.length-1,Math.floor((a-src.ODO[0])/20)));const bl=src.R[i][4];r.kmRef=src.R[i][5];
             if(k==='B23'){r.blk='B'+bl;if(r.bloco!=null&&String(r.bloco)!==String(bl))add('atencao','bloco',`Coluna Bloco = "${r.bloco}", mas a estaca ${est(r.kmIni)} fica no Bloco ${bl}.`)}
             else if(bl!==4)add('atencao','bloco',`Estaca fora do Bloco 04 na base (bloco ${bl}).`);
@@ -6367,7 +6373,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='02/12/2026 21:11';
+  const CUR_VER='02/12/2026 21:27';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
