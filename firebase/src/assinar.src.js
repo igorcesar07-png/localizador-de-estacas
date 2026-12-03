@@ -116,7 +116,7 @@ async function openDoc(t,P){msg('Carregando o documento…');window.scrollTo(0,0
   box.innerHTML=`${HEAD}${P?'<p><button type="button" class="ab sec" id="bk">← Minhas assinaturas</button></p>':''}
     <h1>${titulo(A)}</h1>
     <p class="as-sub">${esc([R.obra,R.equipe,R.trecho].filter(Boolean).join(' · '))}</p>
-    ${rdo?`<dl class="ak"><div><dt>Segmentos</dt><dd>${nf(R.n,0)}</dd></div><div><dt>Usinado</dt><dd>${nf(R.usinado,2)} t</dd></div><div><dt>Aplicado</dt><dd>${nf(R.aplicado,2)} t</dd></div><div><dt>Sobra</dt><dd>${nf(R.sobra,2)} t</dd></div></dl>`:''}
+    ${rdo&&R.dreno?`<dl class="ak"><div><dt>Drenos</dt><dd>${nf(R.n,0)}</dd></div><div><dt>Dreno raso</dt><dd>${nf(R.mdr,2)} m</dd></div><div><dt>Dreno profundo</dt><dd>${nf(R.mdp,2)} m</dd></div><div><dt>Saídas</dt><dd>${nf(R.nsai,0)} · ${nf(R.msai,2)} m</dd></div></dl>`:''}${rdo&&!R.dreno?`<dl class="ak"><div><dt>Segmentos</dt><dd>${nf(R.n,0)}</dd></div><div><dt>Usinado</dt><dd>${nf(R.usinado,2)} t</dd></div><div><dt>Aplicado</dt><dd>${nf(R.aplicado,2)} t</dd></div><div><dt>Sobra</dt><dd>${nf(R.sobra,2)} t</dd></div></dl>`:''}
     <section class="ac"><h2>Documento</h2><div id="pdfv"><p class="as-sub">Carregando o PDF…</p></div><p class="abr"><button type="button" id="pdfo" class="ab sec" hidden>Abrir o PDF em tela cheia</button><button type="button" id="pdfd" class="ab sec" hidden>Baixar o PDF</button></p><p class="as-sub" id="pdfs"></p></section>
     <section class="ac"><h2>Assinaturas</h2><ul class="al">${(rdo?['eng','enc','fis']:tipoOf(A)==='RMP'?['sol','fis']:[A.papel]).map(p=>`<li id="st-${p}"><b>${esc(PAPEL[p]||p)}</b><span>${assLin(p)}</span></li>`).join('')}</ul></section>
     <section class="ac" id="sig"></section>`;
