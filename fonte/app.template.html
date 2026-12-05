@@ -6545,8 +6545,10 @@ const PROD=(function(){
     for(const f of CM.fres){const ep=f.espProjeto!=null?f.espProjeto:null;const esp=ep!=null&&Math.abs(f.thickness-ep)>1e-4;f.rmp=esp?{esp:true,ext:0}:null}
     for(const f of CM.fres){if(f.origem||!f.prog||f.prog.length==null)continue;const exc=Math.round(((f.length||0)-f.prog.length)*100)/100;if(exc>0.5)f.rmp=Object.assign(f.rmp||{esp:false},{ext:exc})}
     for(const [id,l] of Object.entries(by)){const o=l[0].origem;const soma=l.reduce((a,f)=>a+f.length,0),exc=Math.round((soma-o.length)*100)/100;if(exc>0.005){const t=o.acr==='inicio'?l[0]:l[l.length-1];t.rmp=Object.assign(t.rmp||{esp:false},{ext:exc})}}
-    // segmento incluído na Calculadora como "RMP (segmento adicional ao projeto)"
-    for(const f of CM.fres)if(f.adic||f.classe==='RMP')f.rmp=Object.assign(f.rmp||{esp:false,ext:0},{add:true})}
+    // segmento adicional (fora da programação ou "RMP" na Calculadora) só é RMP quando está fora do projeto:
+    // sem Serial Kartado e sem solução de projeto na posição. Pano do projeto incluído à mão não gera RMP de pano adicional.
+    for(const f of CM.fres){if(!(f.adic||f.classe==='RMP'))continue;let noProj=!serOf(f);if(noProj){try{const p=cmProj(f.start,f.direction,f.lane);if(p&&p.code)noProj=false}catch(e){}}
+      if(noProj)f.rmp=Object.assign(f.rmp||{esp:false,ext:0},{add:true})}}
   // tipos de RMP e patologias: as mesmas listas do Controle de RMPs (que as lê daqui)
 window.RMP_PATS=['Sola','Segregação','Trincas','Vertente de água','Desagregação por umidade'];
 window.RMP_TIPOS={espessura:'Espessura',extensao:'Extensão',pano_novo:'Pano novo fora de projeto'};

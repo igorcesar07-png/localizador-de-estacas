@@ -5221,8 +5221,10 @@ const PROD=(function(){
     for(const f of CM.fres){const ep=f.espProjeto!=null?f.espProjeto:null;const esp=ep!=null&&Math.abs(f.thickness-ep)>1e-4;f.rmp=esp?{esp:true,ext:0}:null}
     for(const f of CM.fres){if(f.origem||!f.prog||f.prog.length==null)continue;const exc=Math.round(((f.length||0)-f.prog.length)*100)/100;if(exc>0.5)f.rmp=Object.assign(f.rmp||{esp:false},{ext:exc})}
     for(const [id,l] of Object.entries(by)){const o=l[0].origem;const soma=l.reduce((a,f)=>a+f.length,0),exc=Math.round((soma-o.length)*100)/100;if(exc>0.005){const t=o.acr==='inicio'?l[0]:l[l.length-1];t.rmp=Object.assign(t.rmp||{esp:false},{ext:exc})}}
-    // segmento incluído na Calculadora como "RMP (segmento adicional ao projeto)"
-    for(const f of CM.fres)if(f.adic||f.classe==='RMP')f.rmp=Object.assign(f.rmp||{esp:false,ext:0},{add:true})}
+    // segmento adicional (fora da programação ou "RMP" na Calculadora) só é RMP quando está fora do projeto:
+    // sem Serial Kartado e sem solução de projeto na posição. Pano do projeto incluído à mão não gera RMP de pano adicional.
+    for(const f of CM.fres){if(!(f.adic||f.classe==='RMP'))continue;let noProj=!serOf(f);if(noProj){try{const p=cmProj(f.start,f.direction,f.lane);if(p&&p.code)noProj=false}catch(e){}}
+      if(noProj)f.rmp=Object.assign(f.rmp||{esp:false,ext:0},{add:true})}}
   // tipos de RMP e patologias: as mesmas listas do Controle de RMPs (que as lê daqui)
 window.RMP_PATS=['Sola','Segregação','Trincas','Vertente de água','Desagregação por umidade'];
 window.RMP_TIPOS={espessura:'Espessura',extensao:'Extensão',pano_novo:'Pano novo fora de projeto'};
@@ -6510,7 +6512,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='03/12/2026 20:43';
+  const CUR_VER='04/12/2026 21:50';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
