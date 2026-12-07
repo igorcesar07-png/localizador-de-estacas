@@ -58,6 +58,10 @@ service cloud.firestore {
           && d.papel in ['eng', 'enc', 'fis', 'apt', 'outro'] && d.ativo is bool && d.docs is list
           && (d.get('assinatura', '') == '' || (d.assinatura is string && d.assinatura.size() < 200000));
     }
+    // funcionalidade dentro da página (marcada por padrão; desmarcada pelo administrador = negada)
+    function featOk(page, f) {
+      return isAdmin() || (hasMe() && me().active == true && canView(permsOf(me()), page) && permsOf(me()).get(page, {}).get('f', {}).get(f, true) != false);
+    }
     function levRead() { return isAdmin() || (hasMe() && me().active == true && canView(permsOf(me()), 'levbe')); }
     function anyView(p) {
       return canView(p, 'localizacao') || canView(p, 'mapa') || canView(p, 'mapab4') || canView(p, 'calculadora')
@@ -163,13 +167,44 @@ service cloud.firestore {
                        && request.resource.data.para is list && request.resource.data.para.size() <= 10 && request.resource.data.auto is bool));
     }
     match /rmp_controle_midia/{id} {
-      allow read: if rmpRead();
+      allow read: if rmpRead() || rdoRead();
       allow create: if (canDo('rmp', 'create') || (canDo('rdo', 'create') && request.resource.data.reg is string && request.resource.data.reg.matches('^RDO-.*')))
                     && request.resource.data.id == id && request.resource.data.tipo == 'foto'
                     && request.resource.data.data is string && request.resource.data.data.size() < 1000000
                     && request.resource.data.reg is string && request.resource.data.criado_por == request.auth.token.email;
       allow update: if false;
       allow delete: if canDo('rdo', 'edit') && resource.data.reg.matches('^RDO-.*');
+    }
+    // RDO compartilhado: um por equipe e dia. Quem vê o RDO lê tudo; alterar segmentos e dados = "RDO: criar" + funcionalidade "seg";
+    // fotos = funcionalidade "foto" (quem tirou ou quem altera segmentos pode excluir); mensagens = funcionalidade "coment".
+    match /rdo_dia/{rid} {
+      allow read: if rdoRead();
+      allow create, update: if canDo('rdo', 'create') && featOk('rdo', 'seg') && rid.size() <= 140 && request.resource.data.id == rid;
+      match /itens/{iid} {
+        allow read: if rdoRead();
+        allow create, update: if canDo('rdo', 'create') && featOk('rdo', 'seg') && request.resource.data.v is string && request.resource.data.v.size() < 300000 && iid.size() <= 120;
+        allow delete: if canDo('rdo', 'create') && featOk('rdo', 'seg');
+      }
+      match /fotos/{fid} {
+        allow read: if rdoRead();
+        allow create: if featOk('rdo', 'foto') && request.resource.data.por == request.auth.token.email && request.resource.data.th is string
+                      && request.resource.data.th.size() < 150000 && request.resource.data.cls in ['antes', 'durante', 'depois'];
+        allow update: if (canDo('rdo', 'create') && featOk('rdo', 'seg')) || resource.data.por == request.auth.token.email;
+        allow delete: if (canDo('rdo', 'create') && featOk('rdo', 'seg')) || resource.data.por == request.auth.token.email;
+      }
+      match /msgs/{mid} {
+        allow read: if rdoRead();
+        allow create: if featOk('rdo', 'coment') && request.resource.data.por == request.auth.token.email && request.resource.data.txt is string
+                      && request.resource.data.txt.size() > 0 && request.resource.data.txt.size() <= 2000;
+        allow delete: if isAdmin() || resource.data.por == request.auth.token.email;
+      }
+    }
+    match /rdo_fotos/{fid} {
+      allow read: if rdoRead();
+      allow create: if featOk('rdo', 'foto') && request.resource.data.por == request.auth.token.email && request.resource.data.img is string
+                    && request.resource.data.img.size() < 1000000 && request.resource.data.id == fid;
+      allow update: if false;
+      allow delete: if (canDo('rdo', 'create') && featOk('rdo', 'seg')) || resource.data.por == request.auth.token.email;
     }
     // RDO de massa: cada envio é imutável (correção = novo envio); o arquivo original fica guardado para rastreabilidade
     match /rdo_envios/{id} {

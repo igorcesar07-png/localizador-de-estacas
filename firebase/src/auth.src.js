@@ -5,7 +5,7 @@ import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWith
   createUserWithEmailAndPassword,sendPasswordResetEmail,sendEmailVerification,signOut,connectAuthEmulator,updateProfile,
   setPersistence,indexedDBLocalPersistence,browserLocalPersistence} from 'firebase/auth';
 import {initializeFirestore,persistentLocalCache,persistentSingleTabManager,memoryLocalCache,doc,getDoc,getDocFromServer,setDoc,collection,getDocs,
-  updateDoc,deleteDoc,arrayUnion,runTransaction,serverTimestamp,connectFirestoreEmulator,onSnapshot,query,where,writeBatch,getDocFromCache,waitForPendingWrites,enableNetwork,setLogLevel} from 'firebase/firestore';
+  updateDoc,deleteDoc,arrayUnion,runTransaction,serverTimestamp,connectFirestoreEmulator,onSnapshot,query,where,orderBy,limit,writeBatch,getDocFromCache,waitForPendingWrites,enableNetwork,setLogLevel} from 'firebase/firestore';
 
 const doSignOut=()=>{try{window.NATIVE&&NATIVE.googleSignOut&&NATIVE.googleSignOut()}catch(e){}return signOut(auth)};
 const ADMIN='igordalmolin.eng@gmail.com';
@@ -29,7 +29,8 @@ export const PAGES=[
   {k:'producao',t:'Produção executada',acts:['view','create'],help:{view:'Ver os segmentos executados importados da planilha de produção, as pendências e o histórico de importações',create:'Vincular a pasta da planilha (monitoramento automático) e importar o arquivo manualmente'},
     feats:[{k:'mapalink',t:'Botão "ver no mapa" em cada segmento'}]},
   {k:'rmp',t:'Controle de RMPs',acts:['view','create'],help:{view:'Ver os RMPs da produção executada, o que falta em cada um e exportar o relatório de pendências',create:'Registrar o motivo e as fotos dos RMPs (RMP assinado, patologia e espessura)'}},
-  {k:'rdo',t:'RDO de massa',acts:['view','create','edit'],help:{view:'Abrir o RDO de massa, ver os envios, conferir com a planilha de produção e exportar a planilha',create:'Apontar e enviar o RDO do dia para validação',edit:'Validar ou devolver os RDOs enviados (validado = produção executada)'}},
+  {k:'rdo',t:'RDO de massa',acts:['view','create','edit'],help:{view:'Abrir o RDO de massa, ver os envios, conferir com a planilha de produção e exportar a planilha',create:'Apontar e enviar o RDO do dia para validação',edit:'Validar ou devolver os RDOs enviados (validado = produção executada)'},
+    feats:[{g:'RDO compartilhado da equipe no dia'},{k:'seg',t:'Alterar os segmentos e os dados do RDO (precisa de "Criar")'},{k:'foto',t:'Adicionar fotos aos segmentos (antes, durante e depois)'},{k:'coment',t:'Enviar comentários e mensagens no RDO'}]},
   {k:'relatorios',t:'Relatórios',acts:['view','create','edit','delete'],help:{view:'Ver e exportar PDF/Excel',create:'Importar planilha e concluir programações',edit:'Reabrir programações',delete:'Remover dados importados e registros'}}];
 const ACTS={view:'Visualizar',create:'Criar',edit:'Editar',delete:'Excluir'};
 
@@ -382,6 +383,34 @@ onAuthStateChanged(auth,async user=>{
         convDel:tok=>track(deleteDoc(doc(db,'assin_convites',tok))),
         assReset:tok=>track(updateDoc(doc(db,'rdo_assin',tok),{status:'pendente',assinado_nome:null,assinado_em:null,assinatura:null,ua:null})),
         assDel:(toks,pdf,arq)=>{const b=writeBatch(db);for(const t of toks)b.delete(doc(db,'rdo_assin',t));if(pdf)b.delete(doc(db,'rdo_pdf',pdf));if(arq)b.delete(doc(db,'rdo_arq',arq));return track(b.commit())},
+        // foto do RMP em tamanho original (aberta ao tocar na miniatura)
+        rmpGet:async id=>{const r=doc(db,'rmp_controle_midia',id);let s;try{s=await getDoc(r)}catch(e){try{s=await getDocFromCache(r)}catch(_){throw e}}return s.exists()?s.data():null},
+        // RDO compartilhado: um por equipe e dia (rdo_dia/{rid}); cabeçalho no documento, cada segmento/dreno em "itens",
+        // miniaturas das fotos em "fotos" e mensagens em "msgs"; a foto grande fica em rdo_fotos e só é lida quando aberta.
+        // Sem internet, as gravações ficam na fila do Firestore e seguem quando a conexão voltar.
+        dia:(()=>{const F=prd.f||{},canSeg=isAdm||(!!prd.create&&F.seg!==false),canFoto=isAdm||(!!prd.view&&F.foto!==false),canMsg=isAdm||(!!prd.view&&F.coment!==false);
+          const R=rid=>doc(db,'rdo_dia',rid),nome=(ud&&ud.name)||user.displayName||user.email;
+          const mp=s=>s.docs.map(d=>({...d.data(),id:d.id,__pend:d.metadata.hasPendingWrites}));
+          return {canSeg,canFoto,canMsg,me:{email:user.email,nome},
+            sub:(rid,cb)=>{const r=R(rid),er=e=>cb('err',e);
+              const us=[onSnapshot(r,{includeMetadataChanges:true},s=>cb('h',s.exists()?s.data():null,{pend:s.metadata.hasPendingWrites,cache:s.metadata.fromCache}),er),
+                onSnapshot(collection(r,'itens'),{includeMetadataChanges:true},s=>cb('it',mp(s),{cache:s.metadata.fromCache}),er),
+                onSnapshot(collection(r,'fotos'),{includeMetadataChanges:true},s=>cb('ft',mp(s),{cache:s.metadata.fromCache}),er),
+                onSnapshot(query(collection(r,'msgs'),orderBy('em','desc'),limit(300)),{includeMetadataChanges:true},s=>cb('msg',mp(s),{cache:s.metadata.fromCache}),er)];
+              return ()=>us.forEach(u=>u())},
+            // ops: {h:{chave:json}, meta:{...}, set:[{id,k,ord,v}], del:[id]}
+            write:async(rid,ops)=>{if(!canSeg)return;const r=R(rid),L=[];
+              if(ops.h||ops.meta)L.push(b=>b.set(r,{id:rid,...(ops.meta||{}),...(ops.h?{h:ops.h}:{}),upd:Date.now(),por:user.email},{merge:true}));
+              for(const it of (ops.set||[]))L.push(b=>b.set(doc(r,'itens',it.id),{...it,upd:Date.now(),por:user.email}));
+              for(const id of (ops.del||[]))L.push(b=>b.delete(doc(r,'itens',id)));
+              for(let i=0;i<L.length;i+=400){const b=writeBatch(db);L.slice(i,i+400).forEach(f=>f(b));track(b.commit())}},
+            foto:(rid,meta,img)=>{if(!canFoto)return Promise.reject(new Error('sem permissão para adicionar fotos'));const b=writeBatch(db),em=Date.now();
+              b.set(doc(R(rid),'fotos',meta.id),{...meta,por:user.email,nome,em});b.set(doc(db,'rdo_fotos',meta.id),{id:meta.id,rid,img,por:user.email,em});return track(b.commit())},
+            fotoUpd:(rid,id,o)=>track(updateDoc(doc(R(rid),'fotos',id),o)),
+            fotoGet:async id=>{const r=doc(db,'rdo_fotos',id);let s;try{s=await getDoc(r)}catch(e){try{s=await getDocFromCache(r)}catch(_){throw e}}return s.exists()?s.data():null},
+            fotoDel:(rid,id)=>{const b=writeBatch(db);b.delete(doc(R(rid),'fotos',id));b.delete(doc(db,'rdo_fotos',id));return track(b.commit())},
+            msg:(rid,m)=>{if(!canMsg)return Promise.reject(new Error('sem permissão para comentar'));return track(setDoc(doc(R(rid),'msgs',m.id),{...m,por:user.email,nome,em:Date.now()}))},
+            msgDel:(rid,id)=>track(deleteDoc(doc(R(rid),'msgs',id)))}})(),
         can:isAdm||!!prd.create,val:isAdm||!!prd.edit,admin:isAdm}}
     // versões do projeto (unifilares) com data de corte: lista leve (metadados) + dados lidos só quando usados
     {const VC=new Map();

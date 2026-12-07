@@ -692,7 +692,17 @@ table.an-t td small{color:var(--muted)}table.an-t tr.an-on td{background:color-m
 .cm-dro{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-height:44px;padding:8px 12px;border:1px dashed var(--line);border-radius:12px}.cm-dro b{font:800 20px/1.2 var(--body)}.cm-dro small{color:var(--muted);font-size:12.5px}
 .dn-card{margin:12px 0;padding:12px;border:1px solid var(--line);border-left:6px solid #0E7490;border-radius:14px;background:var(--surface-2);display:grid;gap:10px}.dn-card.dp{border-left-color:#155E75}.dn-card.lock{opacity:.75}
 .dn-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.dn-n{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#0E7490;color:#fff;font:800 14px/1 var(--body)}
-.dn-h select{flex:1;min-width:170px}.dn-list{display:grid;gap:12px;margin:12px 0}.dn-list .dn-card{margin:0;transition:transform .18s ease,box-shadow .18s ease;-webkit-touch-callout:none}
+.dn-h select{flex:1;min-width:170px}
+.rd-shr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.rd-shs{display:inline-flex;align-items:center;gap:6px;font:700 12.5px var(--body);color:var(--muted);margin-right:auto}.rd-shs i{width:9px;height:9px;border-radius:50%;background:#1E8E4E}.rd-shs.off i{background:#E3A008}
+#rdMsgN.new{color:#C62828}.cm-phb{padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:700 12px var(--body);cursor:pointer;margin-right:6px}.cm-phb b{font-weight:800}
+.ph-dlg{max-width:640px}.ph-cls{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.ph-cls .cm-chip{cursor:pointer}.ph-grp{margin:10px 0}.ph-grp>b{display:block;margin-bottom:6px}.ph-ths{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.ph-th{position:relative;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;aspect-ratio:1;background:var(--surface-2);cursor:pointer}.ph-th img{width:100%;height:100%;object-fit:cover;display:block}.ph-th span{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);color:#fff;font:700 10.5px/1.2 var(--body);padding:2px 4px;text-align:left}.ph-th i{position:absolute;top:3px;right:3px;font-style:normal}
+.ph-view{background:rgba(0,0,0,.88)!important;z-index:4600!important}.ph-vbox{display:flex;flex-direction:column;gap:10px;max-width:min(980px,100%);width:100%;max-height:100%}.ph-vimg{position:relative;display:flex;justify-content:center;min-height:0;flex:1}.ph-vimg img{max-width:100%;max-height:72vh;object-fit:contain;border-radius:8px;background:#111}
+.ph-vld{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);color:#fff;font:600 12px var(--body);padding:4px 10px;border-radius:999px}.ph-vinf{display:flex;flex-direction:column;color:#fff;font:600 14px var(--body)}.ph-vinf span{color:#ccc;font-weight:500;font-size:12.5px}.ph-view .pd-b{background:#fff}.ph-view .ph-del{color:#B91C1C;border-color:#B91C1C}
+.ms-dlg{max-width:620px}.ms-list{max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px;margin:6px 0 10px}.ms-it{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--surface-2);max-width:88%}.ms-it.me{align-self:flex-end;background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.ms-h{display:flex;gap:8px;align-items:baseline;font-size:12.5px}.ms-h span{color:var(--muted);font-size:11.5px;margin-right:auto}.ms-it p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}.ms-it small{display:block;color:var(--muted);font-size:11.5px}.ms-del{border:0;background:none;color:var(--muted);cursor:pointer;font-size:13px}
+.ms-new{display:grid;gap:8px}.ms-new select,.ms-new textarea{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:500 14px var(--body);background:var(--surface);color:var(--ink)}
+.cm-ro .cm-body input:disabled,.cm-ro .cm-body select:disabled,.cm-ro .cm-body button:disabled{opacity:.7}.dn-list{display:grid;gap:12px;margin:12px 0}.dn-list .dn-card{margin:0;transition:transform .18s ease,box-shadow .18s ease;-webkit-touch-callout:none}
 .dn-card.dp{border-left-color:#4338CA}.dn-card.dp .dn-n{background:#4338CA}.dn-tps{display:flex;flex:1;min-width:0;gap:6px}
 .dn-tp{flex:1;min-width:0;display:grid;gap:1px;justify-items:center;padding:6px 6px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer;line-height:1.1}.dn-tp b{font:800 13px/1.1 var(--body);white-space:nowrap}.dn-tp small{font:600 11px/1.1 var(--body)}
 .dn-tp-dr.on{background:#0E7490;border-color:#0E7490;color:#fff}.dn-tp-dp.on{background:#4338CA;border-color:#4338CA;color:#fff}.dn-tp:disabled{cursor:default}
@@ -6470,7 +6480,7 @@ const PROD=(function(){
     // situação dos segmentos enviados (aguardando, validado ou devolvido) volta para o RDO do aparelho
     try{let ch=false;for(const f of CM.fres){if(!f.envio)continue;const e=l.find(x=>x.id===f.envio.id);if(!e){if(RDSEEN.has(f.envio.id)){f.devolvido='RDO excluído pelo validador: lance de novo se foi executado';f.envio=null;ch=true}continue}const st=e.status||'aguardando';
       if(Array.isArray(e.segs)&&!e.segs.some(x=>x.sid===String(f.id))){f.devolvido='excluído do RDO enviado: lance de novo se foi executado';f.envio=null;ch=true;continue}
-        if(st==='devolvido'){f.devolvido=e.validacao_obs||'devolvido para correção';f.envio=null;f.campo=true;ch=true}else if(f.envio.st!==st){f.envio.st=st;ch=true}}if(ch)store.set(CMK,CM)}catch(e){}
+        if(st==='devolvido'){f.devolvido=e.validacao_obs||'devolvido para correção';f.envio=null;f.campo=true;ch=true}else if(f.envio.st!==st){f.envio.st=st;ch=true}}if(ch)cmStore()}catch(e){}
     l.forEach(x=>RDSEEN.add(x.id));RES=null;rdRender();render();cmRender();rdcRender();pesRender();emit('prod',1)}
   // atualiza o formulário do RDO quando o cadastro de responsáveis muda, sem perder o foco de quem está digitando
   function cmRenderKeep(){const a=document.activeElement;if(a&&$('cmRoot')&&$('cmRoot').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;try{cmRender()}catch(e){}}
@@ -6579,9 +6589,156 @@ const PROD=(function(){
   const cmNew=()=>({version:3,job:'BR277',date:new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),resp:'',density:2.528,usinado:0,plate:'',accum:0,trucksTotal:null,truckNo:1,truckFull:true,truckLeft:0,tolerance:3,
     planWidth:3.5,planThickness:0.05,fres:[],rdo:{},applied:{},extras:[],leituras:[],equipe:''});
   let CM=Object.assign(cmNew(),store.get(CMK,{}));let CMTAB=store.get('massa.tab','fres'),CMUNDO=null;
-  let CMR=0;const cmSave=()=>{store.set(CMK,CM);clearTimeout(CMR);CMR=setTimeout(cmRender,0)};
+  let CMR=0;const cmSave=()=>{cmStore();clearTimeout(CMR);CMR=setTimeout(cmRender,0)};
+  // ===================== RDO compartilhado (um por equipe e dia) =====================
+  // O RDO aberto pelo Histórico de programações fica no banco (rdo_dia/{data__equipe}); cada aparelho trabalha na sua cópia
+  // (funciona sem internet) e grava só o que mudou, em lotes (1,5 s depois da última alteração). O que os outros gravam chega na hora.
+  // Fotos: miniatura no RDO (leve) e a foto grande à parte, baixada só ao abrir. Mensagens: as 300 mais recentes.
+  var RS=null;
+  const dia=()=>window.RdoDB&&window.RdoDB.dia||null;
+  const rdSlug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,80)||'_';
+  const rdRid=(d,eq)=>`${d}__${rdSlug(eq)}`;
+  // id fixo do segmento vindo da programação: dois aparelhos que abrem o mesmo RDO geram os mesmos ids (sem duplicar)
+  const rdPid=(sum,r)=>('p'+String(sum.id||'').slice(-24)+'_'+(r.ord??'')+'_'+(r.tag||'')).replace(/[^\w-]/g,'_').slice(0,110);
+  const rdRO=()=>!!(CM&&CM.rid&&dia()&&!dia().canSeg);
+  const RS_SKIP=new Set(['fres','drn','rdo','rid']);
+  const rdItems=()=>[...(CM.fres||[]).map((f,i)=>({id:String(f.id),k:'pav',ord:i,v:JSON.stringify({...f,__rdo:(CM.rdo&&CM.rdo[f.id])||null})})),...(CM.drn||[]).map((d,i)=>({id:String(d.id),k:'drn',ord:i,v:JSON.stringify(d)}))];
+  const rdSig=it=>it.ord+'|'+it.v;
+  const rdHdr=()=>{const o={};for(const [k,v] of Object.entries(CM))if(!RS_SKIP.has(k)&&v!==undefined)o[k]=JSON.stringify(v);return o};
+  function cmStore(){store.set(CMK,CM);rdSyncSoon()}
+  function rdSyncSoon(){if(!RS||!CM)return;if((CM.rid||null)!==RS.rid){rdSyncStart();return}if(!RS.rid||RS.first)return;clearTimeout(RS.tm);RS.tm=setTimeout(rdFlush,1500)}
+  function rdFlush(){if(RS)RS.tm=0;const D=dia();if(!RS||!D||!D.canSeg||!RS.rid||CM.rid!==RS.rid||RS.first)return;
+    const H=rdHdr(),hc={};for(const k in H)if(H[k]!==RS.bh[k]){hc[k]=H[k];RS.bh[k]=H[k]}
+    const I=rdItems(),set=[],del=[],seen=new Set();for(const it of I){seen.add(it.id);if(RS.bi[it.id]!==rdSig(it)){set.push(it);RS.bi[it.id]=rdSig(it)}}
+    for(const id of Object.keys(RS.bi))if(!seen.has(id)){del.push(id);delete RS.bi[id]}
+    if(!Object.keys(hc).length&&!set.length&&!del.length)return;RS.push=Date.now();
+    D.write(RS.rid,{h:Object.keys(hc).length?hc:null,meta:{data:CM.date,equipe:CM.equipe||'',job:CM.job,modo:CM.modo||'pav'},set,del})}
+  function rdSyncStart(){if(RS&&RS.un){try{RS.un()}catch(e){}}const D=dia(),rid=CM&&CM.rid||null;
+    RS={rid,un:null,bh:{},bi:{},ord:{},tm:0,first:true,ft:[],msg:[],hdr:null,wait:0,defer:false,push:0};if(!D||!rid)return;
+    RS.un=D.sub(rid,(t,data,meta)=>{if(!RS||RS.rid!==rid)return;
+      if(t==='err'){toast('RDO compartilhado: '+(data&&data.code==='permission-denied'?'sem permissão para ler este RDO.':(data&&data.message)||data),6000);return}
+      if((t==='h'||t==='it')&&RS.tm&&!RS.first){clearTimeout(RS.tm);rdFlush()}
+      if(t==='h'){RS.hdr=data;if(!RS.first&&rdApplyH(data))rdRemote();return}
+      if(t==='ft'){RS.ft=data||[];rdPhCounts();const d=$('cmPhDlg');if(d&&!d.hidden&&d.__draw)d.__draw();return}
+      if(t==='msg'){const old=new Set(RS.msg.map(m=>m.id)),me=D.me.email;RS.msg=data||[];const nw=RS.msg.filter(m=>!old.has(m.id)&&m.por!==me&&!m.__pend);
+        if(old.size&&nw.length&&!($('cmMsgDlg')&&!$('cmMsgDlg').hidden))toast(`Nova mensagem no RDO de ${nw[0].nome||nw[0].por}: ${String(nw[0].txt).slice(0,80)}`,6000);
+        rdMsgCount();const d=$('cmMsgDlg');if(d&&!d.hidden&&d.__draw)d.__draw();return}
+      if(t==='it'){
+        // 1ª leitura: com internet espera a resposta do servidor (até 8 s) para não gravar a programação por cima do que os outros já fizeram
+        if(RS.first&&meta&&meta.cache&&navigator.onLine!==false&&!RS.wait){RS.wait=setTimeout(()=>{if(RS&&RS.rid===rid&&RS.first){RS.wait=-1;rdDecide(RS.lastIt||[])}},8000);RS.lastIt=data;return}
+        if(RS.first&&meta&&meta.cache&&RS.wait>0&&navigator.onLine!==false){RS.lastIt=data;return}
+        if(RS.first){clearTimeout(RS.wait);rdDecide(data);return}
+        if(rdApplyI(data))rdRemote()}})}
+  // primeira leitura: se o RDO já existe no banco, ele vale (a programação local é só o ponto de partida); senão, este aparelho cria
+  function rdDecide(list){RS.first=false;const real=(list||[]).filter(x=>!x.__pend);
+    if(real.length||RS.hdr){CM.fres=[];CM.drn=[];CM.rdo={};RS.bi={};rdApplyH(RS.hdr);rdApplyI(list,true);rdRemote();toast('RDO compartilhado da equipe carregado: todos veem e editam o mesmo RDO.',4500)}
+    else rdFlush()}
+  function rdApplyH(d){if(!d||!d.h)return false;let ch=false;
+    for(const [k,v] of Object.entries(d.h)){if(v===RS.bh[k])continue;let x;try{x=JSON.parse(v)}catch(e){continue}CM[k]=x;RS.bh[k]=v;ch=true}return ch}
+  function rdApplyI(list,all){let ch=false;const loc=new Map(rdItems().map(x=>[x.id,x])),rem=new Set();
+    for(const r of (list||[])){rem.add(r.id);RS.ord[r.id]=r.ord;if(r.__pend&&!all)continue;const s=rdSig(r);if(RS.bi[r.id]===s)continue;const l=loc.get(r.id);
+      let o;try{o=JSON.parse(r.v)}catch(e){continue}
+      if(r.k==='drn'){const L=CM.drn||(CM.drn=[]),i=L.findIndex(x=>String(x.id)===r.id);if(i>=0)L[i]=o;else L.push(o)}
+      else{const rd=o.__rdo;delete o.__rdo;CM.rdo=CM.rdo||{};if(rd)CM.rdo[o.id]=rd;else delete CM.rdo[o.id];const i=CM.fres.findIndex(x=>String(x.id)===r.id);if(i>=0)CM.fres[i]=o;else CM.fres.push(o)}
+      RS.bi[r.id]=s;ch=true}
+    if(!all)for(const id of Object.keys(RS.bi))if(!rem.has(id)){
+      const i=CM.fres.findIndex(x=>String(x.id)===id);if(i>=0){CM.fres.splice(i,1);if(CM.rdo)delete CM.rdo[id]}else if(CM.drn){const j=CM.drn.findIndex(x=>String(x.id)===id);if(j>=0)CM.drn.splice(j,1)}delete RS.bi[id];ch=true}
+    if(ch){const so=(a,b)=>(RS.ord[a.id]??1e9)-(RS.ord[b.id]??1e9);CM.fres.sort(so);if(CM.drn)CM.drn.sort(so)}
+    return ch}
+  // alteração que chegou de outro aparelho: guarda e redesenha (se alguém está digitando, espera sair do campo)
+  function rdRemote(){store.set(CMK,CM);if(Router.cur()!=='rdo')return;const a=document.activeElement,root=$('cmRoot');
+    if(a&&root&&root.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){RS.defer=true;return}try{cmRender()}catch(e){}}
+  // ----- barra do RDO compartilhado: situação, mensagens e relatório fotográfico -----
+  function rdBar(){if(!CM.rid||!dia())return '';const D=dia(),on=navigator.onLine!==false;
+    return `<div class="rd-shr"><span class="rd-shs${on?'':' off'}" title="${on?'As alterações de todos chegam na hora.':'Sem internet: as alterações ficam guardadas no aparelho e seguem quando a conexão voltar.'}"><i></i>${on?'RDO compartilhado · ao vivo':'RDO compartilhado · sem internet'}${rdRO()?' · somente fotos e comentários':''}</span>
+      <button type="button" class="pd-b" data-cm="msgs" data-ro-ok>💬 Mensagens <b id="rdMsgN"></b></button><button type="button" class="pd-b" data-cm="fotopdf" data-ro-ok>📄 Relatório fotográfico</button></div>`}
+  function rdPhCounts(){document.querySelectorAll('[data-phn]').forEach(el=>{const n=((RS&&RS.ft)||[]).filter(f=>f.seg===el.dataset.phn).length;el.textContent=n?`(${n})`:''})}
+  function rdMsgCount(){const el=$('rdMsgN');if(!el||!RS)return;const seen=(store.get('rdMsgSeen',{})||{})[RS.rid]||0,me=(dia()||{}).me||{},n=RS.msg.filter(m=>(m.em||0)>seen&&m.por!==me.email).length;el.textContent=n?`(${n})`:'';el.classList.toggle('new',!!n)}
+  const PH_CLS=[['antes','Antes'],['durante','Durante'],['depois','Depois']],PH_SUB=['Fresagem','Fundo de caixa','Pintura de ligação','Aplicação','Compactação','Pintura de faixa'];
+  const phBtn=id=>CM.rid&&dia()?`<button type="button" class="cm-phb" data-ph="${esc(String(id))}" data-ro-ok>📷 Fotos <b data-phn="${esc(String(id))}">${(()=>{const n=((RS&&RS.ft)||[]).filter(f=>f.seg===String(id)).length;return n?`(${n})`:''})()}</b></button>`:'';
+  const segLbl=id=>{const i=CM.fres.findIndex(f=>String(f.id)===id);if(i>=0){const f=CM.fres[i];return `Pano ${i+1} · ${cmXI(f)} → ${cmXF(f)} · ${f.direction==='Decrescente'?'↓':'↑'} ${LANE_N[f.lane]||''}`}
+    const j=(CM.drn||[]).findIndex(d=>String(d.id)===id);if(j>=0){const d=CM.drn[j];return `Dreno ${j+1} · ${d.start} → ${dnFim(d)} · ${DRN_NOME[d.tipo]||''}`}return 'Segmento'};
+  const hm=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+  // visualizador: miniatura na hora, foto grande quando chegar; excluir conforme a permissão
+  function phView(o){let d=$('cmPhView');if(!d){d=document.createElement('div');d.id='cmPhView';d.className='pd-dlg ph-view';document.body.appendChild(d)}
+    d.innerHTML=`<div class="ph-vbox" role="dialog" aria-modal="true" aria-label="Foto"><div class="ph-vimg"><img alt="Foto" src="${o.th||''}"><span class="ph-vld">Carregando a foto…</span></div>
+      <div class="ph-vinf"><b>${esc(o.tit||'Foto')}</b><span>${esc(o.sub||'')}</span></div>
+      <div class="pd-acts">${o.canDel?'<button type="button" class="pd-b ph-del" data-v="del">Excluir foto</button>':''}<button type="button" class="pd-b pri" data-v="x">Fechar</button></div></div>`;d.hidden=false;
+    const im=d.querySelector('img'),ld=d.querySelector('.ph-vld');
+    Promise.resolve(o.load&&o.load()).then(src=>{if(src)im.src=src;ld.textContent=src?'':'Foto grande indisponível agora (sem internet?). Mostrando a miniatura.';if(src)ld.remove()},()=>{ld.textContent='Não foi possível baixar a foto grande. Mostrando a miniatura.'});
+    d.onclick=async e=>{const b=e.target.closest('[data-v]');if(e.target===d||(b&&b.dataset.v==='x')){d.hidden=true;d.innerHTML='';return}
+      if(b&&b.dataset.v==='del'){if(!confirm('Excluir esta foto? Ela sai do RDO para todos.'))return;try{await o.onDel()}catch(x){toast('Não foi possível excluir: '+(x.message||x),5000);return}d.hidden=true;d.innerHTML=''}}}
+  // fotos do segmento: antes, durante (com etapa) e depois
+  function phDlg(seg){const D=dia();if(!D||!CM.rid)return;let d=$('cmPhDlg');if(!d){d=document.createElement('div');d.id='cmPhDlg';d.className='pd-dlg';document.body.appendChild(d)}
+    let cls='antes',sub='';const drn=(CM.drn||[]).some(x=>String(x.id)===seg);
+    const draw=()=>{const L=RS.ft.filter(f=>f.seg===seg).sort((a,b)=>(a.em||0)-(b.em||0)),me=D.me.email;
+      const grp=c=>{const l=L.filter(f=>f.cls===c);if(!l.length)return '';return `<div class="ph-grp"><b>${PH_CLS.find(x=>x[0]===c)[1]} <small>(${l.length})</small></b><div class="ph-ths">${l.map(f=>`<button type="button" class="ph-th" data-pv="${esc(f.id)}" title="${esc((f.sub?f.sub+' · ':'')+(f.nome||f.por||''))}"><img src="${f.th}" alt="Foto ${esc(f.sub||c)}">${f.sub?`<span>${esc(f.sub)}</span>`:''}${f.__pend?'<i title="Aguardando internet">⏳</i>':''}</button>`).join('')}</div></div>`};
+      d.innerHTML=`<div class="pd-dbox cm-box ph-dlg"><h3>Fotos · ${esc(segLbl(seg))}</h3>
+        ${D.canFoto?`<div class="ph-cls" role="group" aria-label="Classificação da foto">${PH_CLS.map(([k,t])=>`<button type="button" class="cm-chip${cls===k?' on':''}" data-cls="${k}">${t}</button>`).join('')}</div>
+        ${cls==='durante'&&!drn?`<div class="ph-cls" role="group" aria-label="Etapa">${PH_SUB.map(s=>`<button type="button" class="cm-chip${sub===s?' on':''}" data-sub="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:''}
+        <div class="pd-acts"><button type="button" class="pd-b pri" data-cam="1">📷 Tirar foto</button><button type="button" class="pd-b" data-gal="1">Galeria</button></div>`:'<p class="pd-note">Seu perfil não adiciona fotos ao RDO.</p>'}
+        ${L.length?PH_CLS.map(([c])=>grp(c)).join(''):'<p class="pd-note">Nenhuma foto neste segmento ainda.</p>'}
+        <p class="pd-note">Toque na miniatura para ver a foto e, se precisar, excluir. Sem internet, as fotos sobem quando a conexão voltar.</p>
+        <div class="pd-acts"><button type="button" class="pd-b" data-x="1">Fechar</button></div></div>`;d.hidden=false};
+    d.__draw=draw;draw();
+    const add=async list=>{if(cls==='durante'&&!drn&&!sub){toast('Escolha a etapa da foto "Durante" (fresagem, fundo de caixa…).',5000);return}let ok=0,er='';
+      for(let n=0;n<list.length;n++){toast(`Preparando foto ${n+1} de ${list.length}…`,8000);
+        try{const P=await window.__rmPrep(list[n]),id=window.__rmNewId();await Promise.race([D.foto(CM.rid,{id,seg,cls,sub:cls==='durante'?sub:'',th:P.th},P.data),new Promise(r=>setTimeout(r,800))]);ok++}catch(x){er=x.message||String(x)}}
+      toast(ok?`${ok} foto${ok>1?'s':''} adicionada${ok>1?'s':''}${navigator.onLine===false?' (sobem quando houver internet)':''}.`:'Não foi possível adicionar: '+er,5000)};
+    d.onclick=async e=>{const b=e.target.closest('button');if(e.target===d){d.hidden=true;return}if(!b)return;
+      if(b.dataset.x){d.hidden=true;return}
+      if(b.dataset.cls){cls=b.dataset.cls;if(cls!=='durante')sub='';draw();return}
+      if(b.dataset.sub){sub=b.dataset.sub;draw();return}
+      if(b.dataset.pv){const f=RS.ft.find(x=>x.id===b.dataset.pv);if(!f)return;
+        phView({th:f.th,tit:`${PH_CLS.find(x=>x[0]===f.cls)[1]}${f.sub?' · '+f.sub:''}`,sub:`${f.nome||f.por||''} · ${hm(f.em)}`,load:()=>D.fotoGet(f.id).then(m=>m&&m.img),canDel:D.canSeg||f.por===D.me.email,onDel:()=>D.fotoDel(CM.rid,f.id)});return}
+      if(b.dataset.cam){if(cls==='durante'&&!drn&&!sub){toast('Escolha a etapa da foto "Durante".',4000);return}if(!window.FotoGeo){alert('A câmera do app não está disponível.');return}
+        try{const blob=await window.FotoGeo.tirar({rotulo:`${segLbl(seg)} · ${PH_CLS.find(x=>x[0]===cls)[1]}${sub&&cls==='durante'?' · '+sub:''}`,voltar:'#rdo',esconder:d,semEstaca:true});await add([blob])}
+        catch(x){if(!/cancelado/.test(x&&x.message||''))toast('Não foi possível usar a câmera: '+(x.message||x),6000)}return}
+      if(b.dataset.gal){if(cls==='durante'&&!drn&&!sub){toast('Escolha a etapa da foto "Durante".',4000);return}const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.multiple=true;inp.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';document.body.appendChild(inp);
+        inp.onchange=async()=>{const fs=[...inp.files];inp.remove();if(fs.length)await add(fs)};inp.click()}}}
+  // mensagens e comentários do RDO (geral ou de um segmento)
+  function msgDlg(){const D=dia();if(!D||!CM.rid)return;let d=$('cmMsgDlg');if(!d){d=document.createElement('div');d.id='cmMsgDlg';d.className='pd-dlg';document.body.appendChild(d)}
+    let segSel='';const segs=[...CM.fres.map(f=>String(f.id)),...(CM.drn||[]).map(x=>String(x.id))];
+    const draw=()=>{const L=RS.msg.slice().sort((a,b)=>(a.em||0)-(b.em||0)),me=D.me.email,keep=d.querySelector('textarea')?d.querySelector('textarea').value:'';
+      d.innerHTML=`<div class="pd-dbox cm-box ms-dlg"><h3>Mensagens do RDO · ${esc(EQ_CURTO(CM.equipe||''))} · ${brD(CM.date)}</h3>
+        <div class="ms-list">${L.length?L.map(m=>`<div class="ms-it${m.por===me?' me':''}"><div class="ms-h"><b>${esc(m.nome||m.por||'')}</b><span>${hm(m.em)}${m.__pend?' · ⏳':''}</span>${m.por===me?`<button type="button" class="ms-del" data-md="${esc(m.id)}" aria-label="Apagar mensagem">✕</button>`:''}</div>${m.seg?`<small>${esc(segLbl(m.seg))}</small>`:''}<p>${esc(m.txt)}</p></div>`).join(''):'<p class="pd-note">Nenhuma mensagem ainda. Use para avisar quem está elaborando o RDO (ou a equipe) sobre algo do dia ou de um segmento.</p>'}</div>
+        ${D.canMsg?`<div class="ms-new"><select data-ms="seg" aria-label="Sobre"><option value="">Geral (RDO do dia)</option>${segs.map(id=>`<option value="${esc(id)}"${segSel===id?' selected':''}>${esc(segLbl(id))}</option>`).join('')}</select>
+          <textarea data-ms="txt" rows="2" maxlength="2000" placeholder="Escreva a mensagem"></textarea><div class="pd-acts"><button type="button" class="pd-b pri" data-ms-send="1">Enviar</button><button type="button" class="pd-b" data-x="1">Fechar</button></div></div>`:'<p class="pd-note">Seu perfil não envia mensagens.</p><div class="pd-acts"><button type="button" class="pd-b" data-x="1">Fechar</button></div>'}</div>`;
+      const ta=d.querySelector('textarea');if(ta)ta.value=keep;const ls=d.querySelector('.ms-list');if(ls)ls.scrollTop=ls.scrollHeight;
+      const m=store.get('rdMsgSeen',{})||{};m[CM.rid]=Date.now();store.set('rdMsgSeen',m);rdMsgCount()};
+    d.__draw=draw;draw();d.hidden=false;
+    d.onchange=e=>{if(e.target.dataset.ms==='seg')segSel=e.target.value};
+    d.onclick=async e=>{const b=e.target.closest('button');if(e.target===d){d.hidden=true;return}if(!b)return;if(b.dataset.x){d.hidden=true;return}
+      if(b.dataset.md){if(!confirm('Apagar esta mensagem?'))return;D.msgDel(CM.rid,b.dataset.md);return}
+      if(b.dataset.msSend){const ta=d.querySelector('textarea'),t=ta.value.trim();if(!t)return;ta.value='';
+        try{await Promise.race([D.msg(CM.rid,{id:window.__rmNewId(),txt:t.slice(0,2000),seg:segSel||''}),new Promise(r=>setTimeout(r,800))])}catch(x){ta.value=t;toast('Não foi possível enviar: '+(x.message||x),5000)}}}}
+  // relatório fotográfico por segmento (PDF separado do RDO): dados do segmento + fotos antes / durante / depois (+ RMP)
+  async function rdFotoPdf(){const D=dia();if(!D||!CM.rid){toast('O relatório fotográfico é do RDO compartilhado (aberto pelo Histórico de programações).',5000);return}
+    const drn=isDrn(),items=drn?(CM.drn||[]):CM.fres;if(!items.length){toast('Sem segmentos no RDO.',4000);return}
+    const J=await jsPdf(),doc=new J({unit:'mm',format:'a4'}),W=210,H=297,M=12,CW=W-2*M,GAP=6,cw=(CW-GAP)/2,MAXH=66;let y=M,pg=1;
+    const T=(t,x,yy,o={})=>{doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.s||9);doc.setTextColor(...(o.c||[20,20,20]));doc.text(String(t),x,yy,{align:o.a||'left',maxWidth:o.w})};
+    const head=()=>{doc.setFillColor(200,16,26);doc.rect(0,0,W,3,'F');T('Relatório fotográfico · RDO',M,M+3,{b:true,s:13});T(`${CM.job==='BR373'?'BR-373 · Bloco 04':'BR-277 · Blocos 02 e 03'} · ${brD(CM.date)} · ${EQ_CURTO(CM.equipe||'')}`,M,M+8,{s:9,c:[90,90,90]});T(`Página ${pg}`,W-M,M+3,{a:'right',s:8,c:[120,120,120]});y=M+14};
+    const need=h=>{if(y+h>H-M){doc.addPage();pg++;head()}};head();
+    const img=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r({src,w:i.naturalWidth,h:i.naturalHeight});i.onerror=()=>r(null);i.src=src});
+    const all=[];for(const it of items){const id=String(it.id);for(const f of RS.ft.filter(x=>x.seg===id))all.push(f.id)}
+    let done=0;const total=all.length+items.reduce((a,f)=>a+((f.rmpc&&f.rmpc.fotos)?(f.rmpc.fotos.patologia||[]).length+(f.rmpc.fotos.espessura||[]).length:0),0);
+    const big=async(load,th)=>{done++;toast(`Montando o relatório: foto ${done} de ${total}…`,8000);let s=null;try{s=await load()}catch(e){}return img(s||th)};
+    for(let k=0;k<items.length;k++){const it=items[k],id=String(it.id);
+      const info=drn?[`Dreno ${k+1} · ${DRN_NOME[it.tipo]||''} (prof. ${fmt(DRN_PROF[it.tipo]||0.6,2)} m)`,`Estaca ${it.start} a ${dnFim(it)} · ${it.direction} · ${fmt(+it.length||0,2)} m · ${(it.sai||[]).length} saída(s)`,`Serial: ${it.serial||'—'}${it.obs?' · Obs.: '+it.obs:''}`]
+        :[`Pano ${k+1} · ${it.solucao||'—'}${it.classe?' · '+it.classe:''}`,`Estaca ${cmXI(it)} a ${cmXF(it)} · ${it.direction} · ${LANE_N[it.lane]||''}`,`${fmt(it.length||0,2)} m × ${fmt(it.width||0,2)} m × ${fmt((it.thickness||0)*100,1)} cm · ${fmt(mas(it),2)} t · Serial: ${serOf(it)||'—'}`,...(it.rmp?[rmpTx(it)]:[]),...(CM.rdo&&CM.rdo[it.id]&&CM.rdo[it.id].obs?['Obs.: '+CM.rdo[it.id].obs]:[])];
+      need(8+info.length*4.6);doc.setFillColor(242,242,242);doc.rect(M,y,CW,4+info.length*4.6,'F');info.forEach((t,i)=>T(t,M+2,y+4+i*4.6,{b:i===0,s:i===0?10:8.6,w:CW-4}));y+=6+info.length*4.6;
+      const groups=PH_CLS.map(([c,t])=>[t,RS.ft.filter(f=>f.seg===id&&f.cls===c).sort((a,b)=>(PH_SUB.indexOf(a.sub)-PH_SUB.indexOf(b.sub))||((a.em||0)-(b.em||0))).map(f=>({cap:`${t}${f.sub?' · '+f.sub:''} · ${f.nome||f.por||''} · ${hm(f.em)}`,load:()=>D.fotoGet(f.id).then(m=>m&&m.img),th:f.th}))]);
+      if(!drn&&it.rmpc&&it.rmpc.fotos){const R0=it.rmpc,th=R0.th||{},L=[];for(const [kk,t] of [['patologia','RMP · patologia'],['espessura','RMP · espessura']])for(const fid of (R0.fotos[kk]||[]))L.push({cap:t,load:()=>window.RdoDB.rmpGet(fid).then(m=>m&&m.data),th:th[fid]});if(L.length)groups.push(['RMP',L])}
+      if(!groups.some(g=>g[1].length)){T('Sem fotos neste segmento.',M+2,y+3,{s:8.5,c:[120,120,120]});y+=8;continue}
+      for(const [gt,L] of groups){if(!L.length)continue;need(8);T(gt,M,y+3.5,{b:true,s:9.5});y+=6;
+        for(let i=0;i<L.length;i+=2){const row=await Promise.all(L.slice(i,i+2).map(p=>big(p.load,p.th)));
+          const hs=row.map(im=>im?Math.min(MAXH,cw*im.h/im.w):20),rh=Math.max(...hs)+7;need(rh);
+          row.forEach((im,j)=>{const x=M+j*(cw+GAP);if(im){const w=Math.min(cw,hs[j]*im.w/im.h);try{doc.addImage(im.src,'JPEG',x+(cw-w)/2,y,w,hs[j])}catch(e){}}else{doc.setDrawColor(200);doc.rect(x,y,cw,20);T('foto indisponível',x+cw/2,y+11,{a:'center',s:8,c:[150,150,150]})}
+            T(L[i+j].cap,x,y+hs[j]+4,{s:7.4,c:[70,70,70],w:cw})});y+=rh+2}}
+      y+=3}
+    doc.save(`Relatorio-fotografico_${CM.date}_${rdSlug(EQ_CURTO(CM.equipe||''))}.pdf`);toast('Relatório fotográfico gerado.',4000)}
   // campo digitado: salva e atualiza só saldo, indicadores e decisão (sem refazer a tela, para não perder o toque no próximo botão)
-  function cmSoft(){store.set(CMK,CM);const root=$('cmRoot');if(!root)return;const tmp=document.createElement('div');tmp.innerHTML=cmAlert()+(CMTAB==='fres'?cmFresHtml():CMTAB==='rdo'?cmRdoHtml():cmAcoHtml());
+  function cmSoft(){cmStore();const root=$('cmRoot');if(!root)return;const tmp=document.createElement('div');tmp.innerHTML=cmAlert()+(CMTAB==='fres'?cmFresHtml():CMTAB==='rdo'?cmRdoHtml():cmAcoHtml());
     for(const sel of ['.cm-al','.cm-kpi','.cm-dec']){const a=[...root.querySelectorAll(sel)],b=[...tmp.querySelectorAll(sel)];a.forEach((el,i)=>{if(b[i]&&!el.contains(document.activeElement)){el.className=b[i].className;el.innerHTML=b[i].innerHTML}})}}
   const cmK=()=>CM.job==='BR373'?'B4':'B23';
   const n=v=>{const x=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(x)?x:null};
@@ -6673,7 +6830,7 @@ function drnCard(d,i){const lock=!!d.envio,dis=lock?' disabled':'',sm=drnTot([d]
   return `<article class="dn-card${lock?' lock':''}${tp==='DP'?' dp':''}${off?' dn-off':''}${rm?' dn-rmp':''}" data-i="${i}"><div class="dn-h">${lock?'':`<span class="cm-grip" title="Toque e segure o cartão para mudar a posição">${IC.grip}</span>`}<b class="dn-n">${i+1}</b>
       <div class="dn-tps" role="group" aria-label="Tipo do dreno ${i+1}">${tb('DR','Dreno raso','0,60 m')}${tb('DP','Dreno profundo','1,40 m')}</div>
       ${lock?'<span class="dn-tag">enviado</span>':`<button type="button" class="dn-x" data-dn="del" data-i="${i}" aria-label="Excluir o dreno ${i+1}">✕</button>`}</div>
-    <div class="dn-st">${lock?'':`<button type="button" class="cm-fz${off?' off':''}" data-dn="ncort" data-i="${i}" aria-pressed="${!off}" title="${off?'Ainda não cortado: fora das contas. Toque quando for cortado.':'Cortado: entra nas contas. Toque para tirar da conta (ainda não cortado).'}">${off?'○ Ainda não cortado':'✓ Cortado'}</button>`}${rm?'<span class="dn-k-rmp">RMP · dreno fora do projeto</span>':''}${kcTag(d.classe)}${d.adic&&!rm&&!kcTag(d.classe)?`<span class="dn-tag">${d.prog?'fora do projeto':'fora da programação'}</span>`:''}</div>
+    <div class="dn-st">${phBtn(d.id)}${lock?'':`<button type="button" class="cm-fz${off?' off':''}" data-dn="ncort" data-i="${i}" aria-pressed="${!off}" title="${off?'Ainda não cortado: fora das contas. Toque quando for cortado.':'Cortado: entra nas contas. Toque para tirar da conta (ainda não cortado).'}">${off?'○ Ainda não cortado':'✓ Cortado'}</button>`}${rm?'<span class="dn-k-rmp">RMP · dreno fora do projeto</span>':''}${kcTag(d.classe)}${d.adic&&!rm&&!kcTag(d.classe)?`<span class="dn-tag">${d.prog?'fora do projeto':'fora da programação'}</span>`:''}</div>
     <div class="dn-g3"><label>Estaca inicial<input data-dx="ini" data-i="${i}" inputmode="decimal" value="${esc(d.start||'')}"${dis}></label><label>Estaca final<input data-dx="fim" data-i="${i}" inputmode="decimal" value="${esc(dnFim(d))}"${dis}></label><label>Comprimento (m)<input data-dx="len" data-i="${i}" type="number" step="0.01" inputmode="decimal" value="${d.length??''}"${dis}></label></div>
     <div class="dn-g3"><label>Sentido<select data-dnf="direction" data-i="${i}"${dis}><option${d.direction!=='Decrescente'?' selected':''}>Crescente</option><option${d.direction==='Decrescente'?' selected':''}>Decrescente</option></select></label><label>Larg. corte (m)<input data-dnf="larg" data-i="${i}" type="number" step="0.01" inputmode="decimal" value="${d.larg??''}" placeholder="${ph}"${dis}></label><label>Serial<input data-dnf="serial" data-i="${i}" value="${esc(d.serial||'')}" maxlength="40"${dis}></label></div>
     <div class="dn-sai"><div class="dn-sh"><b>Saídas de dreno</b><span>${(d.sai||[]).length} saída${(d.sai||[]).length===1?'':'s'} · ${fmt(sm,2)} m · prof. ${fmt(DRN_PROF[d.tipo]||0.6,2)} m</span></div>
@@ -6704,7 +6861,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
           ${f.devolvido&&!f.envio?`<p class="cm-dev" role="status">↩ ${esc(f.devolvido)}</p>`:''}
           <dl class="cm-kv"><div><dt>${cmContra(f)?'Início da execução':'Estaca inicial'}</dt><dd>${lock?esc(cmXI(f)):`<input class="cm-fimi" data-xi="${i}" value="${esc(cmXI(f))}" inputmode="decimal" aria-label="${cmContra(f)?'Início da execução':'Estaca inicial'} do pano ${i+1}" title="Altere o início: o comprimento se mantém e o fim acompanha">`}</dd></div><div><dt>${cmContra(f)?'Fim da execução':'Estaca final'}</dt><dd>${lock?esc(cmXF(f)):`<input class="cm-fimi" data-xf="${i}" value="${esc(cmXF(f))}" inputmode="decimal" aria-label="${cmContra(f)?'Fim da execução':'Estaca final'} do pano ${i+1}" title="Altere o fim para recalcular o comprimento">`}</dd></div><div><dt>Sentido da pista</dt><dd>${f.direction==='Decrescente'?'↓ Decrescente':'↑ Crescente'}${cmContra(f)?`<small class="cm-xs">exec. ${cmXA(f)} ${f.exec.toLowerCase()}</small>`:''}</dd></div><div><dt>Faixa</dt><dd>${esc(String(LANE_N[f.lane]||f.lane||'—').replace(/^Faixa\s*/,''))}</dd></div><div><dt>${KC_FORA.includes(f.classe)?'Tipo do segmento':f.adic?'Solução':'Solução de projeto'}</dt><dd>${KC_FORA.includes(f.classe)?`${esc(f.classe)} <small class="cm-xs">fora do projeto · ${esc(f.solucao||'')}</small>`:esc(f.solucao||'—')}</dd></div><div><dt>Serial Kartado</dt><dd title="${esc(f.tag?'Pano '+f.tag:'')}">${esc(serOf(f)||'—')}</dd></div></dl>
           <div class="cm-ins">${inp('length',f.length,'0.01','Comprimento','m',dfx(P&&P.length,f.length,2))}${inp('width',f.width,'0.01','Largura','m',dfx(P&&P.width,f.width,2))}${inp('thickness',f.thickness!=null?Math.round(f.thickness*1000)/10:null,'0.1','Espessura','cm',dfx(P&&P.thickness*100,f.thickness*100,1))}</div>
-          <div class="cm-ft">${[f.origem?`parte do pano original ${f.origem.start} (${fmt(f.origem.length,1)} m)`:'',al?'alterado no RDO':'',CM.rdo[f.id]&&CM.rdo[f.id].obs?'obs.: '+CM.rdo[f.id].obs:'',lock?FST[st][0]:''].filter(Boolean).map(t=>`<small class="cm-xx">${esc(t)}</small>`).join('')}<span class="cm-ton"><span><small>Segmento</small><b class="cm-mass">${fmt(mas(f),2)} t</b></span><span><small>Acumulado</small><b class="cm-acc">${off?'fora da conta':fmt(acc,2)+' t'}</b></span></span></div>
+          <div class="cm-ft">${phBtn(f.id)}${[f.origem?`parte do pano original ${f.origem.start} (${fmt(f.origem.length,1)} m)`:'',al?'alterado no RDO':'',CM.rdo[f.id]&&CM.rdo[f.id].obs?'obs.: '+CM.rdo[f.id].obs:'',lock?FST[st][0]:''].filter(Boolean).map(t=>`<small class="cm-xx">${esc(t)}</small>`).join('')}<span class="cm-ton"><span><small>Segmento</small><b class="cm-mass">${fmt(mas(f),2)} t</b></span><span><small>Acumulado</small><b class="cm-acc">${off?'fora da conta':fmt(acc,2)+' t'}</b></span></span></div>
           ${f.rmp?`<div class="cm-rmp" role="note">${IC.warn}<b>${esc(rmpTx(f))}</b>${rmpBox(f,i,lock)}</div>`:''}
           </article>`}).join('')})()}</div>
       <div class="pd-acts"><button type="button" class="pd-b pri" data-cm="add">+ Adicionar segmento</button>${(()=>{const L=CM.fres.filter(f=>!f.envio);if(!L.length)return '';const all=L.every(cmContra);return `<button type="button" class="pd-b" data-cm="xall" title="Muda o sentido de execução de todos os panos do dia">${all?'⇅ Todos no sentido da pista':'⇅ Todos no sentido inverso da pista'}</button>`})()}<button type="button" class="pd-b" data-cm="ordC">Ordenar ↑ crescente</button><button type="button" class="pd-b" data-cm="ordD">Ordenar ↓ decrescente</button><button type="button" class="pd-b" data-cm="clear">Limpar todos os panos</button>${CMUNDO?'<button type="button" class="pd-b pri" data-cm="undo">Desfazer</button>':''}</div>`
@@ -6736,7 +6893,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
         :`<b>Sobra: ${fmt(s,2)} t</b><span>Dá para fresar mais <b>${fmt(s/(w*e*(CM.density||2.528)),1)} m</b> com largura <input id="cmPW" type="number" step="0.05" value="${w}" aria-label="Largura"> m e espessura <input id="cmPT" type="number" step="0.5" value="${fmt(e*100,1).replace(',','.')}" aria-label="Espessura"> cm.</span>`}</div>
       <details class="cm-det"><summary>Como os cálculos são feitos</summary><p class="pd-note">Massa = comprimento × largura × espessura × densidade. Disponível = usinado − acumulado até o último caminhão + sobra desse caminhão. Saldo = disponível − a aplicar. Metros a mais = saldo ÷ (espessura × largura × densidade). Caminhões restantes = total − nº do último (+1 se o último teve sobra).</p></details>`}
   // densidade sempre a do projeto da massa escolhido (Cadastros → Projetos de massa); só é digitada quando não há projeto com densidade
-  function cmDensSync(){const pj=CM.rel&&CM.rel.projeto,m=pj&&massas().find(x=>x.p===pj);if(m&&m.d>0&&Math.abs((+CM.density||0)-m.d)>1e-9){CM.density=m.d;store.set(CMK,CM)}}
+  function cmDensSync(){const pj=CM.rel&&CM.rel.projeto,m=pj&&massas().find(x=>x.p===pj);if(m&&m.d>0&&Math.abs((+CM.density||0)-m.d)>1e-9){CM.density=m.d;cmStore()}}
   // cabeçalho do cartão conforme o serviço do dia (fresagem/CBUQ ou drenagem)
   function cmHead(){const h=$('cmH2'),p=$('cmIntro');if(!h||!p)return;const D=isDrn();if(h.dataset.m===(D?'d':'p'))return;h.dataset.m=D?'d':'p';
     h.textContent=D?'Controle de drenagem':'Controle de massa';
@@ -6747,9 +6904,12 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     if(isDrn())CMTAB='fres';const tabs=isDrn()?[['fres','Drenagem']]:[['fres','Fresagem'],['rdo','RDO'],['aco','Acompanhamento']];
     root.innerHTML=`<div class="cm-top"><div class="cm-id"><b>${CM.job==='BR373'?'BR-373 · Bloco 04':'BR-277 · Blocos 02 e 03'}</b><span>${brD(CM.date)}${CM.equipe?' · '+esc(EQ_CURTO(CM.equipe)):''}</span></div>
       <details class="cm-menu"><summary aria-label="Mais ações">⋯</summary><div><button type="button" data-cm="prog">Carregar a programação da Calculadora</button><button type="button" data-cm="open">📂 Abrir arquivo (.json)</button><button type="button" data-cm="savef">💾 Salvar em arquivo</button><button type="button" data-cm="novo">🗒️ Novo apontamento</button></div></details></div>
-      ${isDrn()?'':cmAlert()}${tabs.length>1?`<div class="cm-tabs" role="tablist">${tabs.map(([k,t])=>`<button type="button" role="tab" aria-selected="${CMTAB===k}" data-cmtab="${k}">${t}</button>`).join('')}</div>`:''}
+      ${rdBar()}${isDrn()?'':cmAlert()}${tabs.length>1?`<div class="cm-tabs" role="tablist">${tabs.map(([k,t])=>`<button type="button" role="tab" aria-selected="${CMTAB===k}" data-cmtab="${k}">${t}</button>`).join('')}</div>`:''}
       <div class="cm-body">${isDrn()?drnHtml():CMTAB==='fres'?cmFresHtml():CMTAB==='rdo'?cmRdoHtml():cmAcoHtml()}</div>
-      ${relHtml()}`}
+      ${relHtml()}`;
+    if(RS)RS.defer=false;rdMsgCount();
+    // perfil que só adiciona fotos e comentários: o RDO compartilhado fica só para leitura
+    if(rdRO()){root.classList.add('cm-ro');root.querySelectorAll('input,select,textarea,button').forEach(el=>{if(!el.closest('[data-ro-ok]'))el.disabled=true})}else root.classList.remove('cm-ro')}
   // formulário de pano / extra / RDO
   function cmDlg(title,f,mode,done){let d=$('cmDlg');if(!d){d=document.createElement('div');d.id='cmDlg';d.className='pd-dlg';document.body.appendChild(d)}const rdo=mode==='rdo';
     d.innerHTML=`<form class="pd-dbox cm-box" novalidate><h3>${esc(title)}</h3><div class="cm-g2">
@@ -6793,7 +6953,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     const draw=()=>{const f=cur(),r=rc();if(!f||!r){d.hidden=true;return}const lock=!!f.envio,dis=lock?' disabled':'',P=window.RMP_PATS,T=window.RMP_TIPOS,outra=r.patologias.filter(x=>!P.includes(x)).join(', ');
       // ordem: tipo do RMP → foto da patologia → tipo da patologia → foto da espessura (linha)
       const fBox=k=>{const t=FT.find(x=>x[0]===k)[1];return `<div class="cm-rx-c"><span class="cm-rx-l">${t}</span>${lock?'':`<div class="pd-acts"><button type="button" class="pd-b" data-cam="${k}">📷 Tirar foto</button><button type="button" class="pd-b" data-gal="${k}">Galeria</button></div>`}<div class="cm-rx-ths">${ths(k)}</div></div>`};
-      const ths=k=>r.fotos[k].map(id=>`<button type="button" class="cm-rx-t" data-del="${k}:${esc(id)}"${dis} title="${lock?'Foto':'Toque para remover'}">${r.th[id]?`<img src="${r.th[id]}" alt="Foto">`:'foto'}</button>`).join('');
+      const ths=k=>r.fotos[k].map(id=>`<button type="button" class="cm-rx-t" data-view="${k}:${esc(id)}" title="Toque para ver a foto">${r.th[id]?`<img src="${r.th[id]}" alt="Foto">`:'foto'}</button>`).join('');
       d.innerHTML=`<div class="pd-dbox cm-box"><h3>RMP · pano ${esc(cmXI(f))}</h3><p class="pd-note">${esc(rmpTx(f))}</p>
         <div class="cm-rx-r"><span class="cm-rx-l">Tipo de RMP (automático)</span>${rmpTipos(f).map(t=>`<span class="cm-chip on">${esc(T[t]||t)}</span>`).join('')}</div>
         ${fBox('patologia')}
@@ -6804,15 +6964,15 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     const addBlobs=async(k,list)=>{let ok=0,er='';if(!window.__rmPrep){alert('Fotos indisponíveis: feche e abra o app de novo.');return}
       for(let n=0;n<list.length;n++){toast(`Preparando foto ${n+1} de ${list.length}…`,8000);
         try{const f=cur(),r=rc();if(!f)break;const P=await window.__rmPrep(list[n]),id=window.__rmNewId(),m={id,reg:'RDO-pend-'+f.id,cat:k,tipo:'foto',mime:'image/jpeg',data:P.data,bytes:Math.round(P.data.length*0.75),criado_em:Date.now()};
-          r.fotos[k].push(id);r.th[id]=P.th;store.set(CMK,CM);ok++;
+          r.fotos[k].push(id);r.th[id]=P.th;cmStore();ok++;
           if(window.RdoDB&&window.RdoDB.rmpMedia)Promise.resolve(window.RdoDB.rmpMedia(m)).catch(x=>toast('A foto ficou no aparelho, mas o servidor recusou: '+(x.message||x),7000))}
         catch(x){er=x.message||String(x)}}
       draw();toast(ok?`${ok} foto${ok>1?'s':''} adicionada${ok>1?'s':''}${navigator.onLine===false?'; sobe'+(ok>1?'m':'')+' quando houver internet':''}.`:'Não foi possível preparar a foto: '+er,5000)};
     d.onchange=e=>{const t=e.target;if(t.dataset.p==null&&t.dataset.o==null)return;const r=rc();if(!r)return;const P=[...d.querySelectorAll('[data-p]:checked')].map(x=>x.dataset.p),
-        o=String((d.querySelector('[data-o]')||{}).value||'').split(',').map(x=>x.trim()).filter(Boolean);r.patologias=[...new Set([...P,...o])].slice(0,10);store.set(CMK,CM)};
+        o=String((d.querySelector('[data-o]')||{}).value||'').split(',').map(x=>x.trim()).filter(Boolean);r.patologias=[...new Set([...P,...o])].slice(0,10);cmStore()};
     d.onclick=async e=>{const b=e.target.closest('button');if(!b)return;
       if(b.dataset.ok){d.hidden=true;cmRenderKeep();return}
-      if(b.dataset.del){const [k,id]=b.dataset.del.split(':'),r=rc();if(!r||!confirm('Remover esta foto do RMP?'))return;r.fotos[k]=r.fotos[k].filter(x=>x!==id);delete r.th[id];store.set(CMK,CM);draw();return}
+      if(b.dataset.view){const [k,id]=b.dataset.view.split(':'),r=rc(),f=cur();if(!r)return;phView({th:r.th[id],tit:k==='espessura'?'RMP · foto da espessura (linha)':'RMP · foto da patologia',sub:'Pano '+cmXI(f),load:()=>window.RdoDB&&window.RdoDB.rmpGet?window.RdoDB.rmpGet(id).then(m=>m&&m.data):null,canDel:!f.envio&&!rdRO(),onDel:async()=>{const r2=rc();if(!r2)return;r2.fotos[k]=r2.fotos[k].filter(x=>x!==id);delete r2.th[id];cmStore();draw()}});return}
       if(b.dataset.cam){const k=b.dataset.cam;if(!window.FotoGeo){alert('A câmera do app não está disponível.');return}
         try{const blob=await window.FotoGeo.tirar({rotulo:`RMP · ${k==='espessura'?'foto da espessura (linha)':'foto da patologia'}`,voltar:'#rdo',esconder:d,semEstaca:true});await addBlobs(k,[blob])}
         catch(x){if(!/cancelado/.test(x&&x.message||''))toast('Não foi possível usar a câmera: '+(x.message||x),6000)}return}
@@ -6959,7 +7119,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
   function pesSel(p,lab){const r=REL(),cur=r[p+'P']||'',L=pesAt(),a=L.filter(x=>x.papel===p),o=L.filter(x=>x.papel!==p);
     const opt=x=>`<option value="${esc(x.id)}"${x.id===cur?' selected':''}>${esc(x.nome)}${x.funcao?' · '+esc(x.funcao):''}</option>`;
     return `<div class="fld"><label>${lab}<select data-relp="${p}"><option value="">${p==='eng'?'Selecione…':'— sem assinatura —'}</option>${a.length?`<optgroup label="${esc(PAPEL_P[p])}">${a.map(opt).join('')}</optgroup>`:''}${o.length?`<optgroup label="Outros cadastrados">${o.map(opt).join('')}</optgroup>`:''}</select></label></div>`}
-  function relSet(path,v){const r=REL();const k=path.split('.');let o=r;for(let i=0;i<k.length-1;i++){const x=k[i];if(o[x]==null||typeof o[x]!=='object')o[x]=/^\d+$/.test(k[i+1])?[]:{};o=o[x]}o[k[k.length-1]]=v;if(/^hor\./.test(path)&&v){const el=$('cmRoot')&&$('cmRoot').querySelector(`[data-rel="${path}"]`);if(el)el.classList.remove('rel-miss')}if(path==='encarregado'){const d=$('cmRoot').querySelector('.rel input[disabled]');if(d)d.value=v}store.set(CMK,CM);relSnap()}
+  function relSet(path,v){const r=REL();const k=path.split('.');let o=r;for(let i=0;i<k.length-1;i++){const x=k[i];if(o[x]==null||typeof o[x]!=='object')o[x]=/^\d+$/.test(k[i+1])?[]:{};o=o[x]}o[k[k.length-1]]=v;if(/^hor\./.test(path)&&v){const el=$('cmRoot')&&$('cmRoot').querySelector(`[data-rel="${path}"]`);if(el)el.classList.remove('rel-miss')}if(path==='encarregado'){const d=$('cmRoot').querySelector('.rel input[disabled]');if(d)d.value=v}cmStore();relSnap()}
   function relHorFalta(r){const out=[];for(const [k,t] of relAtv()){const o=(r.hor||{})[k]||{},f=[!o.i?'início':'',!o.f?'término':''].filter(Boolean);if(f.length)out.push(`${t} (${f.join(' e ')})`)}return out}
   function relHorMarca(r){const root=$('cmRoot');if(!root)return;let first=null;for(const [k] of relAtv())for(const x of ['i','f']){const el=root.querySelector(`[data-rel="hor.${k}.${x}"]`);if(!el)continue;const miss=!((r.hor||{})[k]||{})[x];el.classList.toggle('rel-miss',miss);if(miss&&!first)first=el}if(first)first.scrollIntoView({block:'center',behavior:'smooth'})}
   function relUpd(){const a=$('relApl'),s=$('relSob');if(!a)return;const apl=relApl(),us=+CM.usinado||0;a.textContent=fmt(apl,2)+' t';s.textContent=fmt(us-apl,2)+' t';s.className=us-apl<0?'pd-erro':''}
@@ -7190,7 +7350,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       if(window.RdoDB.assCreate)await window.RdoDB.assCreate([{tok:tk.eng,papel:'eng',nome:sum.rel.eng,dep:null},{tok:tk.enc,papel:'enc',nome:sum.rel.encarregado,dep:tk.eng},{tok:tk.fis,papel:'fis',nome:sum.rel.fis,dep:tk.eng}]
         .map(o=>{const x=pesById(RL[o.papel+'P']);return {...o,...(x?{pessoa:x.id,nome:x.nome}:{}),tipo:'RDO',envio:id,pdf:tp,resumo,grupo:{eng:tk.eng,enc:tk.enc,fis:tk.fis}}}),{tok:tp,data:pdf,envio:id,lay:2},arq);
       store.set('rdoResp',Object.assign({},store.get('rdoResp',{})||{},{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||''}));
-      relSnap();for(const d of ex)d.envio={id,st:'aguardando'};CM.rel=Object.assign(relNew(),{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||''});store.set(CMK,CM);cmRender();
+      relSnap();for(const d of ex)d.envio={id,st:'aguardando'};CM.rel=Object.assign(relNew(),{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||''});cmStore();cmRender();
       const m2=$('cmMsg');if(m2)m2.textContent=`RDO de dreno enviado: ${ex.length} dreno(s), ${fmt(T.dr+T.dp+T.sm,2)} m. Os links de assinatura estão na Central de assinaturas.`}
     catch(e){msg.textContent='Não foi possível enviar: '+(e.message||e)}}
   // envio do RDO de dreno (sem id): o mesmo para a prévia e para o envio
@@ -7210,7 +7370,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       ['Dreno raso (m)',m.dr],['Dreno profundo (m)',m.dp],['Saídas (m)',m.sai],['Nº de saídas',m.nsai],['Total (m)',m.total],['Observações',r.obs||''],['ID do envio',sum.id]];
     const ws=X.utils.aoa_to_sheet([...info,[],H,...rows]);ws['!cols']=H.map((h,i)=>({wch:i===1?20:/Observação/.test(h)?40:14}));
     const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'RDO dreno');return X.write(wb,{bookType:'xlsx',type:'base64'})}
-  async function cmSend(){const msg=$('cmMsg');if(!canRdo())return;CM.date=$('cmDt').value;CM.job=$('cmJob').value;CM.equipe=$('cmEq').value;CM.resp=$('cmResp').value.trim();store.set(CMK,CM);
+  async function cmSend(){const msg=$('cmMsg');if(!canRdo())return;CM.date=$('cmDt').value;CM.job=$('cmJob').value;CM.equipe=$('cmEq').value;CM.resp=$('cmResp').value.trim();cmStore();
     if(!CM.equipe){msg.textContent='Escolha a equipe.';return}cmRmp();const RL=REL();if(!RL.numero)RL.numero=relNum();
     if(pesAt().length){for(const p of ['eng','enc','fis']){const x=pesById(RL[p+'P']);if(RL[p+'P']&&!x)RL[p+'P']='';if(x)RL[p==='enc'?'encarregado':p]=x.nome}
       if(!RL.engP){msg.textContent='Escolha o Engenheiro de Produção (primeira assinatura).';return}}
@@ -7242,16 +7402,16 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
         const rid='RDO-'+String(id).slice(-12)+'-'+f.id;
         Promise.resolve(window.RdoDB.rmpReg({id:rid,seg:rid,k:CM.job==='BR373'?'B4':'B23',data:CM.date||'',origem:'RDO',tipos:rmpTipos(f).slice(0,3),patologias:c.patologias.slice(0,10),fotos:{patologia:c.fotos.patologia,espessura:c.fotos.espessura,assinado:[]},th:c.th}))
           .catch(x=>toast(`O RMP do pano ${f.start} não foi registrado no Controle de RMPs: ${x.message||x}`,7000))}
-      relSnap();for(const f of ex)f.envio={id,st:'aguardando'};CM.rel=Object.assign(relNew(),{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||'',usina:RL.usina,projeto:RL.projeto,massa:RL.massa});store.set(CMK,CM);cmRender();
+      relSnap();for(const f of ex)f.envio={id,st:'aguardando'};CM.rel=Object.assign(relNew(),{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||'',usina:RL.usina,projeto:RL.projeto,massa:RL.massa});cmStore();cmRender();
       const pe=pesById(RL.engP),url=pe?pesUrl(pe.id):assUrl(tk.eng);setTimeout(()=>{const m=$('cmMsg');if(!m)return;if(pe){m.innerHTML=`RDO de ${brD(CM.date)} (${esc(sum.rel.numero)}) gerado: ${segs.length} segmento(s), ${fmt(t,1)} t. Já está pendente na página de assinaturas de <b>${esc(pe.nome)}</b> (Engenheiro de Produção)${RL.encP||RL.fisP?'; encarregado e fiscal recebem na página deles quando ele assinar':''}. <button type="button" class="pd-b rd-v" data-pslk="${esc(pe.id)}">Copiar endereço dele</button> <a class="pd-b rd-v" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('RDO de '+brD(CM.date)+' ('+EQ_CURTO(CM.equipe||'')+')'+' aguardando a sua assinatura: '+url)}">Avisar no WhatsApp</a>. Acompanhe na Central de RDOs.`;return}
         m.innerHTML=`RDO de ${brD(CM.date)} (${esc(sum.rel.numero)}) gerado: ${segs.length} segmento(s), ${fmt(t,1)} t. Envie o link ao Engenheiro de Produção: <button type="button" class="pd-b rd-v" data-rdlk="${tk.eng}" data-p="eng" data-e="${esc(id)}">Copiar link</button> <a class="pd-b rd-v" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('RDO de '+brD(CM.date)+' ('+EQ_CURTO(CM.equipe||'')+')'+' – assinatura do Engenheiro de Produção: '+url)}">WhatsApp</a>. Acompanhe na Central de RDOs. Sem internet, sobe quando houver conexão.`},30)}
     catch(e){msg.textContent='Não foi possível enviar: '+(e.message||e)}}
   function cmBind(){const root=$('cmRoot');if(!root||root.__b)return;root.__b=1;
-    const relIn=e=>{const t=e.target;if(t.dataset&&t.dataset.relmassa){const r=REL(),m=massas().find(x=>x.p===t.value);r.projeto=t.value;r.massa=t.value;relSnap();if(m&&m.d>0){CM.density=m.d;store.set(CMK,CM);try{cmRender()}catch(x){}}else{store.set(CMK,CM);try{cmRender()}catch(x){}}return true}
-      if(t.dataset&&t.dataset.relp){const p=t.dataset.relp,x=pesById(t.value),r=REL();r[p+'P']=x?x.id:'';const nk=p==='enc'?'encarregado':p;if(x||p!=='enc')r[nk]=x?x.nome:'';store.set(CMK,CM);return true}
-      if(t.dataset&&t.dataset.rel!=null){relSet(t.dataset.rel,t.value);return true}if(t.dataset&&t.dataset.relcm){const v=t.value===''?0:parseFloat(t.value);CM[t.dataset.relcm]=isFinite(v)?v:0;store.set(CMK,CM);relUpd();return true}return false};
+    const relIn=e=>{const t=e.target;if(t.dataset&&t.dataset.relmassa){const r=REL(),m=massas().find(x=>x.p===t.value);r.projeto=t.value;r.massa=t.value;relSnap();if(m&&m.d>0){CM.density=m.d;cmStore();try{cmRender()}catch(x){}}else{cmStore();try{cmRender()}catch(x){}}return true}
+      if(t.dataset&&t.dataset.relp){const p=t.dataset.relp,x=pesById(t.value),r=REL();r[p+'P']=x?x.id:'';const nk=p==='enc'?'encarregado':p;if(x||p!=='enc')r[nk]=x?x.nome:'';cmStore();return true}
+      if(t.dataset&&t.dataset.rel!=null){relSet(t.dataset.rel,t.value);return true}if(t.dataset&&t.dataset.relcm){const v=t.value===''?0:parseFloat(t.value);CM[t.dataset.relcm]=isFinite(v)?v:0;cmStore();relUpd();return true}return false};
     root.addEventListener('input',e=>{relIn(e)},true);
-    root.addEventListener('click',e=>{const b=e.target.closest('[data-clh]');if(!b)return;e.stopPropagation();const r=REL(),k=b.dataset.clh,h=+b.dataset.h,i=r[k].indexOf(h);if(i>=0)r[k].splice(i,1);else r[k].push(h);store.set(CMK,CM);b.setAttribute('aria-pressed',i<0);b.textContent=i<0?'X':'';const au=root.querySelector(`[data-cla="${k}"][data-h="${h}"]`);if(au)au.textContent=i<0?'':'X'},true);
+    root.addEventListener('click',e=>{const b=e.target.closest('[data-clh]');if(!b)return;e.stopPropagation();const r=REL(),k=b.dataset.clh,h=+b.dataset.h,i=r[k].indexOf(h);if(i>=0)r[k].splice(i,1);else r[k].push(h);cmStore();b.setAttribute('aria-pressed',i<0);b.textContent=i<0?'X':'';const au=root.querySelector(`[data-cla="${k}"][data-h="${h}"]`);if(au)au.textContent=i<0?'':'X'},true);
     root.addEventListener('click',e=>{const t=e.target.closest('[data-cmtab]');if(t){CMTAB=t.dataset.cmtab;store.set('massa.tab',CMTAB);cmRender();return}
       const b=e.target.closest('[data-cm]');if(!b)return;const a=b.dataset.cm,i=+b.dataset.i;const mn=root.querySelector('.cm-menu');if(mn)mn.open=false;
       // + entre dois cartões: novo segmento nessa posição, começando no fim do anterior (mesmo sentido e faixa)
@@ -7276,6 +7436,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       else if(a==='xed'){const x0=CM.extras.find(x=>x.id===b.dataset.id);if(x0)cmDlg('Editar extra',x0,'extra',x=>{Object.assign(x0,x);cmSave()})}
       else if(a==='xdel'){if(confirm('Excluir o segmento extra?')){CM.extras=CM.extras.filter(x=>x.id!==b.dataset.id);delete CM.applied[b.dataset.id];cmSave()}}
       else if(a==='ped'){const s=cmDisp()-cmNec();const t=`Pedido de CBUQ — ${CM.job==='BR373'?'BR-373':'BR-277'} ${brD(CM.date)}${CM.equipe?' — '+CM.equipe:''}\nFaltam ${fmt(-s,2)} t para os segmentos a aplicar (${fmt(cmNec(),2)} t necessárias; ${fmt(cmDisp(),2)} t disponíveis).`;navigator.clipboard.writeText(t).then(()=>toast('Pedido copiado.'),()=>toast(t))}
+      else if(a==='msgs')msgDlg();else if(a==='fotopdf')rdFotoPdf().catch(x=>toast('Não foi possível gerar o relatório: '+(x.message||x),6000));
       else if(a==='relprev')relPrev();else if(a==='prog')cmProg();else if(a==='novo'){if(confirm('Começar um apontamento novo? Os panos atuais serão apagados deste aparelho.')){const eq=CM.equipe;CM=cmNew();CM.equipe=eq;cmSave()}}
       else if(a==='savef'){const blob=new Blob([JSON.stringify(CM,null,1)],{type:'application/json'});const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=`apontamento-massa-${CM.job}-${CM.date}.json`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
       else if(a==='open'){// o campo fica na página até a escolha terminar: solto, o Android (WebView do APK) pode descartá-lo e a seleção não chega
@@ -7293,7 +7454,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     let CMDIRTY=null;
     root.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.fi==null)return;const f=CM.fres[+t.dataset.fi];if(!f)return;const v=n(t.value);if(v==null)return;
       const xi0=t.dataset.fk==='length'&&cmContra(f)?cmPos(cmXI(f)):null;
-      f[t.dataset.fk]=t.dataset.fk==='thickness'?v/100:v;if(xi0!=null&&v>0)cmSetX(f,xi0,v);f.mexeu=true;store.set(CMK,CM);const art=t.closest('.cm-seg');const ms=art&&art.querySelector('.cm-mass');if(ms)ms.textContent=fmt(mas(f),2)+' t';
+      f[t.dataset.fk]=t.dataset.fk==='thickness'?v/100:v;if(xi0!=null&&v>0)cmSetX(f,xi0,v);f.mexeu=true;cmStore();const art=t.closest('.cm-seg');const ms=art&&art.querySelector('.cm-mass');if(ms)ms.textContent=fmt(mas(f),2)+' t';
       if(t.dataset.fk==='length'&&art){for(const [q,val] of [['[data-xi]',cmXI(f)],['[data-xf]',cmXF(f)]]){const el=art.querySelector(q);if(el&&el!==document.activeElement){el.value=val;el.classList.remove('bad')}}const er=art.querySelector('.cm-fimerr');if(er)er.remove()}
       let ac=0;root.querySelectorAll('.cm-list .cm-seg').forEach(el=>{const g=CM.fres[+el.dataset.i];const fo=g&&g.naoFres&&!g.envio;if(!fo)ac+=g?mas(g)||0:0;const b=el.querySelector('.cm-acc');if(b)b.textContent=fo?'fora da conta':fmt(ac,2)+' t'});CMDIRTY=art});
     // início e fim do pano em linha, no sentido da execução: início → mantém o comprimento e move o fim; fim → recalcula o comprimento
@@ -7308,7 +7469,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       cmSetX(f,xi,L);f.mexeu=true;cmSave()});
     // tocar e segurar o cartão (~0,4 s) seleciona o segmento; arrastando para cima ou para baixo muda a posição na sequência
     let DG=null,DGskip=0;
-    const dgOk=t=>!t.closest('input,select,textarea,button,a,label,.cm-act');
+    const dgOk=t=>!rdRO()&&!t.closest('input,select,textarea,button,a,label,.cm-act');
     const dgStart=(x,y,t)=>{const art=t.closest('.cm-list .cm-seg, .dn-list .dn-card:not(.lock)');if(!art||!dgOk(t))return;const st={art,x0:x,y0:y,y,on:false};st.tm=setTimeout(()=>dgOn(st),420);DG=st};
     function dgOn(st){if(DG!==st)return;const list=st.art.parentElement,ck=st.art.classList.contains("dn-card")?"dn-card":"cm-seg",cards=[...list.children].filter(c=>c.classList.contains(ck)),sc=st.art.closest('.cscroll')||document.scrollingElement;
       st.on=true;st.list=list;st.cards=cards;st.i=cards.indexOf(st.art);st.j=st.i;st.sc=sc;st.s0=sc.scrollTop;const gap=parseFloat(getComputedStyle(list).rowGap)||8;
@@ -7321,7 +7482,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       let j=0;st.mids.forEach((m,k)=>{if(k!==st.i&&m<c)j++});st.j=j;
       st.cards.forEach((el,k)=>{if(k===st.i)return;const sh=k>st.i&&k<=j?-st.h:k<st.i&&k>=j?st.h:0;el.style.transform=sh?`translateY(${sh}px)`:''})}
     function dgEnd(){const st=DG;DG=null;if(!st)return;clearTimeout(st.tm);if(!st.on)return;clearInterval(st.iv);DGskip=Date.now();
-      st.cards.forEach(el=>{el.style.transform=''});st.art.classList.remove('cm-drag');st.list.classList.remove('cm-dragging');if(st.j!==st.i){if(st.art.classList.contains('dn-card')){const L=CM.drn||[];const [d]=L.splice(st.i,1);L.splice(st.j,0,d);store.set(CMK,CM);cmRenderKeep()}else cmMove(st.i,st.j)}}
+      st.cards.forEach(el=>{el.style.transform=''});st.art.classList.remove('cm-drag');st.list.classList.remove('cm-dragging');if(st.j!==st.i){if(st.art.classList.contains('dn-card')){const L=CM.drn||[];const [d]=L.splice(st.i,1);L.splice(st.j,0,d);cmStore();cmRenderKeep()}else cmMove(st.i,st.j)}}
     root.addEventListener('touchstart',e=>{if(e.touches.length===1)dgStart(e.touches[0].clientX,e.touches[0].clientY,e.target)},{passive:true});
     root.addEventListener('touchmove',e=>{if(!DG)return;if(DG.on)e.preventDefault();dgMove(e.touches[0].clientY)},{passive:false});
     root.addEventListener('touchend',dgEnd);root.addEventListener('touchcancel',dgEnd);
@@ -7338,7 +7499,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
         const sm=drnTot([d]).sm,t=c.querySelector('.dn-tot');if(t)t.innerHTML=dnTotH(d);
         const h=c.querySelector('.dn-sh span');if(h)h.textContent=`${(d.sai||[]).length} saída${(d.sai||[]).length===1?'':'s'} · ${fmt(sm,2)} m · prof. ${fmt(DRN_PROF[d.tipo]||0.6,2)} m`});
       const T=drnTot(dnConta(CM.drn)),k=root.querySelector('.dn-kpis');if(k)k.innerHTML=`<div><b>${fmt(T.dr,2)} m</b><span>Dreno raso (0,60 m)</span></div><div><b>${fmt(T.dp,2)} m</b><span>Dreno profundo (1,40 m)</span></div><div><b>${fmt(T.sm,2)} m</b><span>${T.ns} saída${T.ns===1?'':'s'} de dreno</span></div><div><b>${fmt(T.dr+T.dp+T.sm,2)} m</b><span>Total do dia</span></div>`};
-    const dnSave=re=>{store.set(CMK,CM);if(re==='full')cmRenderKeep();else dnPatch()};
+    const dnSave=re=>{cmStore();if(re==='full')cmRenderKeep();else dnPatch()};
     root.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!isDrn())return;
       if(t.id==='dnLarg'){const v=n(t.value);CM.dLarg=v;const m=store.get('drnLarg',{})||{};m[CM.equipe||'_']=v;store.set('drnLarg',m);dnSave(true);return}
       const d=(CM.drn||[])[+t.dataset.i];if(!d||d.envio)return;
@@ -7360,16 +7521,19 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       if(a==='sdel'){d.sai.splice(+b.dataset.j,1);d.mexeu=true;dnSave('full')}});
     // RMP no card: abre a camada de patologia e fotos
     root.addEventListener('click',e=>{const b=e.target.closest('[data-rmpdlg]');if(b&&root.contains(b))rmpDlg(b.dataset.rmpdlg)});
+    root.addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(b&&root.contains(b))phDlg(b.dataset.ph)});
+    root.addEventListener('focusout',()=>{if(RS&&RS.defer)setTimeout(()=>{const a=document.activeElement;if(RS&&RS.defer&&!(a&&root.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))cmRender()},350)});
+    window.addEventListener('online',()=>{if(Router.cur()==='rdo')cmRenderKeep()});window.addEventListener('offline',()=>{if(Router.cur()==='rdo')cmRenderKeep()});
     // massa usinada e densidade aparecem no topo e no fim do RDO: os dois campos são o mesmo valor, um preenche o outro
     const SYNC={usinado:'cmUsi',density:'cmDens'};
     root.addEventListener('input',e=>{const t=e.target;let k=null;for(const [kk,id] of Object.entries(SYNC))if(t.id===id||(t.dataset&&t.dataset.relcm===kk))k=kk;if(!k)return;
       const v=t.value;for(const o of [$(SYNC[k]),...root.querySelectorAll(`[data-relcm="${k}"]`)])if(o&&o!==t&&o.value!==v)o.value=v;
-      if(t.id===SYNC[k]){const x=v===''?0:parseFloat(v);CM[k]=isFinite(x)?x:0;store.set(CMK,CM);relUpd()}});
+      if(t.id===SYNC[k]){const x=v===''?0:parseFloat(v);CM[k]=isFinite(x)?x:0;cmStore();relUpd()}});
     root.addEventListener('change',e=>{const t=e.target;const ids={cmDens:'density',cmUsi:'usinado',cmTT:'trucksTotal',cmTN:'truckNo',cmAc:'accum',cmLeft:'truckLeft',cmTol:'tolerance'};
       if(ids[t.id]){CM[ids[t.id]]=n(t.value);cmSoft();return}if(t.id==='cmPl'){CM.plate=t.value.trim();cmSoft();return}if(t.id==='cmFull'){CM.truckFull=t.value==='1';cmSave();return}
       if(t.id==='cmPW'){CM.planWidth=n(t.value);cmSoft();return}if(t.id==='cmPT'){CM.planThickness=(n(t.value)||5)/100;cmSoft();return}
-      if(t.id==='cmJob'){CM.job=t.value;cmSave();return}if(t.id==='cmEq'){CM.equipe=t.value;store.set(CMK,CM);cmRender();return}if(t.id==='cmDt'){CM.date=t.value;store.set(CMK,CM);return}if(t.id==='cmResp'){CM.resp=t.value;store.set(CMK,CM);return}
-      if(t.dataset&&t.dataset.fmot!=null){const f=CM.fres[+t.dataset.fmot];if(f){f.motivo=t.value;store.set(CMK,CM)}return}
+      if(t.id==='cmJob'){CM.job=t.value;cmSave();return}if(t.id==='cmEq'){CM.equipe=t.value;cmStore();cmRender();return}if(t.id==='cmDt'){CM.date=t.value;cmStore();return}if(t.id==='cmResp'){CM.resp=t.value;cmStore();return}
+      if(t.dataset&&t.dataset.fmot!=null){const f=CM.fres[+t.dataset.fmot];if(f){f.motivo=t.value;cmStore()}return}
       if(t.dataset&&t.dataset.fi!=null){cmSoft();return}
       const apx=t.closest('[data-cmap]');if(apx){if(apx.checked)CM.applied[apx.dataset.cmap]=true;else delete CM.applied[apx.dataset.cmap];cmSave()}})}
   // Histórico de programações → RDO de massa: os panos programados viram os segmentos do dia, com o programado guardado como referência
@@ -7391,38 +7555,40 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     const H=window.HistStore?window.HistStore.all():[];const tl=String(tag||'').toLowerCase();if(tl&&H.some(h=>!h.excluido&&String(h.busca||'').includes(tl)))return {st:'Programado',c:'prog',t:'Já está numa programação do histórico'};
     if(pl+rv>0.5){const sd=gp.reduce((s,[p,q])=>s+q-p,0);return {st:`Parcial · saldo ${fmt(sd,0)} m`,c:'par',gaps:gp,t:`Executado em ${fmt(pl+rv,1)} de ${fmt(len,1)} m; a programação oferece só o que falta executar`}}return null}catch(e){return null}};
   window.__cmFromHist=function(sum,data){const k=sum.srck==='B4'?'B4':'B23',src=srcOf(k);if(!src)return 'Base do projeto não carregada neste aparelho.';
+    // RDO único por equipe e dia: se é o mesmo que já está aberto, só continua; senão monta a partir da programação e o sincronismo junta com o do banco
+    {const enc0=norm(sum.encarregado||String(sum.equipe||'').split(/\s+/).slice(1).join(' ')),eq0=EQUIPES.find(e=>enc0&&norm(e).endsWith(enc0))||sum.equipe,rid0=dia()?rdRid(sum.data,eq0):null;if(rid0&&CM.rid===rid0){if(!RS||RS.rid!==rid0)rdSyncStart();return ''}}
     const KCM=new Map(((data.calc&&data.calc.src&&data.calc.src.manual)||[]).map(m=>[String(m.id),m.cls||''])),clsOf=r=>r.cls||KCM.get(String(r.tag))||'';
     const LN={F1:1,F23:2,AC:3},rows=(data.rows||[]).filter(r=>r.k==='pav'&&r.len>0&&r.w>0&&r.e>0),drows=(data.rows||[]).filter(r=>r.k==='drn'&&r.len>0);
     if(drows.length&&(/dreno/i.test(String(sum.equipe||''))||!rows.length))return drnFromHist(sum,data,drows,k,src,clsOf);
     if(!rows.length)return 'Esta programação não tem panos de pavimentação com largura e espessura.';
-    if(CM.fres.length&&CM.fres.some(f=>f.mexeu&&!f.envio)&&!confirm('O RDO deste aparelho tem segmentos executados ainda não enviados. Substituir pela programação escolhida?'))return 'cancelado';
+    if(!CM.rid&&CM.fres.length&&CM.fres.some(f=>f.mexeu&&!f.envio)&&!confirm('O RDO deste aparelho tem segmentos executados ainda não enviados. Substituir pela programação escolhida?'))return 'cancelado';
     const fres=[];let prev=null;for(const r of rows.sort((a,b)=>a.ord-b.ord)){const L0=src.LANES[r.L];if(!L0||!LN[L0.grp])continue;const dir=L0.side==='D'?'Decrescente':'Crescente',start=src.Data.nameAt(dir==='Decrescente'?r.b:r.a);
-      const pj=cmProjAt(k,r.L,r.a);const f={id:cmId(),tag:r.tag,...(r.serial?{serial:String(r.serial)}:{}),start,direction:dir,lane:LN[L0.grp],length:Math.round(r.len*100)/100,width:Math.round(r.w*1e4)/1e4,thickness:Math.round(r.e*1e4)/1e6,
+      const pj=cmProjAt(k,r.L,r.a);const f={id:rdPid(sum,r),tag:r.tag,...(r.serial?{serial:String(r.serial)}:{}),start,direction:dir,lane:LN[L0.grp],length:Math.round(r.len*100)/100,width:Math.round(r.w*1e4)/1e4,thickness:Math.round(r.e*1e4)/1e6,
         sequential:!!prev&&prev.direction===dir&&prev.lane===LN[L0.grp]&&cmEndK(k,prev)===start,espProjeto:pj&&pj.esp!=null?pj.esp:Math.round(r.e*1e4)/1e6,solucao:r.code||'',campo:false,...(r.manual?{adic:true,...(clsOf(r)?{classe:String(clsOf(r))}:{})}:{}),...(r.x&&r.x!==L0.side?{exec:r.x==='C'?'Crescente':'Decrescente'}:{})};
       f.prog={start,length:f.length,width:f.width,thickness:f.thickness};fres.push(f);prev=f}
     const I=data.info||{},enc=norm(sum.encarregado||String(sum.equipe||'').split(/\s+/).slice(1).join(' ')),eqA=EQUIPES.find(e=>enc&&norm(e).endsWith(enc))||sum.equipe;
     relSnap();const RP=relPadrao(eqA);
     CM=Object.assign(cmNew(),{job:k==='B4'?'BR373':'BR277',date:sum.data,equipe:eqA,resp:I.resp||I.encarregado||'',density:+(data.calc&&data.calc.params&&data.calc.params.dens)||2.528,fres,
-      progRef:{id:sum.id,data:sum.data,equipe:sum.equipe,n:fres.length,t:fres.reduce((a,f)=>a+mas(f),0)}});CM.progRef.t=fres.reduce((a,f)=>a+f.length*f.width*f.thickness*CM.density,0);if(RP)CM.rel=RP;if(data.calc&&data.calc.params&&data.calc.params.massa)REL().projeto=data.calc.params.massa;CMTAB='fres';store.set('massa.tab','fres');store.set(CMK,CM);return ''};
+      progRef:{id:sum.id,data:sum.data,equipe:sum.equipe,n:fres.length,t:fres.reduce((a,f)=>a+mas(f),0)},...(dia()?{rid:rdRid(sum.data,eqA)}:{})});CM.progRef.t=fres.reduce((a,f)=>a+f.length*f.width*f.thickness*CM.density,0);if(RP)CM.rel=RP;if(data.calc&&data.calc.params&&data.calc.params.massa)REL().projeto=data.calc.params.massa;CMTAB='fres';store.set('massa.tab','fres');store.set(CMK,CM);rdSyncStart();return ''};
   // programação de drenagem → RDO de dreno: dreno longitudinal (DR raso / DP profundo) com as saídas da programação
   function drnFromHist(sum,data,drows,k,src,clsOf){clsOf=clsOf||(r=>r.cls||'');
-    if((CM.drn||[]).some(d=>d.mexeu&&!d.envio)&&!confirm('O RDO deste aparelho tem drenos apontados ainda não enviados. Substituir pela programação escolhida?'))return 'cancelado';
+    if(!CM.rid&&(CM.drn||[]).some(d=>d.mexeu&&!d.envio)&&!confirm('O RDO deste aparelho tem drenos apontados ainda não enviados. Substituir pela programação escolhida?'))return 'cancelado';
     const drn=[];for(const r of drows.slice().sort((a,b)=>a.ord-b.ord)){const L0=src.LANES[r.L]||{},dec=L0.side==='D',dir=dec?'Decrescente':'Crescente',start=src.Data.nameAt(dec?r.b:r.a);
       let sai=(r.sai||[]).map((e,j)=>({id:cmId(),est:String(e),comp:Math.round((+((r.saiL||[])[j]??8)||0)*100)/100}));
       // programação salva antes de guardar as saídas: saídas pelo projeto (comprimento padrão da programação, 8 m)
       if(!Array.isArray(r.sai)&&src.Data.saidaAt){const i0=Math.max(0,Math.floor((r.a-src.ODO[0])/20+1e-6)),i1=Math.min(src.R.length-1,Math.ceil((r.b-src.ODO[0])/20-1e-6)-1),o=[];
         for(let i=i0;i<=i1;i++)if(src.Data.saidaAt(L0.side,i))o.push(i);if(dec)o.reverse();sai=o.map(i=>({id:cmId(),est:String(src.R[i][0]),comp:8}))}
-      const d={id:cmId(),...(r.tag?{tag:r.tag}:{}),tipo:r.code==='DP'?'DP':'DR',start,direction:dir,length:Math.round(r.len*100)/100,serial:String(r.serial||''),obs:String(r.obs||''),sai,...(r.manual?{adic:true,...(clsOf(r)?{classe:String(clsOf(r))}:{})}:{})};
+      const d={id:rdPid(sum,r),...(r.tag?{tag:r.tag}:{}),tipo:r.code==='DP'?'DP':'DR',start,direction:dir,length:Math.round(r.len*100)/100,serial:String(r.serial||''),obs:String(r.obs||''),sai,...(r.manual?{adic:true,...(clsOf(r)?{classe:String(clsOf(r))}:{})}:{})};
       d.prog={start,length:d.length,n:sai.length};drn.push(d)}
     const I=data.info||{},enc=norm(sum.encarregado||String(sum.equipe||'').split(/\s+/).slice(1).join(' ')),eqA=EQUIPES.find(e=>enc&&norm(e).endsWith(enc))||EQUIPES.find(e=>/dreno/i.test(e))||sum.equipe;
     relSnap();const RP=relPadrao(eqA),LG=(store.get('drnLarg',{})||{})[eqA];
     CM=Object.assign(cmNew(),{job:k==='B4'?'BR373':'BR277',date:sum.data,equipe:eqA,resp:I.resp||I.encarregado||'',modo:'dreno',drn,dLarg:LG??null,fres:[],
-      progRef:{id:sum.id,data:sum.data,equipe:sum.equipe,n:drn.length,m:drn.reduce((a,d)=>a+d.length+d.sai.reduce((x,s)=>x+(+s.comp||0),0),0)}});if(RP)CM.rel=RP;
-    CMTAB='fres';store.set('massa.tab','fres');store.set(CMK,CM);return ''}
+      progRef:{id:sum.id,data:sum.data,equipe:sum.equipe,n:drn.length,m:drn.reduce((a,d)=>a+d.length+d.sai.reduce((x,s)=>x+(+s.comp||0),0),0)},...(dia()?{rid:rdRid(sum.data,eqA)}:{})});if(RP)CM.rel=RP;
+    CMTAB='fres';store.set('massa.tab','fres');store.set(CMK,CM);rdSyncStart();return ''}
   function cmProjAt(k,L,s){const src=srcOf(k);const p=src&&src.PANOS.find(p=>p.L===L&&src.ODO[p.i0]<=s+0.01&&s<src.ODO[p.i1]+20-0.01);if(!p)return null;const e=espProj(p,k);return {code:projCode(p,k),esp:e!=null?e/100:null}}
   function cmEndK(k,f){const src=srcOf(k);if(!src)return '';const r=src.Data.parseKm(String(f.start).replace(',','.'));if(r.err)return '';return src.Data.nameAt(f.direction==='Decrescente'?r.s-f.length:r.s+f.length)}
   window.__CM={get:()=>CM,load:d=>cmLoad(d,false),rmp:()=>{cmRmp();return CM.fres.map(f=>f.rmp)}};
-  function rdInit(){if(!$('rdRoot')||rdInit.ok)return;rdInit.ok=1;cmBind();
+  function rdInit(){if(!$('rdRoot')||rdInit.ok)return;rdInit.ok=1;cmBind();if(CM&&CM.rid&&(!RS||RS.rid!==CM.rid))rdSyncStart();
     {const d=$('rdExtDlg'),cl=()=>{d.hidden=true};$('rdExtBtn').onclick=()=>{d.hidden=false};$('rdExtX').onclick=cl;d.addEventListener('click',e=>{if(e.target===d)cl()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!d.hidden)cl()})}cmRender();$('rdEq').innerHTML='<option value="">Selecione…</option>'+EQUIPES.map(e=>`<option>${e}</option>`).join('');
     $('rdFile').onchange=e=>rdFile(e.target.files[0]);$('rdXls').onclick=rdXls;rdApp();
     $('rdList').addEventListener('click',async e=>{const b=e.target.closest('button');

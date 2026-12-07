@@ -290,6 +290,23 @@ await t('RDO: configuração só o administrador grava',()=>assertFails(setDoc(d
   await t('Responsáveis: quem valida desativa',()=>assertSucceeds(updateDoc(doc(lp('rdoval'),'assinantes',PID),{ativo:false})));
   await t('Responsáveis: desativado não altera o próprio cadastro',()=>assertFails(updateDoc(doc(anon,'assinantes',PID),{nome:'Bruno C. Lima',funcao:'x1',assinatura:PNG,perfil_em:4})));
   await t('Responsáveis: quem valida exclui',()=>assertSucceeds(deleteDoc(doc(lp('rdoval'),'assinantes',PID))))}
+// RDO compartilhado (um por equipe e dia): apontador altera; qualidade só fotos e comentários
+{await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
+    await setDoc(doc(d,'users','rdapt'),{email:'apt@x.com',name:'Apt',profile:null,custom:true,perms:{rdo:{view:true,create:true}},active:true,invited:true});
+    await setDoc(doc(d,'users','rdqual'),{email:'qual@x.com',name:'Qual',profile:null,custom:true,perms:{rdo:{view:true}},active:true,invited:true});
+    await setDoc(doc(d,'users','rdsemfoto'),{email:'sf@x.com',name:'SF',profile:null,custom:true,perms:{rdo:{view:true,f:{foto:false,coment:false}}},active:true,invited:true});
+    await setDoc(doc(d,'users','rdsemseg'),{email:'ss@x.com',name:'SS',profile:null,custom:true,perms:{rdo:{view:true,create:true,f:{seg:false}}},active:true,invited:true})});
+  const A=ctx('rdapt','apt@x.com'),Q=ctx('rdqual','qual@x.com'),SF=ctx('rdsemfoto','sf@x.com'),SS=ctx('rdsemseg','ss@x.com'),RID='2026-12-07__Equipe_X';
+  await t('RDO compartilhado: apontador cria o RDO do dia e grava segmentos',async()=>{await assertSucceeds(setDoc(doc(A,'rdo_dia',RID),{id:RID,data:'2026-12-07',h:{usinado:'10'}},{merge:true}));await assertSucceeds(setDoc(doc(A,'rdo_dia',RID,'itens','p1'),{id:'p1',k:'pav',ord:0,v:'{}'}))});
+  await t('RDO compartilhado: qualidade lê, mas não altera segmentos',async()=>{await assertSucceeds(getDoc(doc(Q,'rdo_dia',RID,'itens','p1')));await assertFails(setDoc(doc(Q,'rdo_dia',RID,'itens','p1'),{id:'p1',k:'pav',ord:0,v:'{"x":1}'}))});
+  await t('RDO compartilhado: sem a funcionalidade "seg" não altera segmentos',()=>assertFails(setDoc(doc(SS,'rdo_dia',RID,'itens','p2'),{id:'p2',k:'pav',ord:1,v:'{}'})));
+  await t('RDO compartilhado: qualidade adiciona foto (miniatura + foto grande)',()=>{const b=writeBatch(Q);b.set(doc(Q,'rdo_dia',RID,'fotos','f1'),{id:'f1',seg:'p1',cls:'durante',sub:'Fresagem',th:'data:x',por:'qual@x.com'});b.set(doc(Q,'rdo_fotos','f1'),{id:'f1',rid:RID,img:'data:y',por:'qual@x.com'});return assertSucceeds(b.commit())});
+  await t('RDO compartilhado: foto com classificação inválida é recusada',()=>assertFails(setDoc(doc(Q,'rdo_dia',RID,'fotos','f2'),{id:'f2',seg:'p1',cls:'outra',th:'x',por:'qual@x.com'})));
+  await t('RDO compartilhado: sem a funcionalidade "foto" não adiciona foto',()=>assertFails(setDoc(doc(SF,'rdo_dia',RID,'fotos','f3'),{id:'f3',seg:'p1',cls:'antes',th:'x',por:'sf@x.com'})));
+  await t('RDO compartilhado: foto em nome de outra pessoa é recusada',()=>assertFails(setDoc(doc(Q,'rdo_dia',RID,'fotos','f4'),{id:'f4',seg:'p1',cls:'antes',th:'x',por:'apt@x.com'})));
+  await t('RDO compartilhado: qualidade comenta; sem "coment" não comenta',async()=>{await assertSucceeds(setDoc(doc(Q,'rdo_dia',RID,'msgs','m1'),{id:'m1',txt:'ok',por:'qual@x.com',em:1}));await assertFails(setDoc(doc(SF,'rdo_dia',RID,'msgs','m2'),{id:'m2',txt:'ok',por:'sf@x.com',em:1}))});
+  await t('RDO compartilhado: apontador exclui foto de outra pessoa',async()=>{await assertSucceeds(deleteDoc(doc(A,'rdo_dia',RID,'fotos','f1')));await assertSucceeds(deleteDoc(doc(A,'rdo_fotos','f1')))});
+  await t('RDO compartilhado: sem permissão do RDO não lê',()=>assertFails(getDoc(doc(ctx('outracoisa','oc@x.com'),'rdo_dia',RID))))}
 await env.cleanup();
 const ok=results.filter(r=>r[0]==='OK').length;
 const txt=`Regras do Firestore: ${ok}/${results.length} testes OK\n\n`+results.map(r=>r.join('  ')).join('\n')+'\n';
