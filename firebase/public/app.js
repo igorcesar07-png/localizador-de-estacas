@@ -5310,7 +5310,7 @@ const PROD=(function(){
   function rdMsgCount(){const el=$('rdMsgN');if(!el||!RS)return;const seen=(store.get('rdMsgSeen',{})||{})[RS.rid]||0,me=(dia()||{}).me||{},n=RS.msg.filter(m=>(m.em||0)>seen&&m.por!==me.email).length;el.textContent=n?`(${n})`:'';el.classList.toggle('new',!!n)}
   const phAll=()=>{const ft=(RS&&RS.ft)||[],ids=new Set(ft.map(f=>f.id));return [...ft,...((RS&&RS.loc)||[]).filter(f=>!ids.has(f.id))]};
   const PH_CLS=[['antes','Antes'],['durante','Durante'],['depois','Depois']],PH_SUB=['Fresagem','Fundo de caixa','Pintura de ligação','Aplicação','Compactação','Pintura de faixa'];
-  const phBtn=id=>CM.rid&&dia()?`<button type="button" class="cm-phb" data-ph="${esc(String(id))}" data-ro-ok>📷 Fotos <b data-phn="${esc(String(id))}">${(()=>{const n=phAll().filter(f=>f.seg===String(id)).length;return n?`(${n})`:''})()}</b></button>`:'';
+  const phBtn=id=>CM.rid&&dia()?`<button type="button" class="cm-phb" data-ph="${esc(String(id))}" data-ro-ok>📷 Fotos <b data-phn="${esc(String(id))}">${(()=>{const n=phAll().filter(f=>f.seg===String(id)).length;return n?`(${n})`:''})()}</b><i class="ph-sug" data-phs="${esc(String(id))}" hidden></i></button>`:'';
   const segLbl=id=>{const i=CM.fres.findIndex(f=>String(f.id)===id);if(i>=0){const f=CM.fres[i];return `Pano ${i+1} · ${cmXI(f)} → ${cmXF(f)} · ${f.direction==='Decrescente'?'↓':'↑'} ${LANE_N[f.lane]||''}`}
     const j=(CM.drn||[]).findIndex(d=>String(d.id)===id);if(j>=0){const d=CM.drn[j];return `Dreno ${j+1} · ${d.start} → ${dnFim(d)} · ${DRN_NOME[d.tipo]||''}`}return 'Segmento'};
   const hm=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
@@ -5323,38 +5323,81 @@ const PROD=(function(){
     Promise.resolve(o.load&&o.load()).then(src=>{if(src)im.src=src;ld.textContent=src?'':'Foto grande indisponível agora (sem internet?). Mostrando a miniatura.';if(src)ld.remove()},()=>{ld.textContent='Não foi possível baixar a foto grande. Mostrando a miniatura.'});
     d.onclick=async e=>{const b=e.target.closest('[data-v]');if(e.target===d||(b&&b.dataset.v==='x')){d.hidden=true;d.innerHTML='';return}
       if(b&&b.dataset.v==='del'){if(!confirm('Excluir esta foto? Ela sai do RDO para todos.'))return;try{await o.onDel()}catch(x){toast('Não foi possível excluir: '+(x.message||x),5000);return}d.hidden=true;d.innerHTML=''}}}
-  // fotos do segmento: antes, durante (com etapa) e depois
+  // ----- fotos do app (página Foto georreferenciada) sugeridas para cada segmento -----
+  // sugestão = foto do dia do RDO (ou de hoje) com estaca dentro do segmento (±10 m), mesmo sentido e faixa compatível; só entra depois de classificada
+  const FX_OK={1:['Faixa 1'],2:['Faixa 2','Faixa 2/3','Faixa 3'],3:['Acostamento']};
+  const dayOf=t=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+  let GALC=null;
+  async function galList(force){if(!window.FotoGeo||!window.FotoGeo.listar)return [];if(!force&&GALC&&Date.now()-GALC.t<20000)return GALC.list;const list=await window.FotoGeo.listar();GALC={t:Date.now(),list};return list}
+  const gKey=g=>'gal_'+(g.id!=null?g.id:'')+'_'+(g.t||0);
+  function segRange(id){const f=CM.fres.find(x=>String(x.id)===id);if(f){const a=cmPos(f.start),b=cmPos(cmEnd(f));return a!=null&&b!=null?{lo:Math.min(a,b),hi:Math.max(a,b),dir:f.direction,lane:f.lane}:null}
+    const d=(CM.drn||[]).find(x=>String(x.id)===id);if(d){const a=cmPos(d.start),b=cmPos(dnFim(d));return a!=null&&b!=null?{lo:Math.min(a,b),hi:Math.max(a,b),dir:d.direction,lane:null}:null}return null}
+  const sugNo=()=>new Set(((store.get('rdSugNo',{})||{})[CM.rid])||[]);
+  function galSug(id,list){const R0=segRange(id);if(!R0)return [];const job=CM.job==='BR373'?'B4':'277',hoje=dayOf(Date.now()),used=new Set(phAll().map(f=>f.gid).filter(Boolean)),skip=sugNo();
+    return list.filter(g=>{if(!g.stake||!g.t||!g.blob)return false;const dd=dayOf(g.t);if(dd!==CM.date&&dd!==hoje)return false;
+      const rk=g.rod?(/373/.test(g.rod)?'B4':'277'):'277';if(rk&&rk!==job)return false;
+      if(g.sent&&R0.dir&&g.sent!==R0.dir)return false;if(R0.lane&&g.faixa&&!(FX_OK[R0.lane]||[]).includes(g.faixa))return false;
+      const p=cmPos(g.stake);if(p==null||p<R0.lo-10||p>R0.hi+10)return false;const k=gKey(g);return !used.has(k)&&!skip.has(k)})}
+  async function rdGalScan(force){if(!CM.rid||!dia()||!RS)return;let list=[];try{list=await galList(force)}catch(e){}RS.sug={};
+    for(const id of [...CM.fres.map(f=>String(f.id)),...(CM.drn||[]).map(d=>String(d.id))])RS.sug[id]=galSug(id,list);
+    document.querySelectorAll('[data-phs]').forEach(el=>{const n=((RS&&RS.sug&&RS.sug[el.dataset.phs])||[]).length;el.textContent=n?`💡 ${n} sugest${n>1?'ões':'ão'}`:'';el.hidden=!n})}
+  // fotos do segmento: primeiro a foto (câmera, fotos do app, galeria do celular ou sugestão); depois a classificação (antes / durante + etapa / depois)
   function phDlg(seg){const D=dia();if(!D||!CM.rid)return;let d=$('cmPhDlg');if(!d){d=document.createElement('div');d.id='cmPhDlg';d.className='pd-dlg';document.body.appendChild(d)}
-    let cls='antes',sub='';const drn=(CM.drn||[]).some(x=>String(x.id)===seg);
-    const draw=()=>{const L=phAll().filter(f=>f.seg===seg).sort((a,b)=>(a.em||0)-(b.em||0)),me=D.me.email;
-      const grp=c=>{const l=L.filter(f=>f.cls===c);if(!l.length)return '';return `<div class="ph-grp"><b>${PH_CLS.find(x=>x[0]===c)[1]} <small>(${l.length})</small></b><div class="ph-ths">${l.map(f=>`<button type="button" class="ph-th" data-pv="${esc(f.id)}" title="${esc((f.sub?f.sub+' · ':'')+(f.nome||f.por||''))}"><img src="${f.th}" alt="Foto ${esc(f.sub||c)}">${f.sub?`<span>${esc(f.sub)}</span>`:''}${f.__pend?'<i title="Aguardando internet">⏳</i>':''}</button>`).join('')}</div></div>`};
-      d.innerHTML=`<div class="pd-dbox cm-box ph-dlg"><h3>Fotos · ${esc(segLbl(seg))}</h3>
-        ${D.canFoto?`<div class="ph-cls" role="group" aria-label="Classificação da foto">${PH_CLS.map(([k,t])=>`<button type="button" class="cm-chip${cls===k?' on':''}" data-cls="${k}">${t}</button>`).join('')}</div>
-        ${cls==='durante'&&!drn?`<div class="ph-cls" role="group" aria-label="Etapa">${PH_SUB.map(s=>`<button type="button" class="cm-chip${sub===s?' on':''}" data-sub="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:''}
-        <div class="pd-acts"><button type="button" class="pd-b pri" data-cam="1">📷 Tirar foto</button><button type="button" class="pd-b" data-gal="1">Galeria</button></div>`:'<p class="pd-note">Seu perfil não adiciona fotos ao RDO.</p>'}
-        ${L.length?PH_CLS.map(([c])=>grp(c)).join(''):'<p class="pd-note">Nenhuma foto neste segmento ainda.</p>'}
-        <p class="pd-note">Toque na miniatura para ver a foto e, se precisar, excluir. Sem internet, as fotos sobem quando a conexão voltar.</p>
-        <div class="pd-acts"><button type="button" class="pd-b" data-x="1">Fechar</button></div></div>`;d.hidden=false};
-    d.__draw=draw;draw();
-    const add=async list=>{if(cls==='durante'&&!drn&&!sub){toast('Escolha a etapa da foto "Durante" (fresagem, fundo de caixa…).',5000);return}let ok=0,er='';
-      for(let n=0;n<list.length;n++){toast(`Preparando foto ${n+1} de ${list.length}…`,8000);
-        try{const P=await window.__rmPrep(list[n]),id=window.__rmNewId(),m={id,seg,cls,sub:cls==='durante'?sub:'',th:P.th};
-          const pr=D.foto(CM.rid,m,P.data);RS.loc.push({...m,em:Date.now(),por:D.me.email,nome:D.me.nome,__pend:true});draw();rdPhCounts();
-          pr.catch(x=>{if(RS)RS.loc=RS.loc.filter(f=>f.id!==id);toast('O servidor recusou a foto: '+(x.message||x),8000);if(d.__draw&&!d.hidden)d.__draw();rdPhCounts()});
+    const drn=(CM.drn||[]).some(x=>String(x.id)===seg);let step='list',pend=[],cls='',sub='',sel=new Set(),appL=[],busy=false;const URLS=new Map();
+    const url=g=>{const k=gKey(g);if(!URLS.has(k))URLS.set(k,URL.createObjectURL(g.blob));return URLS.get(k)};
+    const fin=()=>{for(const u of URLS.values())URL.revokeObjectURL(u);URLS.clear();for(const p of pend)if(p.u)URL.revokeObjectURL(p.u);pend=[];d.hidden=true;d.innerHTML=''};
+    const gLbl=g=>`${g.stake||'sem estaca'}${g.sent?' · '+g.sent:''}${g.faixa?' · '+g.faixa:''} · ${hm(g.t)}`;
+    const draw=()=>{const me=D.me.email;let h='';
+      if(step==='cls'){const ready=cls&&(cls!=='durante'||drn||sub);
+        h=`<h3>Classificar ${pend.length>1?pend.length+' fotos':'a foto'} · ${esc(segLbl(seg))}</h3><div class="ph-pend">${pend.map(p=>`<img src="${p.u}" alt="Foto a anexar">`).join('')}</div>
+          <p class="ph-q">A foto é de qual momento do serviço?</p><div class="ph-cls" role="group" aria-label="Momento">${PH_CLS.map(([k,t])=>`<button type="button" class="cm-chip${cls===k?' on':''}" data-cls="${k}">${t}</button>`).join('')}</div>
+          ${cls==='durante'&&!drn?`<p class="ph-q">Qual etapa?</p><div class="ph-cls" role="group" aria-label="Etapa">${PH_SUB.map(s=>`<button type="button" class="cm-chip${sub===s?' on':''}" data-sub="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:''}
+          <div class="pd-acts"><button type="button" class="pd-b pri" data-ok="1"${ready&&!busy?'':' disabled'}>${busy?'Anexando…':'Anexar ao segmento'}</button><button type="button" class="pd-b" data-back="1"${busy?' disabled':''}>Cancelar</button></div>`}
+      else if(step==='app'){h=`<h3>Fotos do app · escolha as do segmento</h3><p class="pd-note">Fotos tiradas na página Foto georreferenciada neste aparelho (as mais recentes primeiro).</p>
+          ${appL.length?`<div class="ph-ths">${appL.map(g=>`<button type="button" class="ph-th${sel.has(gKey(g))?' on':''}" data-ag="${esc(gKey(g))}" title="${esc(gLbl(g))}"><img src="${url(g)}" alt="Foto do app"><span>${esc(g.stake||'sem estaca')}</span></button>`).join('')}</div>`:'<p class="pd-note">Nenhuma foto no app deste aparelho.</p>'}
+          <div class="pd-acts"><button type="button" class="pd-b pri" data-agok="1"${sel.size?'':' disabled'}>Classificar ${sel.size||''}</button><button type="button" class="pd-b" data-back="1">Voltar</button></div>`}
+      else{const L=phAll().filter(f=>f.seg===seg).sort((a,b)=>(a.em||0)-(b.em||0)),S=(RS.sug&&RS.sug[seg])||[];
+        const grp=c=>{const l=L.filter(f=>f.cls===c);if(!l.length)return '';return `<div class="ph-grp"><b>${PH_CLS.find(x=>x[0]===c)[1]} <small>(${l.length})</small></b><div class="ph-ths">${l.map(f=>`<button type="button" class="ph-th" data-pv="${esc(f.id)}" title="${esc((f.sub?f.sub+' · ':'')+(f.nome||f.por||''))}"><img src="${f.th}" alt="Foto ${esc(f.sub||c)}">${f.sub?`<span>${esc(f.sub)}</span>`:''}${f.__pend?'<i title="Aguardando internet">⏳</i>':''}</button>`).join('')}</div></div>`};
+        h=`<h3>Fotos · ${esc(segLbl(seg))}</h3>
+          ${D.canFoto?`<div class="pd-acts ph-src"><button type="button" class="pd-b pri" data-cam="1">📷 Tirar foto</button><button type="button" class="pd-b" data-app="1">🗂️ Fotos do app</button><button type="button" class="pd-b" data-gal="1">Galeria do celular</button></div>`:'<p class="pd-note">Seu perfil não adiciona fotos ao RDO.</p>'}
+          ${D.canFoto&&S.length?`<div class="ph-sugb"><b>💡 Sugestões das fotos do app <small>(${S.length})</small></b><small>Estaca dentro deste segmento, mesmo sentido e faixa, tiradas no dia do RDO ou hoje. Selecione e classifique para anexar.</small>
+            <div class="ph-ths">${S.map(g=>`<button type="button" class="ph-th${sel.has(gKey(g))?' on':''}" data-sg="${esc(gKey(g))}" title="${esc(gLbl(g))}"><img src="${url(g)}" alt="Sugestão"><span>${esc(g.stake)}</span></button>`).join('')}</div>
+            <div class="pd-acts"><button type="button" class="pd-b pri" data-sgok="1"${sel.size?'':' disabled'}>Classificar e anexar ${sel.size||''}</button><button type="button" class="pd-b" data-sgno="1"${sel.size?'':' disabled'}>Não é deste segmento</button><button type="button" class="pd-b" data-sgall="1">Selecionar todas</button></div></div>`:''}
+          ${L.length?PH_CLS.map(([c])=>grp(c)).join(''):'<p class="pd-note">Nenhuma foto neste segmento ainda.</p>'}
+          <p class="pd-note">Toque na miniatura para ver a foto e, se precisar, excluir. Sem internet, as fotos sobem quando a conexão voltar.</p>
+          <div class="pd-acts"><button type="button" class="pd-b" data-x="1">Fechar</button></div>`}
+      d.innerHTML=`<div class="pd-dbox cm-box ph-dlg">${h}</div>`;d.hidden=false};
+    d.__draw=()=>{if(step==='list')draw()};draw();
+    rdGalScan().then(()=>{if(step==='list'&&!d.hidden)draw()});
+    const toCls=list=>{pend=list;cls='';sub='';step='cls';draw()};
+    const fromG=gs=>gs.map(g=>({blob:g.blob,u:URL.createObjectURL(g.blob),gid:gKey(g),est:g.stake||''}));
+    const send=async()=>{busy=true;draw();let ok=0,er='';
+      for(let n=0;n<pend.length;n++){toast(`Anexando foto ${n+1} de ${pend.length}…`,8000);const it=pend[n];
+        try{const P=await window.__rmPrep(it.blob),id=window.__rmNewId(),m={id,seg,cls,sub:cls==='durante'&&!drn?sub:'',th:P.th,...(it.gid?{gid:it.gid}:{}),...(it.est?{est:it.est}:{})};
+          const pr=D.foto(CM.rid,m,P.data);RS.loc.push({...m,em:Date.now(),por:D.me.email,nome:D.me.nome,__pend:true});
+          pr.catch(x=>{if(RS)RS.loc=RS.loc.filter(f=>f.id!==id);toast('O servidor recusou a foto: '+(x.message||x),8000);if(!d.hidden)d.__draw();rdPhCounts()});
           await Promise.race([pr,new Promise(r=>setTimeout(r,800))]);ok++}catch(x){er=x.message||String(x)}}
-      draw();setTimeout(()=>{if(!d.hidden)draw()},500);rdPhCounts();
-      toast(ok?`${ok} foto${ok>1?'s':''} adicionada${ok>1?'s':''}${navigator.onLine===false?' (sobem quando houver internet)':''}.`:'Não foi possível adicionar: '+er,5000)};
-    d.onclick=async e=>{const b=e.target.closest('button');if(e.target===d){d.hidden=true;return}if(!b)return;
-      if(b.dataset.x){d.hidden=true;return}
+      busy=false;for(const p of pend)if(p.u)URL.revokeObjectURL(p.u);pend=[];sel.clear();step='list';rdPhCounts();await rdGalScan();draw();
+      toast(ok?`${ok} foto${ok>1?'s':''} anexada${ok>1?'s':''}${navigator.onLine===false?' (sobem quando houver internet)':''}.`:'Não foi possível anexar: '+er,5000)};
+    d.onclick=async e=>{const b=e.target.closest('button');if(e.target===d){if(!busy&&step==='list')fin();return}if(!b||b.disabled)return;
+      if(b.dataset.x){fin();return}
+      if(b.dataset.back){for(const p of pend)if(p.u)URL.revokeObjectURL(p.u);pend=[];sel.clear();step='list';draw();return}
       if(b.dataset.cls){cls=b.dataset.cls;if(cls!=='durante')sub='';draw();return}
       if(b.dataset.sub){sub=b.dataset.sub;draw();return}
+      if(b.dataset.ok){await send();return}
+      if(b.dataset.sg||b.dataset.ag){const k=b.dataset.sg||b.dataset.ag;sel.has(k)?sel.delete(k):sel.add(k);draw();return}
+      if(b.dataset.sgall){for(const g of (RS.sug[seg]||[]))sel.add(gKey(g));draw();return}
+      if(b.dataset.sgno){const m=store.get('rdSugNo',{})||{},l=new Set(m[CM.rid]||[]);for(const k of sel)l.add(k);m[CM.rid]=[...l];store.set('rdSugNo',m);sel.clear();await rdGalScan();draw();return}
+      if(b.dataset.sgok){const gs=(RS.sug[seg]||[]).filter(g=>sel.has(gKey(g)));if(gs.length)toCls(fromG(gs));return}
+      if(b.dataset.agok){const gs=appL.filter(g=>sel.has(gKey(g)));if(gs.length)toCls(fromG(gs));return}
+      if(b.dataset.app){sel.clear();appL=(await galList(true)).filter(g=>g.blob).slice(0,120);step='app';draw();return}
       if(b.dataset.pv){const f=phAll().find(x=>x.id===b.dataset.pv);if(!f)return;
-        phView({th:f.th,tit:`${PH_CLS.find(x=>x[0]===f.cls)[1]}${f.sub?' · '+f.sub:''}`,sub:`${f.nome||f.por||''} · ${hm(f.em)}`,load:()=>D.fotoGet(f.id).then(m=>m&&m.img),canDel:D.canSeg||f.por===D.me.email,onDel:()=>{RS.loc=RS.loc.filter(x=>x.id!==f.id);RS.ft=RS.ft.filter(x=>x.id!==f.id);draw();rdPhCounts();return D.fotoDel(CM.rid,f.id)}});return}
-      if(b.dataset.cam){if(cls==='durante'&&!drn&&!sub){toast('Escolha a etapa da foto "Durante".',4000);return}if(!window.FotoGeo){alert('A câmera do app não está disponível.');return}
-        try{const blob=await window.FotoGeo.tirar({rotulo:`${segLbl(seg)} · ${PH_CLS.find(x=>x[0]===cls)[1]}${sub&&cls==='durante'?' · '+sub:''}`,voltar:'#rdo',esconder:d,semEstaca:true});await add([blob])}
+        phView({th:f.th,tit:`${PH_CLS.find(x=>x[0]===f.cls)[1]}${f.sub?' · '+f.sub:''}`,sub:`${f.nome||f.por||''} · ${hm(f.em)}${f.est?' · estaca '+f.est:''}`,load:()=>D.fotoGet(f.id).then(m=>m&&m.img),canDel:D.canSeg||f.por===D.me.email,onDel:()=>{RS.loc=RS.loc.filter(x=>x.id!==f.id);RS.ft=RS.ft.filter(x=>x.id!==f.id);draw();rdPhCounts();rdGalScan();return D.fotoDel(CM.rid,f.id)}});return}
+      if(b.dataset.cam){if(!window.FotoGeo){alert('A câmera do app não está disponível.');return}
+        try{const blob=await window.FotoGeo.tirar({rotulo:segLbl(seg),voltar:'#rdo',esconder:d,semEstaca:true});setTimeout(()=>toCls([{blob,u:URL.createObjectURL(blob)}]),400)}
         catch(x){if(!/cancelado/.test(x&&x.message||''))toast('Não foi possível usar a câmera: '+(x.message||x),6000)}return}
-      if(b.dataset.gal){if(cls==='durante'&&!drn&&!sub){toast('Escolha a etapa da foto "Durante".',4000);return}const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.multiple=true;inp.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';document.body.appendChild(inp);
-        inp.onchange=async()=>{const fs=[...inp.files];inp.remove();if(fs.length)await add(fs)};inp.click()}}}
+      if(b.dataset.gal){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.multiple=true;inp.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';document.body.appendChild(inp);
+        inp.onchange=()=>{const fs=[...inp.files];inp.remove();if(fs.length)toCls(fs.map(f=>({blob:f,u:URL.createObjectURL(f)})))};inp.click()}}}
   // mensagens e comentários do RDO (geral ou de um segmento)
   function msgDlg(){const D=dia();if(!D||!CM.rid)return;let d=$('cmMsgDlg');if(!d){d=document.createElement('div');d.id='cmMsgDlg';d.className='pd-dlg';document.body.appendChild(d)}
     let segSel='';const segs=[...CM.fres.map(f=>String(f.id)),...(CM.drn||[]).map(x=>String(x.id))];
@@ -5566,7 +5609,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       ${rdBar()}${isDrn()?'':cmAlert()}${tabs.length>1?`<div class="cm-tabs" role="tablist">${tabs.map(([k,t])=>`<button type="button" role="tab" aria-selected="${CMTAB===k}" data-cmtab="${k}">${t}</button>`).join('')}</div>`:''}
       <div class="cm-body">${isDrn()?drnHtml():CMTAB==='fres'?cmFresHtml():CMTAB==='rdo'?cmRdoHtml():cmAcoHtml()}</div>
       ${relHtml()}`;
-    if(RS)RS.defer=false;rdMsgCount();
+    if(RS)RS.defer=false;rdMsgCount();if(CM.rid&&dia())rdGalScan();
     // perfil que só adiciona fotos e comentários: o RDO compartilhado fica só para leitura
     if(rdRO()){root.classList.add('cm-ro');root.querySelectorAll('input,select,textarea,button').forEach(el=>{if(!el.closest('[data-ro-ok]'))el.disabled=true})}else root.classList.remove('cm-ro')}
   // formulário de pano / extra / RDO
@@ -6259,7 +6302,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       const obs=ok?'':prompt('Motivo da devolução (o apontador corrige e envia de novo):','');if(!ok&&obs===null)return;
       if(ok&&!confirm(`Validar o RDO de ${brD(env.data)} – ${env.equipe}? Os ${(env.segs||[]).length} segmento(s) passam a contar como produção executada.`))return;
       try{b.disabled=true;await window.RdoDB.validate(id,ok?'validado':'devolvido',obs);$('rdMsg').textContent=ok?'RDO validado: entrou na Produção executada.':'RDO devolvido ao apontador.'}catch(x){$('rdMsg').textContent='Não foi possível: '+(x.message||x);b.disabled=false}})}
-  Router.onInit('rdo',rdInit);Router.onInit('rdcad',rdInit);on('page',p=>{if(p==='rdo'){rdRender();cmRender()}else if(p==='rdcad')rdRender()});on('prod',()=>rdRender());
+  Router.onInit('rdo',rdInit);Router.onInit('rdcad',rdInit);on('page',p=>{if(p==='rdo'){GALC=null;rdRender();cmRender()}else if(p==='rdcad')rdRender()});on('prod',()=>rdRender());
   /* ---------- controle de RMPs (página própria, ligada à produção executada) ---------- */
   let RMPC=new Map();const RMEDIA=new Map();
   const RFOTO=[['patologia','Foto da patologia'],['espessura','Foto da linha mostrando a espessura'],['assinado','RMP assinado em papel (opcional: substitui as assinaturas pelo app)']];
@@ -6759,7 +6802,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='07/12/2026 06:17';
+  const CUR_VER='07/12/2026 16:03';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
