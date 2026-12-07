@@ -2178,7 +2178,7 @@ const Router=(function(){
   const vTgt=v=>{if(!VIRT[v])return v;const L=VIRT[v].filter(x=>PAGES.includes(x)),l=(store.get('navLast',{})||{})[v];return L.includes(l)?l:L[0]};
   const inG=(a,p)=>a.dataset.page===p||(VIRT[a.dataset.page]||[]).includes(p);
   const NAV=$('nav'),NQ=$('navQ');
-  NAV.querySelectorAll('a[data-page]').forEach(a=>{a.hidden=!vOk(a.dataset.page)});
+  NAV.querySelectorAll('a[data-page]').forEach(a=>{a.hidden=!vOk(a.dataset.page);if(VIRT[a.dataset.page])a.dataset.pages=VIRT[a.dataset.page].filter(x=>PAGES.includes(x)).join(',')});
   NAV.querySelectorAll('.ngrp').forEach(g=>{g.hidden=![...g.querySelectorAll('a[data-page]')].some(a=>!a.hidden)});
   {const st=store.get('navGrp',{})||{};NAV.querySelectorAll('.ngrp').forEach(g=>{if(st[g.dataset.g])g.classList.add('closed');const h=g.querySelector('.ngh');h.setAttribute('aria-expanded',String(!st[g.dataset.g]));
     h.onclick=()=>{const c=g.classList.toggle('closed');h.setAttribute('aria-expanded',String(!c));const m=store.get('navGrp',{})||{};m[g.dataset.g]=c;store.set('navGrp',m)}})}

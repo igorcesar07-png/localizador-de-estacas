@@ -209,7 +209,7 @@ const Router=(function(){
   const vTgt=v=>{if(!VIRT[v])return v;const L=VIRT[v].filter(x=>PAGES.includes(x)),l=(store.get('navLast',{})||{})[v];return L.includes(l)?l:L[0]};
   const inG=(a,p)=>a.dataset.page===p||(VIRT[a.dataset.page]||[]).includes(p);
   const NAV=$('nav'),NQ=$('navQ');
-  NAV.querySelectorAll('a[data-page]').forEach(a=>{a.hidden=!vOk(a.dataset.page)});
+  NAV.querySelectorAll('a[data-page]').forEach(a=>{a.hidden=!vOk(a.dataset.page);if(VIRT[a.dataset.page])a.dataset.pages=VIRT[a.dataset.page].filter(x=>PAGES.includes(x)).join(',')});
   NAV.querySelectorAll('.ngrp').forEach(g=>{g.hidden=![...g.querySelectorAll('a[data-page]')].some(a=>!a.hidden)});
   {const st=store.get('navGrp',{})||{};NAV.querySelectorAll('.ngrp').forEach(g=>{if(st[g.dataset.g])g.classList.add('closed');const h=g.querySelector('.ngh');h.setAttribute('aria-expanded',String(!st[g.dataset.g]));
     h.onclick=()=>{const c=g.classList.toggle('closed');h.setAttribute('aria-expanded',String(!c));const m=store.get('navGrp',{})||{};m[g.dataset.g]=c;store.set('navGrp',m)}})}
@@ -6574,7 +6574,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='07/12/2026 01:13';
+  const CUR_VER='07/12/2026 01:18';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';

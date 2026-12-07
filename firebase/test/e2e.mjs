@@ -31,7 +31,8 @@ async function session(name){const ctx=await browser.newContext({viewport:{width
 async function signup(p,name,email,pass){await p.goto(BASE);await p.waitForSelector('#gGoogle');await p.click('#gMode');await p.fill('#gName',name);await p.fill('#gEmail',email);await p.fill('#gPass',pass);await p.click('#gForm button[type=submit]')}
 async function signin(p,email,pass){await p.goto(BASE);await p.waitForSelector('#gGoogle');await p.fill('#gEmail',email);await p.fill('#gPass',pass);await p.click('#gForm button[type=submit]')}
 const gateText=async p=>(await p.locator('#gate').count())?(await p.textContent('#gate')):'';
-const drawerPages=p=>p.$$eval('#drawer a[data-page]',as=>as.filter(a=>getComputedStyle(a).display!=='none'&&!a.hidden).map(a=>a.dataset.page));
+// itens que agrupam telas (Mapa de soluções, Levantamentos) listam as telas liberadas em data-pages
+const drawerPages=p=>p.$$eval('#drawer a[data-page]',as=>as.filter(a=>getComputedStyle(a).display!=='none'&&!a.hidden&&!a.closest('[hidden]')).flatMap(a=>a.dataset.pages!=null?a.dataset.pages.split(',').filter(Boolean):[a.dataset.page]));
 
 try{
   // 1. novo usuário cria conta e fica sem acesso
