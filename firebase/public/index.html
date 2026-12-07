@@ -1278,7 +1278,9 @@ table.an-t td small{color:var(--muted)}table.an-t tr.an-on td{background:color-m
 #pRel .vheat table{border-collapse:separate;border-spacing:2px;font-size:10.5px}#pRel .vheat th{font-weight:600;color:var(--muted);white-space:nowrap;text-align:left;padding-right:6px}#pRel .vheat td{height:16px;border-radius:3px}
 @media (max-width:900px){#pRel .vgrid{grid-template-columns:1fr}}
 #pRel .rprodsum{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;padding:8px 16px;font-size:13px;background:var(--surface);border-bottom:1px solid var(--line)}#pRel .rprodsum .bad{color:#B42318}
-#pProd,#pRmp,#pRdo{display:flex;flex-direction:column;background:var(--ground);color:var(--ink)}#pProd .topbar,#pRmp .topbar,#pRdo .topbar{background:var(--plate);color:var(--plate-ink)}#pProd .cwrap,#pRmp .cwrap,#pRdo .cwrap{max-width:1280px}
+#pProd,#pRmp,#pRdo,#pRdc{display:flex;flex-direction:column;background:var(--ground);color:var(--ink)}#pProd .topbar,#pRmp .topbar,#pRdo .topbar,#pRdc .topbar{background:var(--plate);color:var(--plate-ink)}#pProd .cwrap,#pRmp .cwrap,#pRdo .cwrap,#pRdc .cwrap{max-width:1280px}
+.rd-extb{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--plate-ink) 35%,transparent);background:transparent;color:var(--plate-ink);font:700 12.5px var(--body);cursor:pointer;white-space:nowrap}.rd-extb:hover{background:color-mix(in srgb,var(--plate-ink) 12%,transparent)}
+#rdExtDlg .rd-ext{max-width:760px;width:calc(100vw - 24px);max-height:calc(100vh - 40px);overflow:auto}.rd-ext-h{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:6px}.rd-ext-h h3{margin:0}#rdExtDlg .card{box-shadow:none;margin:10px 0}
 .pd-c{padding:14px 16px}.pd-c h2{margin:0 0 10px;font:800 13px/1 var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .pd-st{display:flex;gap:10px;align-items:flex-start}.pd-st i{flex:none;width:12px;height:12px;border-radius:50%;margin-top:4px}.pd-st b{font:700 16px var(--body)}.pd-st p{margin:2px 0 0;font-size:14px;color:var(--muted)}
 .pd-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.pd-kv div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
@@ -1952,9 +1954,10 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
     <a href="#producao" data-page="producao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12l4 4v12H4z"/><path d="M8 13l2.5 2.5L16 10"/></svg><span>Produção executada<small>Importação da planilha de produção</small></span></a>
     <a href="#rmp" data-page="rmp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l1 2h3v16H5V5h3z"/><path d="M9 12l2 2 4-4"/></svg><span>Controle de RMPs<small>Motivo e fotos dos RMPs</small></span></a>
     <a href="#rdo" data-page="rdo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h3l2-6h6l2 6h3"/><path d="M8 12V6h8v6"/><path d="M12 3v3"/></svg><span>RDO<small>Massa aplicada e envio dos apontamentos do dia</small></span></a>
+    <a href="#rdcad" data-page="rdcad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20c1.5-2 3-3 5-3s3.5 1 5 3"/><circle cx="9" cy="10" r="3"/><path d="M14 13l2 2 4-4"/></svg><span>Cadastros e assinaturas<small>Central de RDOs, responsáveis, projetos de massa e envios</small></span></a>
     <a href="#admin" data-page="admin" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M17 7l1.5 1.5L21 6"/></svg><span>Administração<small>Usuários, perfis e permissões</small></span></a>
   </div>
-  <div class="dfoot">Versão 07/12/2026 00:18 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
+  <div class="dfoot">Versão 07/12/2026 00:43 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
 </nav>
 <template id="menuIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></template>
 
@@ -2288,17 +2291,24 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
 </div>
 <div class="modal" id="lpMv" hidden role="dialog" aria-modal="true" aria-labelledby="lpMvT"><div class="mbox lv-edb"><h2 id="lpMvT">Arquivo do levantamento</h2><div class="lv-media" id="lpMvBody"></div><div class="mfoot"><span class="lv-sp"></span><button type="button" class="primary" id="lpMvClose">Fechar</button></div></div></div>
 <section class="page" id="pRdo" data-page="rdo" hidden>
-  <div class="topbar"><button class="menuBtn" type="button" data-menu aria-label="Abrir menu"></button><h1>RDO</h1></div>
+  <div class="topbar"><button class="menuBtn" type="button" data-menu aria-label="Abrir menu"></button><h1>RDO</h1><button type="button" class="rd-extb" id="rdExtBtn" aria-label="App Controle de Massa externo" title="App Controle de Massa externo (vínculo e envio de arquivo)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg><span>App externo</span></button></div>
   <div class="cscroll"><div class="cwrap" id="rdRoot">
     <div class="card pd-c cm-card"><h2 id="cmH2">Controle de massa</h2>
       <p class="pd-note" id="cmIntro">Fresagem, RDO da aplicação e acompanhamento do CBUQ do dia. Os dados ficam salvos neste aparelho a cada alteração (funciona sem internet) e, no fim do dia, <b>Enviar o RDO do dia</b> grava no banco do app e alimenta a conferência da Produção executada.</p>
       <div id="cmRoot"></div></div>
-    <details class="card pd-c"><summary><b>Controle de Massa externo (app separado)</b></summary><div id="rdApp"></div></details>
+  </div></div>
+</section>
+<div class="pd-dlg" id="rdExtDlg" hidden><div class="pd-dbox rd-ext" role="dialog" aria-modal="true" aria-labelledby="rdExtT"><div class="rd-ext-h"><h3 id="rdExtT">Vínculo com o app Controle de Massa externo</h3><button type="button" class="pd-b" id="rdExtX" aria-label="Fechar">✕</button></div>
+    <div class="card pd-c"><h2>Controle de Massa externo (app separado)</h2><div id="rdApp"></div></div>
     <div class="card pd-c"><h2>Enviar arquivo do RDO (app Controle de Massa externo)</h2>
       <p class="pd-note">No fim do dia, no RDO de massa, use <b>Salvar arquivo</b> (menu ⋯) e escolha o arquivo aqui. O app confere o arquivo, mostra o resumo e envia para o banco do app. O envio fica registrado com o usuário e o horário e não é alterado depois: para corrigir, envie de novo (os dois ficam no histórico).</p>
       <div class="pd-fl"><div class="fld"><label for="rdFile">Arquivo do RDO (.json)</label><input id="rdFile" type="file" accept=".json,application/json"></div>
         <div class="fld"><label for="rdEq">Equipe</label><select id="rdEq"></select></div><div class="fld"><label for="rdObra">Obra</label><select id="rdObra"><option value="BR-277">BR-277 — Blocos 02 e 03</option><option value="BR-373">BR-373 — Bloco 04</option></select></div></div>
       <div id="rdPrev" aria-live="polite"></div></div>
+</div></div>
+<section class="page" id="pRdc" data-page="rdcad" hidden>
+  <div class="topbar"><button class="menuBtn" type="button" data-menu aria-label="Abrir menu"></button><h1>Cadastros e assinaturas</h1></div>
+  <div class="cscroll"><div class="cwrap" id="rdcRoot">
     <div class="card pd-c"><h2>Central de RDOs · assinaturas</h2>
       <p class="pd-note">Todos os RDOs gerados, por dia e equipe. ✓ = feito, ○ = pendente. A ordem é: <b>Engenheiro de Produção</b> → (produção entra no banco) → <b>Encarregado</b> e <b>Fiscal</b>. Envie o link de cada um por "Copiar link" ou WhatsApp; "PDF" baixa o RDO com as assinaturas já feitas.</p>
       <div class="tscroll" id="rdCentral"></div></div>
@@ -2681,10 +2691,10 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
 
 <script src="lib/leaflet.js"></script>
 <script src="lib/leaflet-rotate-src.js"></script>
-<script>window.APP_BUILD="20261207031823";</script>
-<script src="native.js?v=20261207031823"></script>
-<script src="firebase-config.js?v=20261207031823"></script>
-<script src="auth.js?v=20261207031823"></script>
+<script>window.APP_BUILD="20261207034339";</script>
+<script src="native.js?v=20261207034339"></script>
+<script src="firebase-config.js?v=20261207034339"></script>
+<script src="auth.js?v=20261207034339"></script>
 
 </body>
 </html>

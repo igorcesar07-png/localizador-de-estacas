@@ -5,6 +5,7 @@ const can=(pg,a)=>{const A=window.ACL;return !A||A.admin||!!(((A.perms||{})[pg]|
 // 2ª camada: funcionalidade dentro da página (marcada por padrão; só some se o administrador desmarcar no perfil/usuário)
 const canF=(pg,f)=>{const A=window.ACL;return !A||A.admin||(can(pg)&&((((A.perms||{})[pg]||{}).f||{})[f])!==false)};window.canF=canF;
 (function aclCss(){if(!ACL)return;let css='';
+  if(!can('rdo'))css+=`#drawer a[data-page="rdcad"]{display:none!important}`;
   for(const pg of ['localizacao','mapa','mapab4','calculadora','histprog','analise','marcos','levbe','levpat','foto','relatorios','producao','rmp','rdo']){if(!can(pg))css+=`#drawer a[data-page="${pg}"]{display:none!important}`;
     for(const a of ['create','edit','delete'])if(!can(pg,a))css+=`[data-acl~="${pg}:${a}"]{display:none!important}[data-acl-ro~="${pg}:${a}"] input,[data-acl-ro~="${pg}:${a}"] select,[data-acl-ro~="${pg}:${a}"] button{pointer-events:none;opacity:.55}`}
   if(!ACL.admin)css+='#drawer a[data-page="admin"]{display:none!important}';
@@ -194,7 +195,7 @@ window.Theme=Theme;
 
 /* ------------------------------ Menu e páginas ------------------------------ */
 const Router=(function(){
-  const PAGES=['localizacao','mapa','mapab4','calculadora','histprog','analise','marcos','levbe','levpat','foto','relatorios','producao','rmp','rdo'].filter(p=>can(p)).concat(ACL&&ACL.admin?['admin']:[]);const inits={};const shown={};let cur=null;
+  const PAGES=['localizacao','mapa','mapab4','calculadora','histprog','analise','marcos','levbe','levpat','foto','relatorios','producao','rmp','rdo'].filter(p=>can(p)).concat(can('rdo')?['rdcad']:[]).concat(ACL&&ACL.admin?['admin']:[]);const inits={};const shown={};let cur=null;
   document.querySelectorAll('[data-menu]').forEach(b=>{b.appendChild($('menuIcon').content.cloneNode(true));b.onclick=open});
   function open(){$('drawer').classList.add('open');$('scrim').classList.add('open');$('drawer').setAttribute('aria-hidden','false');const a=$('drawer').querySelector('[aria-current="page"]')||$('drawer').querySelector('a');a&&a.focus()}
   function close(){$('drawer').classList.remove('open');$('scrim').classList.remove('open');$('drawer').setAttribute('aria-hidden','true')}
@@ -4862,7 +4863,7 @@ const PROD=(function(){
       <div class="tscroll"><table class="pd-t pd-ct"><thead><tr><th rowspan="2">Solução</th><th colspan="2">Segmentos</th><th colspan="3">km-faixa (nas estacas do projeto)</th><th colspan="3">Quantidade (consumo de contrato)</th></tr>
         <tr><th>prev.</th><th>exec.</th><th>prev.</th><th>exec.</th><th>%</th><th>prev.</th><th>exec.</th><th>%</th></tr></thead>
         <tbody>${['FE','FF','FS'].map(x=>row(x,'t')).join('')}${['REC','RP'].map(x=>row(x,'')).join('')}${['DR','DP'].map(x=>row(x,'m')).join('')}</tbody></table></div>
-      ${(()=>{const l=RDOS.filter(e=>rdoK(e.obra)===k);if(!l.length)return '';let n=0,nl=0;for(const e of l)for(const x of rdoMatch(e)){n++;if(x.st==='lançado')nl++}return `<p class="pd-note"><b>RDO de massa:</b> ${l.length} envio(s), ${n} segmento(s); ${n-nl?`<b>${n-nl} ainda não lançado(s) na planilha</b>`:'todos lançados na planilha'}. <a href="#rdo">ver</a></p>`})()}
+      ${(()=>{const l=RDOS.filter(e=>rdoK(e.obra)===k);if(!l.length)return '';let n=0,nl=0;for(const e of l)for(const x of rdoMatch(e)){n++;if(x.st==='lançado')nl++}return `<p class="pd-note"><b>RDO de massa:</b> ${l.length} envio(s), ${n} segmento(s); ${n-nl?`<b>${n-nl} ainda não lançado(s) na planilha</b>`:'todos lançados na planilha'}. <a href="#rdcad">ver</a></p>`})()}
       <small>Fresagens em toneladas de CBUQ; drenos em metros. km-faixa executado: só a parte executada dentro dos panos previstos. Quantidade executada: tudo o que foi lançado (inclui outra solução, RMP, retrabalho, TRO e monitoramento), por isso os dois percentuais podem ser diferentes. ${s.d0?`Lançamentos de ${brD(s.d0)} a ${brD(s.d1)}.`:''}</small></div>`}
   function statusBox(){const st=W.dir||W.state!=='off'?W:null;const sh=STAT||{};
     const chk=Math.max(W.checkedAt||0,sh.at||0);const state=st?W.state:(sh.state||'off');const msg=st?W.msg:(sh.msg||'');
@@ -5136,12 +5137,12 @@ const PROD=(function(){
       const hit=R0.find(r=>r.data===env.data&&r.L===L&&r.a!=null&&Math.min(b,r.b)-Math.max(a,r.a)>=Math.min(b-a,r.b-r.a)*0.5);
       return {sg,a,b,L,st:hit?'lançado':'não lançado',r:hit}})}
   const RST={aguardando:['Aguardando validação','pend'],validado:['Validado','ok'],devolvido:['Devolvido','bad']};
-  function rdRender(){try{rdcRender()}catch(e){}const root=$('rdRoot');if(!root||Router.cur()!=='rdo')return;const V=!!(window.RdoDB&&window.RdoDB.val);
+  function rdRender(){try{rdcRender()}catch(e){}const root=$('rdRoot');if(!root||!['rdo','rdcad'].includes(Router.cur()))return;const V=!!(window.RdoDB&&window.RdoDB.val);
     const l=RDOS.filter(e=>(e.segs||[]).length).sort((a,b)=>(a.status==='aguardando'?0:1)-(b.status==='aguardando'?0:1)||String(b.data).localeCompare(String(a.data))||(b.enviado_em||0)-(a.enviado_em||0));
     const nA=l.filter(e=>(e.status||'aguardando')==='aguardando').length;
     $('rdList').innerHTML=(nA?`<p class="pd-note"><b>${nA} RDO(s) aguardando validação.</b>${V?' Confira e valide: só depois de validados entram na Produção executada.':' Quem tem a permissão "RDO de massa: validar" confere e valida.'}</p>`:'')+(l.length?`<table class="pd-t pd-tab"><thead><tr><th>Situação</th><th>Data do RDO</th><th>Obra</th><th>Equipe</th><th class="n">Segmentos</th><th class="n">Massa (t)</th><th>Planilha de produção</th><th>Enviado</th><th></th></tr></thead><tbody>
       ${l.map(e=>{const m=rdoMatch(e),nl=m.filter(x=>x.st==='lançado').length,st=e.status||'aguardando',S0=RST[st]||RST.aguardando;const nr=(e.segs||[]).filter(x=>x.rmp).length;
-        return `<tr class="rd-row${RDOPEN.has(e.id)?' open':''}" data-rdrow="${esc(e.id)}" title="Toque para ver os segmentos"><td><span class="rm-sit ${S0[1]}">${S0[0]}</span>${e.validado_por?`<small>${esc(e.validado_por)}${e.validado_em?' · '+esc(dt(e.validado_em)):''}${e.validacao_obs?' · '+esc(e.validacao_obs):''}</small>`:''}</td><td class="n">${brD(e.data)}</td><td>${esc(e.obra)}</td><td>${esc(EQ_CURTO(e.equipe||''))}</td><td class="n">${(e.segs||[]).length}${nr?`<small>${nr} com RMP</small>`:''}</td><td class="n">${fmt(e.t,1)}</td>
+        return `<tr class="rd-row${RDOPEN.has(e.id)?' open':''}" data-rdrow="${esc(e.id)}" title="Toque para ver os segmentos"><td><span class="rm-sit ${S0[1]}">${S0[0]}</span>${e.validado_por?`<small>${esc(e.validado_por)}${e.validado_em?' · '+esc(dt(e.validado_em)):''}${e.validacao_obs?' · '+esc(e.validacao_obs):''}</small>`:''}</td><td class="n">${brD(e.data)}</td><td>${esc(e.obra)}</td><td>${esc(EQ_CURTO(e.equipe||''))}</td><td class="n">${(e.segs||[]).length}${nr?` <small>(${nr} RMP)</small>`:''}</td><td class="n">${fmt(e.t,1)}</td>
         <td>${nl===m.length?'<span class="rm-sit ok">✓ todos lançados</span>':`<span class="rm-sit pend">${m.length-nl} não lançado(s)</span>`}</td>
         <td><small>${esc(dt(e.enviado_em))}<br>${esc(e.enviado_por||'')}${e.__pend?' · <b>pendente de envio</b>':''}</small></td>
         <td><button type="button" class="cm-mini rd-det" data-rddet="${esc(e.id)}" aria-label="Ver segmentos" title="Ver segmentos">▾</button>${V&&st==='aguardando'?`<button type="button" class="pd-b pri rd-v" data-rdval="${esc(e.id)}">Validar</button><button type="button" class="pd-b rd-v" data-rddev="${esc(e.id)}">Devolver</button>`:''}${V&&window.RdoDB.delEnvio?`<button type="button" class="pd-rdx rd-xall" data-rdxall="${esc(e.id)}" aria-label="Excluir o RDO inteiro" title="Excluir definitivamente o RDO inteiro (todos os segmentos)"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>`:''}</td></tr>
@@ -5301,7 +5302,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
         return `<div class="cm-dro"><b>${CM.density?fmt(CM.density,3):'—'}</b><small>${m&&m.d>0?esc(pj):'escolha o projeto da massa na aba RDO'}</small></div>`})()}</div>
       <div class="fld"><label for="cmUsi">Massa total usinada do dia (t)</label><input id="cmUsi" type="number" step="0.01" inputmode="decimal" value="${CM.usinado||''}"></div></div>
       <div class="cm-kpi"><div><b>${T.n}</b><span>segmentos fresados${CM.fres.length>T.n?` <small>(+${CM.fres.length-T.n} ainda não fresado${CM.fres.length-T.n>1?'s':''})</small>`:''}</span></div><div><b>${fmt(Tx.ext,1)}</b><span>m executados</span></div><div><b>${fmt(Tx.t,2)}</b><span>t executadas</span></div><div><b>${fmt((CM.usinado||0)-Tx.t,2)}</b><span>t usinado − executado</span></div></div>
-      ${CM.fres.length?`<div class="cm-leg" aria-label="Legenda das cores"><span><i style="background:#15803D"></i>Projeto (sem RMP)</span><span><i style="background:#E07B00"></i>RMP de espessura ou extensão</span><span><i style="background:#C62828"></i>Segmento adicional (RMP)</span>${CM.fres.some(f=>f.classe==='TRO')?'<span><i style="background:#5FA89A"></i>TRO (fora do projeto, sem RMP)</span>':''}${CM.fres.some(f=>f.classe==='Monitoramento')?'<span><i style="background:#9B84CC"></i>Monitoramento (fora do projeto, sem RMP)</span>':''}</div><div class="cm-list">${(()=>{let acc=0;return CM.fres.map((f,i)=>{const P=f.prog||null,st=fSt(f),lock=!!f.envio,off=!!f.naoFres&&!lock;if(!off)acc+=mas(f)||0;const al=CM.rdo[f.id]&&CM.rdo[f.id].over&&Object.keys(CM.rdo[f.id].over).length;
+      ${CM.fres.length?`<div class="cm-leg" aria-label="Legenda das cores"><span><i style="background:#15803D"></i>Projeto</span><span><i style="background:#E07B00"></i>RMP de espessura ou extensão</span><span><i style="background:#C62828"></i>Segmento adicional (RMP)</span>${CM.fres.some(f=>f.classe==='TRO')?'<span><i style="background:#5FA89A"></i>TRO</span>':''}${CM.fres.some(f=>f.classe==='Monitoramento')?'<span><i style="background:#9B84CC"></i>Monitoramento</span>':''}</div><div class="cm-list">${(()=>{let acc=0;return CM.fres.map((f,i)=>{const P=f.prog||null,st=fSt(f),lock=!!f.envio,off=!!f.naoFres&&!lock;if(!off)acc+=mas(f)||0;const al=CM.rdo[f.id]&&CM.rdo[f.id].over&&Object.keys(CM.rdo[f.id].over).length;
         const inp=(k,v,step,lbl,unit,df)=>`<label class="cm-in${st==='prog'?' req':''}"><span>${lbl}</span><span class="cm-iw"><input type="number" step="${step}" inputmode="decimal" data-fi="${i}" data-fk="${k}" value="${v??''}"${lock?' disabled':''}><em>${unit}</em></span>${df||''}</label>`;
         const rc=f.classe==='TRO'?'rc-tro':f.classe==='Monitoramento'?'rc-mon':f.rmp&&f.rmp.add?'rc-add':f.rmp&&(f.rmp.esp||f.rmp.ext)?'rc-alt':'rc-ok';
         return `${i?`<div class="cm-insb"><button type="button" data-cm="addat" data-i="${i}" aria-label="Adicionar um segmento entre o pano ${i} e o pano ${i+1}" title="Adicionar segmento aqui">+</button></div>`:''}<article class="cm-seg st-${st} ${rc}${off?' cm-off':''}" data-i="${i}">
@@ -5623,7 +5624,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       grp.forEach(([t,i,n])=>{const w=COL.slice(i,i+n).reduce((a,c)=>a+c[1],0);T(t,cxs[i]+w/2,y0+3,{s:5.8,a:'center'});doc.line(cxs[i],y0+4,cxs[i]+w,y0+4)});
       COL.forEach((c,i)=>{const lbl=c[0];if(i<2){T(lbl.replace('\n',' '),cxs[i]+c[1]/2,y0+5,{s:5.5,a:'center',w:c[1]-1})}else T(lbl,cxs[i]+c[1]/2,y0+7,{s:5.2,a:'center'});doc.line(cxs[i],i<2||(DR?[2,4,6,8]:[2,4,6,9,11]).includes(i)?y0:y0+4,cxs[i],y0+hh+28*rh)});
       doc.line(x,y0,x,y0+hh+28*rh);
-      if(LEG.length){let lx2=x-1;for(const [c,t] of LEG.slice().reverse()){T(t,lx2,y0+hh+28*rh+3.5,{s:5.5,c:60,a:'right'});const tw=doc.getTextWidth(t);doc.setFillColor(...c);doc.setDrawColor(150);doc.setLineWidth(0.1);doc.rect(lx2-tw-5,y0+hh+28*rh+1.6,4,2.4,'FD');doc.setDrawColor(60);doc.setLineWidth(0.2);lx2-=tw+9}}
+      if(LEG.length){let lx2=290;const ly=y0+hh+28*rh+1.5+11.4;for(const [c,t] of LEG.slice().reverse()){T(t,lx2,ly,{s:5.5,c:60,a:'right'});const tw=doc.getTextWidth(t);doc.setFillColor(...c);doc.setDrawColor(150);doc.setLineWidth(0.1);doc.rect(lx2-tw-5,ly-1.9,4,2.4,'FD');doc.setDrawColor(60);doc.setLineWidth(0.2);lx2-=tw+9}}
       for(let k=0;k<28;k++){const y=y0+hh+k*rh,g=segs[pg*28+k];doc.line(x0,y+rh,x,y+rh);T(pg*28+k+1,cxs[0]+3,y+3.2,{s:6,a:'center'});
         const C=i=>cxs[i]+COL[i][1]/2;
         if(!g){T('+',C(2),y+3.2,{s:6,a:'center',c:150});T('+',C(3),y+3.2,{s:6,a:'center',c:150});continue}
@@ -5645,11 +5646,11 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
         box(gx,y+3*rh,gw,rh);T('Obs.: '+(o.o||''),gx+1,y+3*rh+3.2,{s:5.5,w:gw-2})});
       // observações
       const oy=y0+hh+28*rh+1.5;box(6,oy,285,12.5);T('Observações:',7,oy+3.2,{s:6.2,b:true});
-      {const ob=[String(r.obs||'').trim()];{const ln=c=>segs.map((g,i)=>g.cls===c?i+1:0).filter(Boolean);for(const [c,t] of [['TRO','TRO'],['Monitoramento','Monitoramento']]){const l=ln(c);if(l.length)ob.push(`Segmento${l.length>1?'s':''} ${t} (fora do projeto, sem RMP): linha${l.length>1?'s':''} ${l.join(', ')}.`)}}for(const p of ['eng','enc','fis']){const a=A0[p];if(!a)continue;if(a.status==='assinado'&&String(a.obs||'').trim())ob.push(`${PAPEL[p]} (${a.assinado_nome}): ${String(a.obs).trim()}`);if(a.status==='devolvido')ob.push(`DEVOLVIDO PARA CORREÇÃO por ${PAPEL[p]} (${a.devolvido_nome}): ${String(a.devolvido_motivo||'').trim()}`)}
+      {const ob=[String(r.obs||'').trim()];for(const p of ['eng','enc','fis']){const a=A0[p];if(!a)continue;if(a.status==='assinado'&&String(a.obs||'').trim())ob.push(`${PAPEL[p]} (${a.assinado_nome}): ${String(a.obs).trim()}`);if(a.status==='devolvido')ob.push(`DEVOLVIDO PARA CORREÇÃO por ${PAPEL[p]} (${a.devolvido_nome}): ${String(a.devolvido_motivo||'').trim()}`)}
         const txt=ob.filter(Boolean).join('\n'),legW=legW0;
         // linhas: a 1ª ao lado de "Observações:", as demais na largura toda; até 4 linhas (a fonte diminui se precisar)
         doc.setFont('helvetica','bold');doc.setFontSize(6.2);const lx=7+doc.getTextWidth('Observações:')+1.6;doc.setFont('helvetica','normal');
-        const linhas=z=>{doc.setFontSize(z);const out=[];for(const par of txt.split(/\n+/)){let cur='';for(const w of par.split(/\s+/).filter(Boolean)){const lim=out.length?283:291-lx-2-legW;const t=cur?cur+' '+w:w;if(doc.getTextWidth(t)<=lim)cur=t;else{if(cur)out.push(cur);cur=w}}if(cur)out.push(cur)}return out};
+        const linhas=z=>{doc.setFontSize(z);const out=[];for(const par of txt.split(/\n+/)){let cur='';for(const w of par.split(/\s+/).filter(Boolean)){const lim=out.length===0?291-lx-2:out.length===3?283-legW:283;const t=cur?cur+' '+w:w;if(doc.getTextWidth(t)<=lim)cur=t;else{if(cur)out.push(cur);cur=w}}if(cur)out.push(cur)}return out};
         let sz=6.5,L=linhas(sz);for(const z of [6.5,6,5.5,5,4.6,4.2]){sz=z;L=linhas(z);if(L.length<=4)break}
         L.slice(0,4).forEach((l,i)=>T(l,i?7:lx,oy+3.2+i*2.85,{s:sz}))}
       // rodapé: usina, massa, produção, fresado, assinaturas
@@ -6029,7 +6030,8 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
   function cmProjAt(k,L,s){const src=srcOf(k);const p=src&&src.PANOS.find(p=>p.L===L&&src.ODO[p.i0]<=s+0.01&&s<src.ODO[p.i1]+20-0.01);if(!p)return null;const e=espProj(p,k);return {code:projCode(p,k),esp:e!=null?e/100:null}}
   function cmEndK(k,f){const src=srcOf(k);if(!src)return '';const r=src.Data.parseKm(String(f.start).replace(',','.'));if(r.err)return '';return src.Data.nameAt(f.direction==='Decrescente'?r.s-f.length:r.s+f.length)}
   window.__CM={get:()=>CM,load:d=>cmLoad(d,false),rmp:()=>{cmRmp();return CM.fres.map(f=>f.rmp)}};
-  function rdInit(){if(!$('rdRoot'))return;cmBind();cmRender();$('rdEq').innerHTML='<option value="">Selecione…</option>'+EQUIPES.map(e=>`<option>${e}</option>`).join('');
+  function rdInit(){if(!$('rdRoot')||rdInit.ok)return;rdInit.ok=1;cmBind();
+    {const d=$('rdExtDlg'),cl=()=>{d.hidden=true};$('rdExtBtn').onclick=()=>{d.hidden=false};$('rdExtX').onclick=cl;d.addEventListener('click',e=>{if(e.target===d)cl()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!d.hidden)cl()})}cmRender();$('rdEq').innerHTML='<option value="">Selecione…</option>'+EQUIPES.map(e=>`<option>${e}</option>`).join('');
     $('rdFile').onchange=e=>rdFile(e.target.files[0]);$('rdXls').onclick=rdXls;rdApp();
     $('rdList').addEventListener('click',async e=>{const b=e.target.closest('button');
       if(!b){const row=e.target.closest('tr[data-rdrow]');if(!row||e.target.closest('a,input,select,label'))return;const id=row.dataset.rdrow,tr=$('rdList').querySelector(`[data-rdsegs="${CSS.escape(id)}"]`);
@@ -6040,7 +6042,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       const obs=ok?'':prompt('Motivo da devolução (o apontador corrige e envia de novo):','');if(!ok&&obs===null)return;
       if(ok&&!confirm(`Validar o RDO de ${brD(env.data)} – ${env.equipe}? Os ${(env.segs||[]).length} segmento(s) passam a contar como produção executada.`))return;
       try{b.disabled=true;await window.RdoDB.validate(id,ok?'validado':'devolvido',obs);$('rdMsg').textContent=ok?'RDO validado: entrou na Produção executada.':'RDO devolvido ao apontador.'}catch(x){$('rdMsg').textContent='Não foi possível: '+(x.message||x);b.disabled=false}})}
-  Router.onInit('rdo',rdInit);on('page',p=>{if(p==='rdo'){rdRender();cmRender()}});on('prod',()=>rdRender());
+  Router.onInit('rdo',rdInit);Router.onInit('rdcad',rdInit);on('page',p=>{if(p==='rdo'){rdRender();cmRender()}else if(p==='rdcad')rdRender()});on('prod',()=>rdRender());
   /* ---------- controle de RMPs (página própria, ligada à produção executada) ---------- */
   let RMPC=new Map();const RMEDIA=new Map();
   const RFOTO=[['patologia','Foto da patologia'],['espessura','Foto da linha mostrando a espessura'],['assinado','RMP assinado em papel (opcional: substitui as assinaturas pelo app)']];
@@ -6540,7 +6542,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='07/12/2026 00:18';
+  const CUR_VER='07/12/2026 00:43';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
