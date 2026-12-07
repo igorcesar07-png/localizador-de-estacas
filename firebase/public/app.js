@@ -2729,6 +2729,8 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
     return {add:o=>tx('readwrite',s=>s.add(o)),all:()=>tx('readonly',s=>s.getAll()),put:o=>tx('readwrite',s=>s.put(o)),del:id=>tx('readwrite',s=>s.delete(id))}})();
   // outras páginas (Controle de RMPs) podem buscar as fotos já salvas no app
   window.FotoGeo.listar=async()=>{try{return (await DB.all()).sort((a,b)=>(b.t||0)-(a.t||0))}catch(e){return []}};
+  // exclusão pedida por outra página (fotos do segmento no RDO): apaga da galeria do app neste aparelho
+  window.FotoGeo.excluir=async ids=>{for(const id of ids)await DB.del(id);await galCount();return ids.length};
   async function galCount(){try{const a=await DB.all();$('fGalN').textContent=a.length;return a}catch(e){$('fGalN').textContent='–';return []}}
   galCount();
   /* ---------- galeria "Fotos": seleção, exclusão e exportação ---------- */
@@ -5353,9 +5355,12 @@ const PROD=(function(){
           <p class="ph-q">A foto é de qual momento do serviço?</p><div class="ph-cls" role="group" aria-label="Momento">${PH_CLS.map(([k,t])=>`<button type="button" class="cm-chip${cls===k?' on':''}" data-cls="${k}">${t}</button>`).join('')}</div>
           ${cls==='durante'&&!drn?`<p class="ph-q">Qual etapa?</p><div class="ph-cls" role="group" aria-label="Etapa">${PH_SUB.map(s=>`<button type="button" class="cm-chip${sub===s?' on':''}" data-sub="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:''}
           <div class="pd-acts"><button type="button" class="pd-b pri" data-ok="1"${ready&&!busy?'':' disabled'}>${busy?'Anexando…':'Anexar ao segmento'}</button><button type="button" class="pd-b" data-back="1"${busy?' disabled':''}>Cancelar</button></div>`}
-      else if(step==='app'){h=`<h3>Fotos do app · escolha as do segmento</h3><p class="pd-note">Fotos tiradas na página Foto georreferenciada neste aparelho (as mais recentes primeiro).</p>
-          ${appL.length?`<div class="ph-ths">${appL.map(g=>`<button type="button" class="ph-th${sel.has(gKey(g))?' on':''}" data-ag="${esc(gKey(g))}" title="${esc(gLbl(g))}"><img src="${url(g)}" alt="Foto do app"><span>${esc(g.stake||'sem estaca')}</span></button>`).join('')}</div>`:'<p class="pd-note">Nenhuma foto no app deste aparelho.</p>'}
-          <div class="pd-acts"><button type="button" class="pd-b pri" data-agok="1"${sel.size?'':' disabled'}>Classificar ${sel.size||''}</button><button type="button" class="pd-b" data-back="1">Voltar</button></div>`}
+      else if(step==='app'){const R0=segRange(seg),job=CM.job==='BR373'?'B4':'277',inS=g=>{if(!R0||!g.stake)return false;const rk=g.rod?(/373/.test(g.rod)?'B4':'277'):'277';if(rk!==job)return false;const p=cmPos(g.stake);return p!=null&&p>=R0.lo-10&&p<=R0.hi+10};
+          const A=appL.filter(inS),B=appL.filter(g=>!inS(g)),th=g=>`<button type="button" class="ph-th${sel.has(gKey(g))?' on':''}${inS(g)?' in':''}" data-ag="${esc(gKey(g))}" title="${esc(gLbl(g))}"><img src="${url(g)}" alt="Foto do app"><span>${esc(g.stake||'sem estaca')}${g.sent&&inS(g)?` · ${g.sent==='Decrescente'?'↓':'↑'} ${esc(g.faixa||'')}`:''}</span>${sel.has(gKey(g))?'<i>✓</i>':''}</button>`;
+          h=`<div class="ph-top"><h3>Fotos do app${sel.size?` · ${sel.size} selecionada${sel.size>1?'s':''}`:''}</h3><div class="pd-acts"><button type="button" class="pd-b pri" data-agok="1"${sel.size?'':' disabled'}>Classificar e anexar</button><button type="button" class="pd-b" data-agsh="1"${sel.size?'':' disabled'}>Compartilhar</button><button type="button" class="pd-b ph-del" data-agdel="1"${sel.size?'':' disabled'}>Excluir</button><button type="button" class="pd-b" data-back="1">Voltar</button></div></div>
+          ${appL.length?`${A.length?`<div class="ph-grp"><b>No intervalo deste segmento <small>(${A.length} · ${R0?esc(cmNm(R0.lo)+' a '+cmNm(R0.hi)):''})</small></b><div class="ph-ths">${A.map(th).join('')}</div><button type="button" class="pd-b ph-all" data-agin="1">Selecionar as ${A.length} do intervalo</button></div>`:'<p class="pd-note">Nenhuma foto do app com estaca dentro deste segmento.</p>'}
+            ${B.length?`<div class="ph-grp"><b>Outras fotos <small>(${B.length})</small></b><div class="ph-ths">${B.map(th).join('')}</div></div>`:''}`:'<p class="pd-note">Nenhuma foto no app deste aparelho.</p>'}
+          <p class="pd-note">Fotos da página Foto georreferenciada deste aparelho. Excluir apaga a foto também da página Foto georreferenciada.</p>`}
       else{const L=phAll().filter(f=>f.seg===seg).sort((a,b)=>(a.em||0)-(b.em||0)),S=(RS.sug&&RS.sug[seg])||[];
         const grp=c=>{const l=L.filter(f=>f.cls===c);if(!l.length)return '';return `<div class="ph-grp"><b>${PH_CLS.find(x=>x[0]===c)[1]} <small>(${l.length})</small></b><div class="ph-ths">${l.map(f=>`<button type="button" class="ph-th" data-pv="${esc(f.id)}" title="${esc((f.sub?f.sub+' · ':'')+(f.nome||f.por||''))}"><img src="${f.th}" alt="Foto ${esc(f.sub||c)}">${f.sub?`<span>${esc(f.sub)}</span>`:''}${f.__pend?'<i title="Aguardando internet">⏳</i>':''}</button>`).join('')}</div></div>`};
         h=`<h3>Fotos · ${esc(segLbl(seg))}</h3>
@@ -5390,7 +5395,14 @@ const PROD=(function(){
       if(b.dataset.sgno){const m=store.get('rdSugNo',{})||{},l=new Set(m[CM.rid]||[]);for(const k of sel)l.add(k);m[CM.rid]=[...l];store.set('rdSugNo',m);sel.clear();await rdGalScan();draw();return}
       if(b.dataset.sgok){const gs=(RS.sug[seg]||[]).filter(g=>sel.has(gKey(g)));if(gs.length)toCls(fromG(gs));return}
       if(b.dataset.agok){const gs=appL.filter(g=>sel.has(gKey(g)));if(gs.length)toCls(fromG(gs));return}
-      if(b.dataset.app){sel.clear();appL=(await galList(true)).filter(g=>g.blob).slice(0,120);step='app';draw();return}
+      if(b.dataset.agin){const R0=segRange(seg);for(const g of appL){const p=g.stake?cmPos(g.stake):null;if(R0&&p!=null&&p>=R0.lo-10&&p<=R0.hi+10&&(g.rod?(/373/.test(g.rod)?'B4':'277'):'277')===(CM.job==='BR373'?'B4':'277'))sel.add(gKey(g))}draw();return}
+      if(b.dataset.agsh){const gs=appL.filter(g=>sel.has(gKey(g)));if(!gs.length)return;const files=gs.map((g,i)=>new File([g.blob],g.name||`foto_${g.stake||i+1}.jpg`,{type:g.blob.type||'image/jpeg'}));
+        try{if(navigator.canShare&&navigator.canShare({files}))await navigator.share({files,title:'Fotos do trecho'});else{for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}toast('Este aparelho não compartilha arquivos direto: as fotos foram baixadas.',5000)}}
+        catch(x){if(x&&x.name!=='AbortError')toast('Não foi possível compartilhar: '+(x.message||x),5000)}return}
+      if(b.dataset.agdel){const gs=appL.filter(g=>sel.has(gKey(g)));if(!gs.length||!confirm(`Excluir ${gs.length} foto${gs.length>1?'s':''} deste aparelho? Elas saem também da página Foto georreferenciada. Não dá para desfazer.`))return;
+        try{await window.FotoGeo.excluir(gs.map(g=>g.id))}catch(x){toast('Não foi possível excluir: '+(x.message||x),5000);return}
+        for(const g of gs){const u=URLS.get(gKey(g));if(u){URL.revokeObjectURL(u);URLS.delete(gKey(g))}}sel.clear();appL=(await galList(true)).filter(g=>g.blob).slice(0,200);rdGalScan();draw();toast(`${gs.length} foto${gs.length>1?'s':''} excluída${gs.length>1?'s':''}.`,4000);return}
+      if(b.dataset.app){sel.clear();appL=(await galList(true)).filter(g=>g.blob).slice(0,200);step='app';draw();d.querySelector('.ph-dlg').scrollTop=0;return}
       if(b.dataset.pv){const f=phAll().find(x=>x.id===b.dataset.pv);if(!f)return;
         phView({th:f.th,tit:`${PH_CLS.find(x=>x[0]===f.cls)[1]}${f.sub?' · '+f.sub:''}`,sub:`${f.nome||f.por||''} · ${hm(f.em)}${f.est?' · estaca '+f.est:''}`,load:()=>D.fotoGet(f.id).then(m=>m&&m.img),canDel:D.canSeg||f.por===D.me.email,onDel:()=>{RS.loc=RS.loc.filter(x=>x.id!==f.id);RS.ft=RS.ft.filter(x=>x.id!==f.id);draw();rdPhCounts();rdGalScan();return D.fotoDel(CM.rid,f.id)}});return}
       if(b.dataset.cam){if(!window.FotoGeo){alert('A câmera do app não está disponível.');return}
@@ -6802,7 +6814,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='07/12/2026 16:03';
+  const CUR_VER='07/12/2026 16:17';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
