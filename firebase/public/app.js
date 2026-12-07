@@ -4409,7 +4409,7 @@ function utmToLL(E,N,zone,south){const a=6378137,f=1/298.257222101,k0=0.9996,e2=
         <p class="hptr"><span class="hprod">${rodTxt(r)}</span>${PISTA[r.pista]?`<span class="hpfx">${esc(PISTA[r.pista])}</span>`:''}</p>
         <p class="hpkm"><span class="lg">Km </span>${esc(r.kmA)}<span class="lg"> ao Km</span><span class="sh"> →</span> ${esc(r.kmB)}</p>
         <div class="hpsv"><span class="hpsvh">Serviços</span>${servHtml(r)}</div>
-        ${r.excluido?'':`<div class="hpbtns"><button type="button" class="hpb" data-open="${esc(r.id)}">${IC.open}<span class="lg">Visualizar / Editar</span><span class="sh">Editar</span></button><button type="button" class="hpb" data-rep="${esc(r.id)}">${IC.rep}<span>Relatório</span></button><button type="button" class="hpb rdo" data-rdo="${esc(r.id)}"${r.nSeg?'':' disabled title="Sem panos de pavimentação"'}>${IC.rdo}<span class="lg">Exportar para o RDO</span><span class="sh">RDO</span></button><button type="button" class="hpb del" data-del="${esc(r.id)}" data-acl="histprog:delete">${IC.del}<span>Excluir</span></button></div>`}
+        ${r.excluido?'':`<div class="hpbtns"><button type="button" class="hpb" data-open="${esc(r.id)}">${IC.open}<span class="lg">Visualizar / Editar</span><span class="sh">Editar</span></button><button type="button" class="hpb" data-rep="${esc(r.id)}">${IC.rep}<span>Relatório</span></button><button type="button" class="hpb rdo" data-rdo="${esc(r.id)}"${r.nSeg||r.nDrn?'':' disabled title="Sem panos de pavimentação nem drenos"'}>${IC.rdo}<span class="lg">Exportar para o RDO</span><span class="sh">RDO</span></button><button type="button" class="hpb del" data-del="${esc(r.id)}" data-acl="histprog:delete">${IC.del}<span>Excluir</span></button></div>`}
       </article>`).join('')}</div></section>`).join('')+more}
   function say(t){const m=$('hpMsg');m.hidden=false;m.textContent=t;m.dataset.keep='1';setTimeout(()=>{delete m.dataset.keep},6000)}
   async function load(id,report){const sum=ALL.find(r=>r.id===id);if(!sum)return;
@@ -6512,7 +6512,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='04/12/2026 21:50';
+  const CUR_VER='06/12/2026 23:36';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
