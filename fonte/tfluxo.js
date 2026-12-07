@@ -34,7 +34,7 @@ await p.click('#cmRoot [data-cm="send"]');await W(2500);const sm=await p.textCon
 const A0=await p.evaluate(()=>Object.values(window.__ASS).map(a=>[a.papel,a.dep?1:0,a.nome,a.resumo&&a.resumo.numero]));ok(A0.length===3&&A0.find(a=>a[0]==='eng')[1]===0&&A0.filter(a=>a[1]).length===2&&!!(await p.evaluate(()=>window.__PDF&&window.__PDF.data.length>5000)),'   3 links (encarregado e fiscal dependem do engenheiro) e PDF guardado '+JSON.stringify(A0));
 ok(/Aguardando validação/.test(await p.textContent('#cmRoot')),'   segmentos ficam "Aguardando validação"');
 let pr=await p.evaluate(()=>PROD.resolve().all.filter(r=>r.origem==='RDO').length);ok(pr===0,'   antes da validação nada entra na Produção executada');
-await p.click('#rdList tr[data-rdrow] td:nth-child(3)');await W(200);ok(!(await p.$eval('#rdList [data-rdsegs]',e=>e.hidden)),'   tocar na linha do envio abre os segmentos');await p.click('#rdList tr[data-rdrow] td:nth-child(3)');await W(200);
+await p.evaluate(()=>location.hash='#rdcad');await W(1200);await p.click('#rdList tr[data-rdrow] td:nth-child(3)');await W(200);ok(!(await p.$eval('#rdList [data-rdsegs]',e=>e.hidden)),'   tocar na linha do envio abre os segmentos');await p.click('#rdList tr[data-rdrow] td:nth-child(3)');await W(200);
 await p.click('#rdList [data-rddet]');await W(200);ok(/Programado/.test(await p.textContent('#rdList'))&&/RMP/.test(await p.textContent('#rdList')),'6) conferência: programado × executado e RMP no envio');
 ok(/aguarda o engenheiro/.test(await p.textContent('#rdCentral'))&&(await p.$$('#rdCentral .rdc-ck.ok')).length===1,'   Central: gerado ✓, assinaturas pendentes');
 // assinatura do engenheiro (simulada no servidor) → produção vai para o banco
@@ -43,13 +43,13 @@ ok(/Validado/.test(await p.textContent('#rdList'))&&/no banco ✓/.test(await p.
 const [dl2]=await Promise.all([p.waitForEvent('download',{timeout:30000}).catch(()=>null),p.click('#rdCentral [data-rdpdf]')]);ok(!!dl2,'   PDF com assinatura baixado da Central');if(dl2)await dl2.saveAs('/tmp/claude-0/rdo_assinado.pdf');
 const R=await p.evaluate(()=>PROD.resolve().all.filter(r=>r.origem==='RDO').map(r=>({ap:r.ap,L:r.L,fam:r.fam,larg:r.larg,esp:r.esp,rmp:r.rmp.length,mot:(r.notas[0]||{}).motivos})));console.log(JSON.stringify(R));
 ok(R.length===tags.length&&R.every(r=>r.ap)&&R.some(r=>r.larg===3.76)&&R.some(r=>r.rmp>0),'7) validado → Produção executada (com RMP; motivo vai no Controle de RMPs)');
-ok(/Validado/.test(await p.textContent('#cmRoot')),'   RDO do aparelho mostra "Validado"');
+await p.evaluate(()=>location.hash='#rdo');await W(1200);ok(/Validado/.test(await p.textContent('#cmRoot')),'   RDO do aparelho mostra "Validado"');
 await p.evaluate(()=>location.hash='#producao');await W(1500);await p.selectOption('#pdSev','all').catch(()=>{});await W(400);ok((await p.$$('#pdList .pd-org')).length>=1,'   linhas com selo RDO na Produção executada');
 const [dx]=await Promise.all([p.waitForEvent('download',{timeout:30000}).catch(()=>null),p.click('#pdBX')]);ok(dx&&/planilha-base-RDO/.test(dx.suggestedFilename()),'8) Excel "RDO validado" para a planilha base');
 
 {const nR=()=>p.evaluate(()=>PROD.resolve().all.filter(r=>r.origem==='RDO').length);ok(!/RDO ✓/.test(await p.textContent('#pdList')),'   sem selo "RDO ✓" nas linhas da planilha');
   await p.click('#pdList [data-rdx] >> nth=0');await W(800);const n1=await nR();ok(n1===tags.length-1,'11) excluir definitivamente na Produção executada ('+n1+')');
-  await p.evaluate(()=>location.hash='#rdo');await W(1200);if(await p.$eval('#rdList [data-rdsegs]',e=>e.hidden)){await p.click('#rdList tr[data-rdrow] td:nth-child(3)');await W(300)}
+  await p.evaluate(()=>location.hash='#rdcad');await W(1200);if(await p.$eval('#rdList [data-rdsegs]',e=>e.hidden)){await p.click('#rdList tr[data-rdrow] td:nth-child(3)');await W(300)}
   const nseg=await p.$$eval('#rdList [data-rdsegs] tbody tr',a=>a.length);ok(nseg===tags.length-1&&!(await p.$('#rdList [data-rdrest]')),'   some também da aba RDO, sem "Restaurar" ('+nseg+')');
   const cm=await p.evaluate(()=>window.__CM.get().fres.filter(f=>!f.envio).length);ok(cm===1,'   no RDO do aparelho o segmento fica livre para ser lançado de novo');
   await p.click('#rdList [data-rdxs] >> nth=0');await W(800);ok(await nR()===tags.length-2,'12) excluir definitivamente na aba RDO tira da Produção executada')}
@@ -60,7 +60,7 @@ await p.evaluate(()=>location.hash='#producao');await W(1500);
 
 
 await p.evaluate(()=>location.hash='#mapa');await W(2500);const ne=await p.evaluate(()=>window.__mxB23&&window.__mxB23.n());ok(ne>0,'10) mapa B2/B3 com os executados ('+ne+')');
-await p.evaluate(()=>location.hash='#rdo');await W(1200);await p.click('#rdList [data-rdxall]');await W(900);
+await p.evaluate(()=>location.hash='#rdcad');await W(1200);await p.click('#rdList [data-rdxall]');await W(900);
 ok((await p.evaluate(()=>PROD.resolve().all.filter(r=>r.origem==='RDO').length))===0&&!(await p.$('#rdList tr[data-rdrow]')),'13) excluir o RDO validado inteiro tira tudo da produção e da lista');
 ok(await p.evaluate(()=>window.__CM.get().fres.every(f=>!f.envio)),'   no RDO do aparelho todos os segmentos ficam livres para novo envio');
 ok(!errs.length,'sem erros JS');console.log(`\n${res.filter(Boolean).length}/${res.length}`);await b.close()})();
