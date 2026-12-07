@@ -1358,7 +1358,15 @@ table.an-t td small{color:var(--muted)}table.an-t tr.an-on td{background:color-m
 .cm-dro{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-height:44px;padding:8px 12px;border:1px dashed var(--line);border-radius:12px}.cm-dro b{font:800 20px/1.2 var(--body)}.cm-dro small{color:var(--muted);font-size:12.5px}
 .dn-card{margin:12px 0;padding:12px;border:1px solid var(--line);border-left:6px solid #0E7490;border-radius:14px;background:var(--surface-2);display:grid;gap:10px}.dn-card.dp{border-left-color:#155E75}.dn-card.lock{opacity:.75}
 .dn-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.dn-n{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#0E7490;color:#fff;font:800 14px/1 var(--body)}
-.dn-h select{flex:1;min-width:170px}.dn-tag{font:700 11.5px/1.2 var(--body);padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.dn-h select{flex:1;min-width:170px}.dn-list{display:grid;gap:12px;margin:12px 0}.dn-list .dn-card{margin:0;transition:transform .18s ease,box-shadow .18s ease;-webkit-touch-callout:none}
+.dn-card.dp{border-left-color:#4338CA}.dn-card.dp .dn-n{background:#4338CA}.dn-tps{display:flex;flex:1;min-width:0;gap:6px}
+.dn-tp{flex:1;min-width:0;display:grid;gap:1px;justify-items:center;padding:6px 6px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer;line-height:1.1}.dn-tp b{font:800 13px/1.1 var(--body);white-space:nowrap}.dn-tp small{font:600 11px/1.1 var(--body)}
+.dn-tp-dr.on{background:#0E7490;border-color:#0E7490;color:#fff}.dn-tp-dp.on{background:#4338CA;border-color:#4338CA;color:#fff}.dn-tp:disabled{cursor:default}
+.dn-st{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.dn-st:empty{display:none}.dn-st .cm-fz{margin-left:0}
+.dn-k-rmp{font:700 11.5px/1.2 var(--body);padding:3px 8px;border-radius:999px;background:#C62828;color:#fff}
+.dn-card.dn-rmp{border-color:color-mix(in srgb,#C62828 40%,var(--line));background:color-mix(in srgb,#C62828 6%,var(--surface-2))}.dn-card.dn-off{opacity:.6}.dn-fc{font-weight:700;color:var(--muted)}
+.kc-t{display:inline-block;font:700 11.5px/1.2 var(--body);padding:3px 8px;border-radius:999px;border:1px solid}.kc-tro{background:#E6F4F1;border-color:#5FA89A;color:#1F5F54}.kc-mon{background:#F1ECFA;border-color:#9B84CC;color:#4B347A}.cm-sh .kc-t{margin-left:6px}
+.dn-card.cm-drag{z-index:5;transition:none;box-shadow:0 14px 34px rgba(0,0,0,.35);border-color:var(--accent)}.dn-list.cm-dragging{user-select:none;-webkit-user-select:none}.dn-list.cm-dragging .dn-card:not(.cm-drag){opacity:.85}.dn-tag{font:700 11.5px/1.2 var(--body);padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
 .dn-x{margin-left:auto;width:36px;height:36px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font-size:16px}
 .dn-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.dn-card label{display:grid;gap:4px;font:600 12px/1.2 var(--body);color:var(--muted)}
 .dn-card select{padding-right:4px!important;font-size:14px!important}.dn-card input,.dn-card select{width:100%;min-width:0;box-sizing:border-box;padding:9px 10px;border:1px solid var(--line);border-radius:10px;font:600 15px/1.2 var(--body);background:var(--surface);color:var(--ink)}
@@ -1673,7 +1681,7 @@ table.sr-t{border-collapse:collapse;width:100%;font-size:12px;font-variant-numer
 .sr-t td{border:1px solid var(--nb);padding:3px 5px;text-align:right;white-space:nowrap}.sr-t .l{text-align:left}
 .sr-t td.o{background:var(--nk);color:#fff;font:700 14px var(--cond);text-align:center}.sr-t td.e{font:700 14px var(--cond)}
 .sr-t td.esp{text-align:center;font-weight:700;color:var(--nr)}.sr-t td.q{font:700 14px var(--cond)}.sr-t td.q small{font:500 11px var(--body);color:var(--ng)}
-.sr-t tr.sobs td{text-align:left;font:italic 500 11.5px var(--body);background:#FBECEC;color:#3A1A1A;padding:4px 8px}.sr-t tr.sobs.man td{background:#F1F6FF;color:#123E9C}
+.sr-t tr.sobs td{text-align:left;font:italic 500 11.5px var(--body);background:#FBECEC;color:#3A1A1A;padding:4px 8px}.sr-t tr.sobs.man td{background:#F1F6FF;color:#123E9C}.sr-t tr.sobs.kc td{background:var(--kc);color:var(--kci)}.sr-t tr.kc td:not(.o):not(.esp){background:var(--kc)}
 .sr-t tr.b td{background:var(--nl);text-align:left;font:700 11px var(--body);letter-spacing:.06em;text-transform:uppercase;border-left:4px solid var(--nr)}.sr-t tr.b span{font-weight:500;text-transform:none;letter-spacing:0;color:var(--ng)}
 .sr-t tr.inc td:not(.o):not(.esp){background:#FAFAFA}
 .sr-bot{margin-top:8px}.sr-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -1945,7 +1953,7 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
     <a href="#rdo" data-page="rdo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h3l2-6h6l2 6h3"/><path d="M8 12V6h8v6"/><path d="M12 3v3"/></svg><span>RDO<small>Massa aplicada e envio dos apontamentos do dia</small></span></a>
     <a href="#admin" data-page="admin" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M17 7l1.5 1.5L21 6"/></svg><span>Administração<small>Usuários, perfis e permissões</small></span></a>
   </div>
-  <div class="dfoot">Versão 06/12/2026 23:36 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
+  <div class="dfoot">Versão 07/12/2026 00:03 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
 </nav>
 <template id="menuIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></template>
 
@@ -2281,8 +2289,8 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
 <section class="page" id="pRdo" data-page="rdo" hidden>
   <div class="topbar"><button class="menuBtn" type="button" data-menu aria-label="Abrir menu"></button><h1>RDO</h1></div>
   <div class="cscroll"><div class="cwrap" id="rdRoot">
-    <div class="card pd-c cm-card"><h2>Controle de massa</h2>
-      <p class="pd-note">Fresagem, RDO da aplicação e acompanhamento do CBUQ do dia. Os dados ficam salvos neste aparelho a cada alteração (funciona sem internet) e, no fim do dia, <b>Enviar o RDO do dia</b> grava no banco do app e alimenta a conferência da Produção executada.</p>
+    <div class="card pd-c cm-card"><h2 id="cmH2">Controle de massa</h2>
+      <p class="pd-note" id="cmIntro">Fresagem, RDO da aplicação e acompanhamento do CBUQ do dia. Os dados ficam salvos neste aparelho a cada alteração (funciona sem internet) e, no fim do dia, <b>Enviar o RDO do dia</b> grava no banco do app e alimenta a conferência da Produção executada.</p>
       <div id="cmRoot"></div></div>
     <details class="card pd-c"><summary><b>Controle de Massa externo (app separado)</b></summary><div id="rdApp"></div></details>
     <div class="card pd-c"><h2>Enviar arquivo do RDO (app Controle de Massa externo)</h2>
@@ -2672,10 +2680,10 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
 
 <script src="lib/leaflet.js"></script>
 <script src="lib/leaflet-rotate-src.js"></script>
-<script>window.APP_BUILD="20261207023659";</script>
-<script src="native.js?v=20261207023659"></script>
-<script src="firebase-config.js?v=20261207023659"></script>
-<script src="auth.js?v=20261207023659"></script>
+<script>window.APP_BUILD="20261207030326";</script>
+<script src="native.js?v=20261207030326"></script>
+<script src="firebase-config.js?v=20261207030326"></script>
+<script src="auth.js?v=20261207030326"></script>
 
 </body>
 </html>
