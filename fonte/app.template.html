@@ -67,6 +67,12 @@ button{font-family:inherit}
 .dh b{font:700 22px var(--cond);letter-spacing:.02em;display:block}
 .dh small{display:block;color:var(--plate-muted);font-size:12.5px;margin-top:1px}
 .nav{display:flex;flex-direction:column;gap:6px;margin-top:12px;flex:none}
+.nsrch{position:relative;display:block}.nsrch input{width:100%;box-sizing:border-box;padding:11px 12px 11px 38px;border-radius:12px;border:1px solid var(--plate-line);background:var(--plate-2);color:var(--plate-ink);font:500 15px var(--body)}.nsrch input::placeholder{color:var(--plate-muted)}.nsrch svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--plate-muted);pointer-events:none}
+.nquick{display:flex;flex-wrap:wrap;gap:6px;padding:2px 2px 4px}.nquick:empty{display:none}.nquick>b{width:100%;font:700 11px var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--plate-muted);padding:4px 10px 0}.nquick button{padding:7px 12px;border-radius:999px;border:1px solid var(--plate-line);background:var(--plate-2);color:var(--plate-ink);font:600 13px var(--body);cursor:pointer}
+.ngrp{border-top:1px solid var(--plate-line);padding-top:2px}.ngrp[hidden]{display:none}.ngb{display:flex;flex-direction:column;gap:4px;padding-bottom:4px}.ngh{display:flex;align-items:center;justify-content:space-between;width:100%;padding:10px 12px 6px;background:none;border:0;color:var(--plate-muted);font:700 11.5px var(--body);letter-spacing:.1em;text-transform:uppercase;cursor:pointer}.ngh svg{width:16px;height:16px;transition:transform .15s}
+.ngrp.closed .ngh svg{transform:rotate(-90deg)}.ngrp.closed .ngb{display:none}.nav.searching .ngrp .ngb{display:flex}.nav.searching .ngh svg,.nav.searching .nquick{display:none}.nav a[hidden]{display:none}.nnone{color:var(--plate-muted);font-size:13px;padding:6px 12px;margin:0}
+.levtabs{display:flex;gap:6px;padding:6px 12px 8px;background:var(--plate);overflow-x:auto;flex:none}.levtabs button{flex:none;padding:7px 14px;border-radius:999px;border:1px solid var(--plate-line);background:transparent;color:var(--plate-ink);font:600 13px var(--body);cursor:pointer;white-space:nowrap}.levtabs button[aria-selected="true"]{background:var(--plate-ink);color:var(--plate);border-color:var(--plate-ink)}
+.trow[hidden]{display:none}
 .nav a{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 12px;border-radius:12px;color:var(--plate-ink);text-decoration:none;border:1px solid transparent}
 .nav a svg{width:24px;height:24px;flex:none;color:var(--plate-muted)}
 .nav a span{display:flex;flex-direction:column;font:600 16px var(--body)}
@@ -1264,23 +1270,33 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
   <div class="dh"><div><b>Localizador de Estacas</b><small>Neovia Restauração - Irati-PR</small></div>
     <button class="menuBtn" type="button" data-close aria-label="Fechar menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="dtheme" role="group" aria-labelledby="dThemeL"><span id="dThemeL">Aparência</span><div class="seg"><button type="button" data-theme-set="auto" aria-pressed="true"><svg class="thi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5z" fill="currentColor" stroke="none"/></svg><span>Automático</span></button><button type="button" data-theme-set="light" aria-pressed="false"><svg class="thi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><span>Diurno</span></button><button type="button" data-theme-set="dark" aria-pressed="false"><svg class="thi" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5z"/></svg><span>Noturno</span></button></div><small id="dThemeHint"></small></div>
-  <div class="nav">
-    <a href="#localizacao" data-page="localizacao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Localização estaca<small>Estaca atual pelo GPS</small></span></a>
-    <a href="#mapa" data-page="mapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Estacas BR-277 B2+B3<small>Mapa, soluções e filtros</small></span></a>
-    <a href="#mapab4" data-page="mapab4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Estacas BR-373 B4<small>Mapa, soluções e filtros</small></span></a>
-    <a href="#calculadora" data-page="calculadora"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h2M8 16h2M12 16h2"/></svg><span>Calculadora de programação<small>CBUQ por pano no trecho</small></span></a>
-    <a href="#histprog" data-page="histprog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg><span>Histórico de programações<small>Programações salvas por data e equipe</small></span></a>
-    <a href="#foto" data-page="foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Foto georreferenciada<small>Câmera com coordenadas e estaca</small></span></a>
-    <a href="#marcos" data-page="marcos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-6-5.4-6-10a6 6 0 0 1 12 0c0 4.6-6 10-6 10z"/><path d="M3 21h18"/><circle cx="12" cy="11" r="2"/></svg><span>Marcos do trecho<small>Bota-esperas, rotatórias, entradas e observações</small></span></a>
-    <a href="#levbe" data-page="levbe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 18h16l-3.6-7-2.5 2.8-2.6-5z"/><path d="M12 3v3M19 5l-2 2M5 5l2 2"/></svg><span>Levantamento de Bota-Espera</span></a>
-    <a href="#levpat" data-page="levpat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><ellipse cx="12" cy="14" rx="8.5" ry="5"/><path d="M7.5 13.5c1.4 1.5 7.6 1.5 9 0"/><path d="M6 6l2 2M12 4v3M18 6l-2 2"/></svg><span>Levantamento de Patologias<small>Panelas por pista e faixa</small></span></a>
-    <a href="#analise" data-page="analise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 20h18"/><path d="M5 17V9M9 17V5M13 17v-6M17 17V7"/></svg><span>Análise por km<small>Estratégia de execução e simulação</small></span></a>
-    <a href="#relatorios" data-page="relatorios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 17v-4M12 17v-7M15 17v-2"/></svg><span>Relatórios<small>Resumo gerencial, PDF e Excel</small></span></a>
-    <a href="#producao" data-page="producao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12l4 4v12H4z"/><path d="M8 13l2.5 2.5L16 10"/></svg><span>Produção executada<small>Importação da planilha de produção</small></span></a>
-    <a href="#rmp" data-page="rmp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l1 2h3v16H5V5h3z"/><path d="M9 12l2 2 4-4"/></svg><span>Controle de RMPs<small>Motivo e fotos dos RMPs</small></span></a>
-    <a href="#rdo" data-page="rdo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h3l2-6h6l2 6h3"/><path d="M8 12V6h8v6"/><path d="M12 3v3"/></svg><span>RDO<small>Massa aplicada e envio dos apontamentos do dia</small></span></a>
-    <a href="#rdcad" data-page="rdcad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20c1.5-2 3-3 5-3s3.5 1 5 3"/><circle cx="9" cy="10" r="3"/><path d="M14 13l2 2 4-4"/></svg><span>Cadastros e assinaturas<small>Central de RDOs, responsáveis, projetos de massa e envios</small></span></a>
-    <a href="#admin" data-page="admin" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M17 7l1.5 1.5L21 6"/></svg><span>Administração<small>Usuários, perfis e permissões</small></span></a>
+  <div class="nav" id="nav">
+    <label class="nsrch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="navQ" type="search" placeholder="Buscar página" aria-label="Buscar página" autocomplete="off"></label>
+    <div class="nquick" id="navQuick" aria-label="Acesso rápido"></div>
+    <section class="ngrp" data-g="campo"><button type="button" class="ngh" aria-expanded="true">Campo<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="ngb">
+      <a href="#localizacao" data-page="localizacao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Localização estaca<small>Estaca atual pelo GPS</small></span></a>
+      <a href="#mapa" data-page="@map" data-k="estacas br-277 br-373 b2 b3 b4 bloco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Mapa de soluções<small>BR-277 B2+B3 · BR-373 B4</small></span></a>
+      <a href="#foto" data-page="foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Foto georreferenciada<small>Câmera com coordenadas e estaca</small></span></a>
+      <a href="#levbe" data-page="@lev" data-k="bota-espera bota espera patologias panelas marcos do trecho rotatorias entradas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l1 2h3v15H5V6h3z"/><path d="M9 11h6M9 15h4"/></svg><span>Levantamentos<small>Bota-espera · patologias · marcos</small></span></a>
+    </div></section>
+    <section class="ngrp" data-g="prog"><button type="button" class="ngh" aria-expanded="true">Programação<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="ngb">
+      <a href="#calculadora" data-page="calculadora"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h2M8 16h2M12 16h2"/></svg><span>Calculadora de programação<small>CBUQ por pano no trecho</small></span></a>
+      <a href="#histprog" data-page="histprog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg><span>Histórico de programações<small>Programações salvas por data e equipe</small></span></a>
+    </div></section>
+    <section class="ngrp" data-g="exec"><button type="button" class="ngh" aria-expanded="true">Execução<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="ngb">
+      <a href="#rdo" data-page="rdo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h3l2-6h6l2 6h3"/><path d="M8 12V6h8v6"/><path d="M12 3v3"/></svg><span>RDO<small>Massa aplicada e envio dos apontamentos do dia</small></span></a>
+      <a href="#rmp" data-page="rmp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l1 2h3v16H5V5h3z"/><path d="M9 12l2 2 4-4"/></svg><span>Controle de RMPs<small>Motivo e fotos dos RMPs</small></span></a>
+      <a href="#rdcad" data-page="rdcad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20c1.5-2 3-3 5-3s3.5 1 5 3"/><circle cx="9" cy="10" r="3"/><path d="M14 13l2 2 4-4"/></svg><span>Cadastros e assinaturas<small>Central de RDOs, responsáveis, projetos de massa e envios</small></span></a>
+    </div></section>
+    <section class="ngrp" data-g="acomp"><button type="button" class="ngh" aria-expanded="true">Acompanhamento<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="ngb">
+      <a href="#producao" data-page="producao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12l4 4v12H4z"/><path d="M8 13l2.5 2.5L16 10"/></svg><span>Produção executada<small>Importação da planilha de produção</small></span></a>
+      <a href="#analise" data-page="analise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 20h18"/><path d="M5 17V9M9 17V5M13 17v-6M17 17V7"/></svg><span>Análise por km<small>Estratégia de execução e simulação</small></span></a>
+      <a href="#relatorios" data-page="relatorios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 17v-4M12 17v-7M15 17v-2"/></svg><span>Relatórios<small>Resumo gerencial, PDF e Excel</small></span></a>
+    </div></section>
+    <section class="ngrp" data-g="adm"><button type="button" class="ngh" aria-expanded="true">Administração<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="ngb">
+      <a href="#admin" data-page="admin" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M17 7l1.5 1.5L21 6"/></svg><span>Administração<small>Usuários, perfis e permissões</small></span></a>
+    </div></section>
+    <p class="nnone" id="navNone" hidden>Nenhuma página encontrada.</p>
   </div>
   <div class="dfoot">Versão /*__VERSION__*/ · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
 </nav>
@@ -1325,6 +1341,7 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
     <div id="toolScrim" hidden></div>
     <nav id="tools" aria-label="Ferramentas do mapa" aria-hidden="true">
       <div class="th"><b>Ferramentas</b><button type="button" class="menuBtn" id="toolClose" aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <button class="trow" type="button" data-mapsw hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg><span>Trocar trecho <small></small></span></button>
       <button class="trow" id="gpsBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="8.5" opacity=".5"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg><span>GPS <small>ligar / desligar</small></span></button>
       <button class="trow" id="followBtn" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l7.5 19L12 16.8 4.5 21z"/></svg><span>Seguir <small>mapa acompanha a posição</small></span></button>
       <button class="trow" id="centerBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg><span>Centralizar <small>na minha localização</small></span></button>
@@ -2149,14 +2166,46 @@ window.Theme=Theme;
 const Router=(function(){
   const PAGES=['localizacao','mapa','mapab4','calculadora','histprog','analise','marcos','levbe','levpat','foto','relatorios','producao','rmp','rdo'].filter(p=>can(p)).concat(can('rdo')?['rdcad']:[]).concat(ACL&&ACL.admin?['admin']:[]);const inits={};const shown={};let cur=null;
   document.querySelectorAll('[data-menu]').forEach(b=>{b.appendChild($('menuIcon').content.cloneNode(true));b.onclick=open});
-  function open(){$('drawer').classList.add('open');$('scrim').classList.add('open');$('drawer').setAttribute('aria-hidden','false');const a=$('drawer').querySelector('[aria-current="page"]')||$('drawer').querySelector('a');a&&a.focus()}
+  function open(){if($('navQ').value){$('navQ').value='';navFilter()}navQuick();{const a=$('drawer').querySelector('a[aria-current="page"]'),g=a&&a.closest('.ngrp');if(g&&g.classList.contains('closed')){g.classList.remove('closed');g.querySelector('.ngh').setAttribute('aria-expanded','true')}}
+    $('drawer').classList.add('open');$('scrim').classList.add('open');$('drawer').setAttribute('aria-hidden','false');const a=$('drawer').querySelector('a[aria-current="page"]')||$('drawer').querySelector('a:not([hidden])');a&&a.focus()}
   function close(){$('drawer').classList.remove('open');$('scrim').classList.remove('open');$('drawer').setAttribute('aria-hidden','true')}
   $('scrim').onclick=close;$('drawer').querySelector('[data-close]').onclick=close;
   document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
-  $('drawer').querySelectorAll('a').forEach(a=>a.onclick=e=>{e.preventDefault();go(a.dataset.page);close()});
+  // menu em grupos: "Mapa de soluções" e "Levantamentos" são um item só; abrem a última tela usada do grupo
+  const VIRT={'@map':['mapa','mapab4'],'@lev':['levbe','levpat','marcos']};
+  const NM={localizacao:'Localização',mapa:'Mapa BR-277',mapab4:'Mapa BR-373',calculadora:'Calculadora',histprog:'Histórico',foto:'Foto',marcos:'Marcos do trecho',levbe:'Bota-espera',levpat:'Patologias',analise:'Análise por km',relatorios:'Relatórios',producao:'Produção',rmp:'RMPs',rdo:'RDO',rdcad:'Cadastros',admin:'Administração'};
+  const vOk=v=>VIRT[v]?VIRT[v].some(x=>PAGES.includes(x)):PAGES.includes(v);
+  const vTgt=v=>{if(!VIRT[v])return v;const L=VIRT[v].filter(x=>PAGES.includes(x)),l=(store.get('navLast',{})||{})[v];return L.includes(l)?l:L[0]};
+  const inG=(a,p)=>a.dataset.page===p||(VIRT[a.dataset.page]||[]).includes(p);
+  const NAV=$('nav'),NQ=$('navQ');
+  NAV.querySelectorAll('a[data-page]').forEach(a=>{a.hidden=!vOk(a.dataset.page)});
+  NAV.querySelectorAll('.ngrp').forEach(g=>{g.hidden=![...g.querySelectorAll('a[data-page]')].some(a=>!a.hidden)});
+  {const st=store.get('navGrp',{})||{};NAV.querySelectorAll('.ngrp').forEach(g=>{if(st[g.dataset.g])g.classList.add('closed');const h=g.querySelector('.ngh');h.setAttribute('aria-expanded',String(!st[g.dataset.g]));
+    h.onclick=()=>{const c=g.classList.toggle('closed');h.setAttribute('aria-expanded',String(!c));const m=store.get('navGrp',{})||{};m[g.dataset.g]=c;store.set('navGrp',m)}})}
+  const nrm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  function navFilter(){const q=nrm(NQ.value.trim());NAV.classList.toggle('searching',!!q);let n=0;
+    NAV.querySelectorAll('.ngrp').forEach(g=>{let k=0;g.querySelectorAll('a[data-page]').forEach(a=>{if(!vOk(a.dataset.page)){a.hidden=true;return}const ok=!q||nrm(a.textContent+' '+(a.dataset.k||'')).includes(q);a.hidden=!ok;if(ok)k++});g.hidden=!k;n+=k});$('navNone').hidden=!!n}
+  NQ.addEventListener('input',navFilter);
+  NQ.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const a=[...NAV.querySelectorAll('a[data-page]')].find(x=>!x.hidden);if(a)a.click()}});
+  function navQuick(){const box=$('navQuick'),r=(store.get('navRec',[])||[]).filter(p=>p!==cur&&PAGES.includes(p)).slice(0,3);
+    box.innerHTML=r.length?'<b>Acesso rápido</b>'+r.map(p=>`<button type="button" data-qgo="${p}">${NM[p]||p}</button>`).join(''):''}
+  $('navQuick').addEventListener('click',e=>{const b=e.target.closest('[data-qgo]');if(b){go(b.dataset.qgo);close()}});
+  // na busca, "bota", "patologias", "br-373"… abrem a tela certa dentro do grupo
+  const SUBK={levbe:'bota-espera bota espera',levpat:'patologias panelas',marcos:'marcos do trecho rotatorias entradas observacoes',mapa:'br-277 b2 b3 bloco 02 03',mapab4:'br-373 b4 bloco 04'};
+  NAV.querySelectorAll('a[data-page]').forEach(a=>a.onclick=e=>{e.preventDefault();const v=a.dataset.page,q=nrm(NQ.value.trim());
+    const sub=q&&VIRT[v]?VIRT[v].find(x=>PAGES.includes(x)&&nrm(SUBK[x]).includes(q)):null;go(sub||vTgt(v));close()});
+  // abas dentro de Levantamentos e troca de trecho no mapa
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-levgo],[data-mapsw]');if(!b)return;if(b.dataset.levgo){go(b.dataset.levgo);return}const pg=b.closest('.page');go(pg&&pg.dataset.page==='mapab4'?'mapa':'mapab4')});
+  function subNav(){const LT=[['levbe','Bota-espera'],['levpat','Patologias'],['marcos','Marcos do trecho']].filter(x=>PAGES.includes(x[0]));
+    if(LT.length>1)for(const [pg] of LT){const sec=document.querySelector(`.page[data-page="${pg}"]`),tb=sec&&sec.querySelector('.topbar');if(!tb||sec.querySelector('.levtabs'))continue;const d=document.createElement('div');d.className='levtabs';d.setAttribute('role','tablist');d.setAttribute('aria-label','Levantamentos');
+      d.innerHTML=LT.map(([p,t])=>`<button type="button" role="tab" data-levgo="${p}" aria-selected="${p===pg}">${t}</button>`).join('');tb.after(d)}
+    document.querySelectorAll('[data-mapsw]').forEach(b=>{const pg=b.closest('.page'),b4=pg&&pg.dataset.page==='mapab4',o=b4?'mapa':'mapab4';b.hidden=!PAGES.includes(o)||!pg;const sm=b.querySelector('small');if(sm)sm.textContent=b4?'ir para BR-277 B2+B3':'ir para BR-373 B4'})}
+  setTimeout(subNav,0);
   function go(p){if(!PAGES.includes(p))p=PAGES.includes(store.get('page',''))?store.get('page'):PAGES[0];if(p===cur){try{history.replaceState(null,'','#'+p)}catch(e){}return}cur=p;
     document.querySelectorAll('.page').forEach(s=>s.hidden=s.dataset.page!==p);
-    $('drawer').querySelectorAll('a').forEach(a=>a.setAttribute('aria-current',a.dataset.page===p?'page':'false'));
+    $('drawer').querySelectorAll('a[data-page]').forEach(a=>a.setAttribute('aria-current',inG(a,p)?'page':'false'));
+    for(const [v,L] of Object.entries(VIRT))if(L.includes(p)){const m=store.get('navLast',{})||{};m[v]=p;store.set('navLast',m)}
+    store.set('navRec',[p,...(store.get('navRec',[])||[]).filter(x=>x!==p)].slice(0,8));
     if(!shown[p]){shown[p]=true;inits[p]&&inits[p]()}
     store.set('page',p);try{history.replaceState(null,'','#'+p)}catch(e){}emit('page',p)}
   window.addEventListener('hashchange',()=>go(location.hash.slice(1)));

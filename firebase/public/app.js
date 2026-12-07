@@ -197,14 +197,46 @@ window.Theme=Theme;
 const Router=(function(){
   const PAGES=['localizacao','mapa','mapab4','calculadora','histprog','analise','marcos','levbe','levpat','foto','relatorios','producao','rmp','rdo'].filter(p=>can(p)).concat(can('rdo')?['rdcad']:[]).concat(ACL&&ACL.admin?['admin']:[]);const inits={};const shown={};let cur=null;
   document.querySelectorAll('[data-menu]').forEach(b=>{b.appendChild($('menuIcon').content.cloneNode(true));b.onclick=open});
-  function open(){$('drawer').classList.add('open');$('scrim').classList.add('open');$('drawer').setAttribute('aria-hidden','false');const a=$('drawer').querySelector('[aria-current="page"]')||$('drawer').querySelector('a');a&&a.focus()}
+  function open(){if($('navQ').value){$('navQ').value='';navFilter()}navQuick();{const a=$('drawer').querySelector('a[aria-current="page"]'),g=a&&a.closest('.ngrp');if(g&&g.classList.contains('closed')){g.classList.remove('closed');g.querySelector('.ngh').setAttribute('aria-expanded','true')}}
+    $('drawer').classList.add('open');$('scrim').classList.add('open');$('drawer').setAttribute('aria-hidden','false');const a=$('drawer').querySelector('a[aria-current="page"]')||$('drawer').querySelector('a:not([hidden])');a&&a.focus()}
   function close(){$('drawer').classList.remove('open');$('scrim').classList.remove('open');$('drawer').setAttribute('aria-hidden','true')}
   $('scrim').onclick=close;$('drawer').querySelector('[data-close]').onclick=close;
   document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
-  $('drawer').querySelectorAll('a').forEach(a=>a.onclick=e=>{e.preventDefault();go(a.dataset.page);close()});
+  // menu em grupos: "Mapa de soluções" e "Levantamentos" são um item só; abrem a última tela usada do grupo
+  const VIRT={'@map':['mapa','mapab4'],'@lev':['levbe','levpat','marcos']};
+  const NM={localizacao:'Localização',mapa:'Mapa BR-277',mapab4:'Mapa BR-373',calculadora:'Calculadora',histprog:'Histórico',foto:'Foto',marcos:'Marcos do trecho',levbe:'Bota-espera',levpat:'Patologias',analise:'Análise por km',relatorios:'Relatórios',producao:'Produção',rmp:'RMPs',rdo:'RDO',rdcad:'Cadastros',admin:'Administração'};
+  const vOk=v=>VIRT[v]?VIRT[v].some(x=>PAGES.includes(x)):PAGES.includes(v);
+  const vTgt=v=>{if(!VIRT[v])return v;const L=VIRT[v].filter(x=>PAGES.includes(x)),l=(store.get('navLast',{})||{})[v];return L.includes(l)?l:L[0]};
+  const inG=(a,p)=>a.dataset.page===p||(VIRT[a.dataset.page]||[]).includes(p);
+  const NAV=$('nav'),NQ=$('navQ');
+  NAV.querySelectorAll('a[data-page]').forEach(a=>{a.hidden=!vOk(a.dataset.page)});
+  NAV.querySelectorAll('.ngrp').forEach(g=>{g.hidden=![...g.querySelectorAll('a[data-page]')].some(a=>!a.hidden)});
+  {const st=store.get('navGrp',{})||{};NAV.querySelectorAll('.ngrp').forEach(g=>{if(st[g.dataset.g])g.classList.add('closed');const h=g.querySelector('.ngh');h.setAttribute('aria-expanded',String(!st[g.dataset.g]));
+    h.onclick=()=>{const c=g.classList.toggle('closed');h.setAttribute('aria-expanded',String(!c));const m=store.get('navGrp',{})||{};m[g.dataset.g]=c;store.set('navGrp',m)}})}
+  const nrm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  function navFilter(){const q=nrm(NQ.value.trim());NAV.classList.toggle('searching',!!q);let n=0;
+    NAV.querySelectorAll('.ngrp').forEach(g=>{let k=0;g.querySelectorAll('a[data-page]').forEach(a=>{if(!vOk(a.dataset.page)){a.hidden=true;return}const ok=!q||nrm(a.textContent+' '+(a.dataset.k||'')).includes(q);a.hidden=!ok;if(ok)k++});g.hidden=!k;n+=k});$('navNone').hidden=!!n}
+  NQ.addEventListener('input',navFilter);
+  NQ.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const a=[...NAV.querySelectorAll('a[data-page]')].find(x=>!x.hidden);if(a)a.click()}});
+  function navQuick(){const box=$('navQuick'),r=(store.get('navRec',[])||[]).filter(p=>p!==cur&&PAGES.includes(p)).slice(0,3);
+    box.innerHTML=r.length?'<b>Acesso rápido</b>'+r.map(p=>`<button type="button" data-qgo="${p}">${NM[p]||p}</button>`).join(''):''}
+  $('navQuick').addEventListener('click',e=>{const b=e.target.closest('[data-qgo]');if(b){go(b.dataset.qgo);close()}});
+  // na busca, "bota", "patologias", "br-373"… abrem a tela certa dentro do grupo
+  const SUBK={levbe:'bota-espera bota espera',levpat:'patologias panelas',marcos:'marcos do trecho rotatorias entradas observacoes',mapa:'br-277 b2 b3 bloco 02 03',mapab4:'br-373 b4 bloco 04'};
+  NAV.querySelectorAll('a[data-page]').forEach(a=>a.onclick=e=>{e.preventDefault();const v=a.dataset.page,q=nrm(NQ.value.trim());
+    const sub=q&&VIRT[v]?VIRT[v].find(x=>PAGES.includes(x)&&nrm(SUBK[x]).includes(q)):null;go(sub||vTgt(v));close()});
+  // abas dentro de Levantamentos e troca de trecho no mapa
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-levgo],[data-mapsw]');if(!b)return;if(b.dataset.levgo){go(b.dataset.levgo);return}const pg=b.closest('.page');go(pg&&pg.dataset.page==='mapab4'?'mapa':'mapab4')});
+  function subNav(){const LT=[['levbe','Bota-espera'],['levpat','Patologias'],['marcos','Marcos do trecho']].filter(x=>PAGES.includes(x[0]));
+    if(LT.length>1)for(const [pg] of LT){const sec=document.querySelector(`.page[data-page="${pg}"]`),tb=sec&&sec.querySelector('.topbar');if(!tb||sec.querySelector('.levtabs'))continue;const d=document.createElement('div');d.className='levtabs';d.setAttribute('role','tablist');d.setAttribute('aria-label','Levantamentos');
+      d.innerHTML=LT.map(([p,t])=>`<button type="button" role="tab" data-levgo="${p}" aria-selected="${p===pg}">${t}</button>`).join('');tb.after(d)}
+    document.querySelectorAll('[data-mapsw]').forEach(b=>{const pg=b.closest('.page'),b4=pg&&pg.dataset.page==='mapab4',o=b4?'mapa':'mapab4';b.hidden=!PAGES.includes(o)||!pg;const sm=b.querySelector('small');if(sm)sm.textContent=b4?'ir para BR-277 B2+B3':'ir para BR-373 B4'})}
+  setTimeout(subNav,0);
   function go(p){if(!PAGES.includes(p))p=PAGES.includes(store.get('page',''))?store.get('page'):PAGES[0];if(p===cur){try{history.replaceState(null,'','#'+p)}catch(e){}return}cur=p;
     document.querySelectorAll('.page').forEach(s=>s.hidden=s.dataset.page!==p);
-    $('drawer').querySelectorAll('a').forEach(a=>a.setAttribute('aria-current',a.dataset.page===p?'page':'false'));
+    $('drawer').querySelectorAll('a[data-page]').forEach(a=>a.setAttribute('aria-current',inG(a,p)?'page':'false'));
+    for(const [v,L] of Object.entries(VIRT))if(L.includes(p)){const m=store.get('navLast',{})||{};m[v]=p;store.set('navLast',m)}
+    store.set('navRec',[p,...(store.get('navRec',[])||[]).filter(x=>x!==p)].slice(0,8));
     if(!shown[p]){shown[p]=true;inits[p]&&inits[p]()}
     store.set('page',p);try{history.replaceState(null,'','#'+p)}catch(e){}emit('page',p)}
   window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
@@ -6542,7 +6574,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='07/12/2026 00:43';
+  const CUR_VER='07/12/2026 01:13';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
