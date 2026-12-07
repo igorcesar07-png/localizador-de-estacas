@@ -2705,7 +2705,10 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
     finally{busy=false;$('fBusy').hidden=true}}
   function fotoAlvoUi(){let el=$('fAlvo');const A=window.__fotoAlvo;if(!A){if(el)el.hidden=true;return}
     if(!el){el=document.createElement('div');el.id='fAlvo';el.className='falvo';$('fStage').parentElement.appendChild(el)}
-    el.innerHTML=`<b>Foto para o registro</b><span>${A.rotulo}. Toque na imagem para fotografar.</span><button type="button" id="fAlvoX">Voltar sem foto</button>`;el.hidden=false;
+    const mini=!!store.get('fAlvoMin',false);el.classList.toggle('min',mini);
+    el.innerHTML=mini?`<button type="button" id="fAlvoX">↩ Voltar sem foto</button><button type="button" class="falvo-t" id="fAlvoT" aria-label="Mostrar o aviso da foto" title="Mostrar o aviso">i</button>`
+      :`<button type="button" class="falvo-t falvo-h" id="fAlvoT" aria-label="Recolher o aviso" title="Recolher o aviso">✕</button><b>Foto para o registro</b><span>${A.rotulo}. Toque na imagem para fotografar.</span><button type="button" id="fAlvoX">Voltar sem foto</button>`;el.hidden=false;
+    $('fAlvoT').onclick=e=>{e.stopPropagation();store.set('fAlvoMin',!mini);fotoAlvoUi()};
     $('fAlvoX').onclick=()=>{const a=window.__fotoAlvo;window.__fotoAlvo=null;fotoAlvoUi();a&&a.cancel&&a.cancel()}}
   on('page',p=>{if(p==='foto')setTimeout(fotoAlvoUi,50);else if(window.__fotoAlvo&&p!=='foto'){const a=window.__fotoAlvo;window.__fotoAlvo=null;a.abort&&a.abort()}});
   // API única: qualquer página que precise de foto (Controle de RMPs, Levantamentos de bota-espera e de patologias) usa esta tela,
@@ -5244,12 +5247,14 @@ const PROD=(function(){
     if(!Object.keys(hc).length&&!set.length&&!del.length)return;RS.push=Date.now();
     D.write(RS.rid,{h:Object.keys(hc).length?hc:null,meta:{data:CM.date,equipe:CM.equipe||'',job:CM.job,modo:CM.modo||'pav'},set,del})}
   function rdSyncStart(){if(RS&&RS.un){try{RS.un()}catch(e){}}const D=dia(),rid=CM&&CM.rid||null;
-    RS={rid,un:null,bh:{},bi:{},ord:{},tm:0,first:true,ft:[],msg:[],hdr:null,wait:0,defer:false,push:0};if(!D||!rid)return;
+    RS={rid,un:null,bh:{},bi:{},ord:{},tm:0,first:true,ft:[],loc:(RS&&RS.rid===rid&&RS.loc)||[],msg:[],hdr:null,wait:0,defer:false,push:0,err:'',tries:(RS&&RS.rid===rid?RS.tries||0:0)};if(!D||!rid)return;
     RS.un=D.sub(rid,(t,data,meta)=>{if(!RS||RS.rid!==rid)return;
-      if(t==='err'){toast('RDO compartilhado: '+(data&&data.code==='permission-denied'?'sem permissão para ler este RDO.':(data&&data.message)||data),6000);return}
+      if(t==='err'){RS.err=data&&data.code==='permission-denied'?'sem permissão para ler este RDO':String((data&&(data.code||data.message))||data);toast('RDO compartilhado: '+RS.err+'. Tentando de novo…',6000);rdBarUpd();
+        if((RS.tries||0)<5){const n=++RS.tries;setTimeout(()=>{if(RS&&RS.rid===rid&&RS.err)rdSyncStart()},4000*n)}return}
+      if(RS.err){RS.err='';RS.tries=0;rdBarUpd()}
       if((t==='h'||t==='it')&&RS.tm&&!RS.first){clearTimeout(RS.tm);rdFlush()}
       if(t==='h'){RS.hdr=data;if(!RS.first&&rdApplyH(data))rdRemote();return}
-      if(t==='ft'){RS.ft=data||[];rdPhCounts();const d=$('cmPhDlg');if(d&&!d.hidden&&d.__draw)d.__draw();return}
+      if(t==='ft'){RS.ft=data||[];const ids=new Set(RS.ft.map(f=>f.id));RS.loc=RS.loc.filter(f=>!ids.has(f.id));rdPhCounts();const d=$('cmPhDlg');if(d&&!d.hidden&&d.__draw)d.__draw();return}
       if(t==='msg'){const old=new Set(RS.msg.map(m=>m.id)),me=D.me.email;RS.msg=data||[];const nw=RS.msg.filter(m=>!old.has(m.id)&&m.por!==me&&!m.__pend);
         if(old.size&&nw.length&&!($('cmMsgDlg')&&!$('cmMsgDlg').hidden))toast(`Nova mensagem no RDO de ${nw[0].nome||nw[0].por}: ${String(nw[0].txt).slice(0,80)}`,6000);
         rdMsgCount();const d=$('cmMsgDlg');if(d&&!d.hidden&&d.__draw)d.__draw();return}
@@ -5280,12 +5285,14 @@ const PROD=(function(){
     if(a&&root&&root.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){RS.defer=true;return}try{cmRender()}catch(e){}}
   // ----- barra do RDO compartilhado: situação, mensagens e relatório fotográfico -----
   function rdBar(){if(!CM.rid||!dia())return '';const D=dia(),on=navigator.onLine!==false;
-    return `<div class="rd-shr"><span class="rd-shs${on?'':' off'}" title="${on?'As alterações de todos chegam na hora.':'Sem internet: as alterações ficam guardadas no aparelho e seguem quando a conexão voltar.'}"><i></i>${on?'RDO compartilhado · ao vivo':'RDO compartilhado · sem internet'}${rdRO()?' · somente fotos e comentários':''}</span>
+    return `<div class="rd-shr"><span class="rd-shs${on?'':' off'}${RS&&RS.err?' err':''}" title="${on?'As alterações de todos chegam na hora.':'Sem internet: as alterações ficam guardadas no aparelho e seguem quando a conexão voltar.'}"><i></i>${RS&&RS.err?'RDO compartilhado · sem sincronizar ('+esc(RS.err)+')':on?'RDO compartilhado · ao vivo':'RDO compartilhado · sem internet'}${rdRO()?' · somente fotos e comentários':''}</span>
       <button type="button" class="pd-b" data-cm="msgs" data-ro-ok>💬 Mensagens <b id="rdMsgN"></b></button><button type="button" class="pd-b" data-cm="fotopdf" data-ro-ok>📄 Relatório fotográfico</button></div>`}
-  function rdPhCounts(){document.querySelectorAll('[data-phn]').forEach(el=>{const n=((RS&&RS.ft)||[]).filter(f=>f.seg===el.dataset.phn).length;el.textContent=n?`(${n})`:''})}
+  function rdBarUpd(){const el=document.querySelector('#cmRoot .rd-shr');if(!el)return;const t=document.createElement('div');t.innerHTML=rdBar();if(t.firstElementChild)el.replaceWith(t.firstElementChild)}
+  function rdPhCounts(){document.querySelectorAll('[data-phn]').forEach(el=>{const n=phAll().filter(f=>f.seg===el.dataset.phn).length;el.textContent=n?`(${n})`:''})}
   function rdMsgCount(){const el=$('rdMsgN');if(!el||!RS)return;const seen=(store.get('rdMsgSeen',{})||{})[RS.rid]||0,me=(dia()||{}).me||{},n=RS.msg.filter(m=>(m.em||0)>seen&&m.por!==me.email).length;el.textContent=n?`(${n})`:'';el.classList.toggle('new',!!n)}
+  const phAll=()=>{const ft=(RS&&RS.ft)||[],ids=new Set(ft.map(f=>f.id));return [...ft,...((RS&&RS.loc)||[]).filter(f=>!ids.has(f.id))]};
   const PH_CLS=[['antes','Antes'],['durante','Durante'],['depois','Depois']],PH_SUB=['Fresagem','Fundo de caixa','Pintura de ligação','Aplicação','Compactação','Pintura de faixa'];
-  const phBtn=id=>CM.rid&&dia()?`<button type="button" class="cm-phb" data-ph="${esc(String(id))}" data-ro-ok>📷 Fotos <b data-phn="${esc(String(id))}">${(()=>{const n=((RS&&RS.ft)||[]).filter(f=>f.seg===String(id)).length;return n?`(${n})`:''})()}</b></button>`:'';
+  const phBtn=id=>CM.rid&&dia()?`<button type="button" class="cm-phb" data-ph="${esc(String(id))}" data-ro-ok>📷 Fotos <b data-phn="${esc(String(id))}">${(()=>{const n=phAll().filter(f=>f.seg===String(id)).length;return n?`(${n})`:''})()}</b></button>`:'';
   const segLbl=id=>{const i=CM.fres.findIndex(f=>String(f.id)===id);if(i>=0){const f=CM.fres[i];return `Pano ${i+1} · ${cmXI(f)} → ${cmXF(f)} · ${f.direction==='Decrescente'?'↓':'↑'} ${LANE_N[f.lane]||''}`}
     const j=(CM.drn||[]).findIndex(d=>String(d.id)===id);if(j>=0){const d=CM.drn[j];return `Dreno ${j+1} · ${d.start} → ${dnFim(d)} · ${DRN_NOME[d.tipo]||''}`}return 'Segmento'};
   const hm=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
@@ -5301,7 +5308,7 @@ const PROD=(function(){
   // fotos do segmento: antes, durante (com etapa) e depois
   function phDlg(seg){const D=dia();if(!D||!CM.rid)return;let d=$('cmPhDlg');if(!d){d=document.createElement('div');d.id='cmPhDlg';d.className='pd-dlg';document.body.appendChild(d)}
     let cls='antes',sub='';const drn=(CM.drn||[]).some(x=>String(x.id)===seg);
-    const draw=()=>{const L=RS.ft.filter(f=>f.seg===seg).sort((a,b)=>(a.em||0)-(b.em||0)),me=D.me.email;
+    const draw=()=>{const L=phAll().filter(f=>f.seg===seg).sort((a,b)=>(a.em||0)-(b.em||0)),me=D.me.email;
       const grp=c=>{const l=L.filter(f=>f.cls===c);if(!l.length)return '';return `<div class="ph-grp"><b>${PH_CLS.find(x=>x[0]===c)[1]} <small>(${l.length})</small></b><div class="ph-ths">${l.map(f=>`<button type="button" class="ph-th" data-pv="${esc(f.id)}" title="${esc((f.sub?f.sub+' · ':'')+(f.nome||f.por||''))}"><img src="${f.th}" alt="Foto ${esc(f.sub||c)}">${f.sub?`<span>${esc(f.sub)}</span>`:''}${f.__pend?'<i title="Aguardando internet">⏳</i>':''}</button>`).join('')}</div></div>`};
       d.innerHTML=`<div class="pd-dbox cm-box ph-dlg"><h3>Fotos · ${esc(segLbl(seg))}</h3>
         ${D.canFoto?`<div class="ph-cls" role="group" aria-label="Classificação da foto">${PH_CLS.map(([k,t])=>`<button type="button" class="cm-chip${cls===k?' on':''}" data-cls="${k}">${t}</button>`).join('')}</div>
@@ -5313,14 +5320,18 @@ const PROD=(function(){
     d.__draw=draw;draw();
     const add=async list=>{if(cls==='durante'&&!drn&&!sub){toast('Escolha a etapa da foto "Durante" (fresagem, fundo de caixa…).',5000);return}let ok=0,er='';
       for(let n=0;n<list.length;n++){toast(`Preparando foto ${n+1} de ${list.length}…`,8000);
-        try{const P=await window.__rmPrep(list[n]),id=window.__rmNewId();await Promise.race([D.foto(CM.rid,{id,seg,cls,sub:cls==='durante'?sub:'',th:P.th},P.data),new Promise(r=>setTimeout(r,800))]);ok++}catch(x){er=x.message||String(x)}}
+        try{const P=await window.__rmPrep(list[n]),id=window.__rmNewId(),m={id,seg,cls,sub:cls==='durante'?sub:'',th:P.th};
+          const pr=D.foto(CM.rid,m,P.data);RS.loc.push({...m,em:Date.now(),por:D.me.email,nome:D.me.nome,__pend:true});draw();rdPhCounts();
+          pr.catch(x=>{if(RS)RS.loc=RS.loc.filter(f=>f.id!==id);toast('O servidor recusou a foto: '+(x.message||x),8000);if(d.__draw&&!d.hidden)d.__draw();rdPhCounts()});
+          await Promise.race([pr,new Promise(r=>setTimeout(r,800))]);ok++}catch(x){er=x.message||String(x)}}
+      draw();setTimeout(()=>{if(!d.hidden)draw()},500);rdPhCounts();
       toast(ok?`${ok} foto${ok>1?'s':''} adicionada${ok>1?'s':''}${navigator.onLine===false?' (sobem quando houver internet)':''}.`:'Não foi possível adicionar: '+er,5000)};
     d.onclick=async e=>{const b=e.target.closest('button');if(e.target===d){d.hidden=true;return}if(!b)return;
       if(b.dataset.x){d.hidden=true;return}
       if(b.dataset.cls){cls=b.dataset.cls;if(cls!=='durante')sub='';draw();return}
       if(b.dataset.sub){sub=b.dataset.sub;draw();return}
-      if(b.dataset.pv){const f=RS.ft.find(x=>x.id===b.dataset.pv);if(!f)return;
-        phView({th:f.th,tit:`${PH_CLS.find(x=>x[0]===f.cls)[1]}${f.sub?' · '+f.sub:''}`,sub:`${f.nome||f.por||''} · ${hm(f.em)}`,load:()=>D.fotoGet(f.id).then(m=>m&&m.img),canDel:D.canSeg||f.por===D.me.email,onDel:()=>D.fotoDel(CM.rid,f.id)});return}
+      if(b.dataset.pv){const f=phAll().find(x=>x.id===b.dataset.pv);if(!f)return;
+        phView({th:f.th,tit:`${PH_CLS.find(x=>x[0]===f.cls)[1]}${f.sub?' · '+f.sub:''}`,sub:`${f.nome||f.por||''} · ${hm(f.em)}`,load:()=>D.fotoGet(f.id).then(m=>m&&m.img),canDel:D.canSeg||f.por===D.me.email,onDel:()=>{RS.loc=RS.loc.filter(x=>x.id!==f.id);RS.ft=RS.ft.filter(x=>x.id!==f.id);draw();rdPhCounts();return D.fotoDel(CM.rid,f.id)}});return}
       if(b.dataset.cam){if(cls==='durante'&&!drn&&!sub){toast('Escolha a etapa da foto "Durante".',4000);return}if(!window.FotoGeo){alert('A câmera do app não está disponível.');return}
         try{const blob=await window.FotoGeo.tirar({rotulo:`${segLbl(seg)} · ${PH_CLS.find(x=>x[0]===cls)[1]}${sub&&cls==='durante'?' · '+sub:''}`,voltar:'#rdo',esconder:d,semEstaca:true});await add([blob])}
         catch(x){if(!/cancelado/.test(x&&x.message||''))toast('Não foi possível usar a câmera: '+(x.message||x),6000)}return}
@@ -5350,14 +5361,14 @@ const PROD=(function(){
     const head=()=>{doc.setFillColor(200,16,26);doc.rect(0,0,W,3,'F');T('Relatório fotográfico · RDO',M,M+3,{b:true,s:13});T(`${CM.job==='BR373'?'BR-373 · Bloco 04':'BR-277 · Blocos 02 e 03'} · ${brD(CM.date)} · ${EQ_CURTO(CM.equipe||'')}`,M,M+8,{s:9,c:[90,90,90]});T(`Página ${pg}`,W-M,M+3,{a:'right',s:8,c:[120,120,120]});y=M+14};
     const need=h=>{if(y+h>H-M){doc.addPage();pg++;head()}};head();
     const img=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r({src,w:i.naturalWidth,h:i.naturalHeight});i.onerror=()=>r(null);i.src=src});
-    const all=[];for(const it of items){const id=String(it.id);for(const f of RS.ft.filter(x=>x.seg===id))all.push(f.id)}
+    const all=[];for(const it of items){const id=String(it.id);for(const f of phAll().filter(x=>x.seg===id))all.push(f.id)}
     let done=0;const total=all.length+items.reduce((a,f)=>a+((f.rmpc&&f.rmpc.fotos)?(f.rmpc.fotos.patologia||[]).length+(f.rmpc.fotos.espessura||[]).length:0),0);
     const big=async(load,th)=>{done++;toast(`Montando o relatório: foto ${done} de ${total}…`,8000);let s=null;try{s=await load()}catch(e){}return img(s||th)};
     for(let k=0;k<items.length;k++){const it=items[k],id=String(it.id);
       const info=drn?[`Dreno ${k+1} · ${DRN_NOME[it.tipo]||''} (prof. ${fmt(DRN_PROF[it.tipo]||0.6,2)} m)`,`Estaca ${it.start} a ${dnFim(it)} · ${it.direction} · ${fmt(+it.length||0,2)} m · ${(it.sai||[]).length} saída(s)`,`Serial: ${it.serial||'—'}${it.obs?' · Obs.: '+it.obs:''}`]
         :[`Pano ${k+1} · ${it.solucao||'—'}${it.classe?' · '+it.classe:''}`,`Estaca ${cmXI(it)} a ${cmXF(it)} · ${it.direction} · ${LANE_N[it.lane]||''}`,`${fmt(it.length||0,2)} m × ${fmt(it.width||0,2)} m × ${fmt((it.thickness||0)*100,1)} cm · ${fmt(mas(it),2)} t · Serial: ${serOf(it)||'—'}`,...(it.rmp?[rmpTx(it)]:[]),...(CM.rdo&&CM.rdo[it.id]&&CM.rdo[it.id].obs?['Obs.: '+CM.rdo[it.id].obs]:[])];
       need(8+info.length*4.6);doc.setFillColor(242,242,242);doc.rect(M,y,CW,4+info.length*4.6,'F');info.forEach((t,i)=>T(t,M+2,y+4+i*4.6,{b:i===0,s:i===0?10:8.6,w:CW-4}));y+=6+info.length*4.6;
-      const groups=PH_CLS.map(([c,t])=>[t,RS.ft.filter(f=>f.seg===id&&f.cls===c).sort((a,b)=>(PH_SUB.indexOf(a.sub)-PH_SUB.indexOf(b.sub))||((a.em||0)-(b.em||0))).map(f=>({cap:`${t}${f.sub?' · '+f.sub:''} · ${f.nome||f.por||''} · ${hm(f.em)}`,load:()=>D.fotoGet(f.id).then(m=>m&&m.img),th:f.th}))]);
+      const groups=PH_CLS.map(([c,t])=>[t,phAll().filter(f=>f.seg===id&&f.cls===c).sort((a,b)=>(PH_SUB.indexOf(a.sub)-PH_SUB.indexOf(b.sub))||((a.em||0)-(b.em||0))).map(f=>({cap:`${t}${f.sub?' · '+f.sub:''} · ${f.nome||f.por||''} · ${hm(f.em)}`,load:()=>D.fotoGet(f.id).then(m=>m&&m.img),th:f.th}))]);
       if(!drn&&it.rmpc&&it.rmpc.fotos){const R0=it.rmpc,th=R0.th||{},L=[];for(const [kk,t] of [['patologia','RMP · patologia'],['espessura','RMP · espessura']])for(const fid of (R0.fotos[kk]||[]))L.push({cap:t,load:()=>window.RdoDB.rmpGet(fid).then(m=>m&&m.data),th:th[fid]});if(L.length)groups.push(['RMP',L])}
       if(!groups.some(g=>g[1].length)){T('Sem fotos neste segmento.',M+2,y+3,{s:8.5,c:[120,120,120]});y+=8;continue}
       for(const [gt,L] of groups){if(!L.length)continue;need(8);T(gt,M,y+3.5,{b:true,s:9.5});y+=6;
@@ -6730,7 +6741,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='07/12/2026 01:56';
+  const CUR_VER='07/12/2026 02:14';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
