@@ -6628,19 +6628,22 @@ const PROD=(function(){
   const rdPid=(sum,r)=>('p'+String(sum.id||'').slice(-24)+'_'+(r.ord??'')+'_'+(r.tag||'')).replace(/[^\w-]/g,'_').slice(0,110);
   const rdRO=()=>!!(CM&&CM.rid&&dia()&&!dia().canSeg);
   const RS_SKIP=new Set(['fres','drn','rdo','rid']);
-  const rdItems=()=>[...(CM.fres||[]).map((f,i)=>({id:String(f.id),k:'pav',ord:i,v:JSON.stringify({...f,__rdo:(CM.rdo&&CM.rdo[f.id])||null})})),...(CM.drn||[]).map((d,i)=>({id:String(d.id),k:'drn',ord:i,v:JSON.stringify(d)}))];
-  const rdSig=it=>it.ord+'|'+it.v;
+  const rdItems=()=>[...(CM.fres||[]).map((f,i)=>{const {rmpc,...o}=f;return {id:String(f.id),k:'pav',ord:i,v:JSON.stringify({...o,__rdo:(CM.rdo&&CM.rdo[f.id])||null}),r:rmpc?JSON.stringify(rmpc):''}}),...(CM.drn||[]).map((d,i)=>({id:String(d.id),k:'drn',ord:i,v:JSON.stringify(d),r:''}))];
+  const rdSig=it=>it.ord+'|'+it.v+'|'+(it.r||'');
+  // camada do RMP (patologia e fotos): quem tem "Adicionar fotos" também edita, mesmo sem poder alterar os segmentos
+  const rdRmpOk=()=>!CM.rid||!dia()||dia().canSeg||dia().canFoto;
   const rdHdr=()=>{const o={};for(const [k,v] of Object.entries(CM))if(!RS_SKIP.has(k)&&v!==undefined)o[k]=JSON.stringify(v);return o};
   function cmStore(){store.set(CMK,CM);rdSyncSoon()}
   function rdSyncSoon(){if(!RS||!CM)return;if((CM.rid||null)!==RS.rid){rdSyncStart();return}if(!RS.rid||RS.first)return;clearTimeout(RS.tm);RS.tm=setTimeout(rdFlush,1500)}
-  function rdFlush(){if(RS)RS.tm=0;const D=dia();if(!RS||!D||!D.canSeg||!RS.rid||CM.rid!==RS.rid||RS.first)return;
+  function rdFlush(){if(RS)RS.tm=0;const D=dia();if(!RS||!D||!RS.rid||CM.rid!==RS.rid||RS.first)return;
+    if(!D.canSeg){if(!D.canFoto||!D.rmpSet)return;const L=rdItems().filter(it=>it.k==='pav'&&RS.bi[it.id]!==undefined&&(it.r||'')!==(RS.br[it.id]||''));if(!L.length)return;for(const it of L)RS.br[it.id]=it.r||'';D.rmpSet(RS.rid,L.map(it=>({id:it.id,r:it.r||''})));return}
     const H=rdHdr(),hc={};for(const k in H)if(H[k]!==RS.bh[k]){hc[k]=H[k];RS.bh[k]=H[k]}
-    const I=rdItems(),set=[],del=[],seen=new Set();for(const it of I){seen.add(it.id);if(RS.bi[it.id]!==rdSig(it)){set.push(it);RS.bi[it.id]=rdSig(it)}}
+    const I=rdItems(),set=[],del=[],seen=new Set();for(const it of I){seen.add(it.id);if(RS.bi[it.id]!==rdSig(it)){set.push(it);RS.bi[it.id]=rdSig(it);RS.br[it.id]=it.r||''}}
     for(const id of Object.keys(RS.bi))if(!seen.has(id)){del.push(id);delete RS.bi[id]}
     if(!Object.keys(hc).length&&!set.length&&!del.length)return;RS.push=Date.now();
     D.write(RS.rid,{h:Object.keys(hc).length?hc:null,meta:{data:CM.date,equipe:CM.equipe||'',job:CM.job,modo:CM.modo||'pav'},set,del})}
   function rdSyncStart(){if(RS&&RS.un){try{RS.un()}catch(e){}}const D=dia(),rid=CM&&CM.rid||null;
-    RS={rid,un:null,bh:{},bi:{},ord:{},tm:0,first:true,ft:[],loc:(RS&&RS.rid===rid&&RS.loc)||[],msg:[],hdr:null,wait:0,defer:false,push:0,err:'',tries:(RS&&RS.rid===rid?RS.tries||0:0)};if(!D||!rid)return;
+    RS={rid,un:null,bh:{},bi:{},br:{},ord:{},tm:0,first:true,ft:[],loc:(RS&&RS.rid===rid&&RS.loc)||[],msg:[],hdr:null,wait:0,defer:false,push:0,err:'',tries:(RS&&RS.rid===rid?RS.tries||0:0)};if(!D||!rid)return;
     RS.un=D.sub(rid,(t,data,meta)=>{if(!RS||RS.rid!==rid)return;
       if(t==='err'){RS.err=data&&data.code==='permission-denied'?'sem permissão para ler este RDO':String((data&&(data.code||data.message))||data);toast('RDO compartilhado: '+RS.err+'. Tentando de novo…',6000);rdBarUpd();
         if((RS.tries||0)<5){const n=++RS.tries;setTimeout(()=>{if(RS&&RS.rid===rid&&RS.err)rdSyncStart()},4000*n)}return}
@@ -6659,13 +6662,13 @@ const PROD=(function(){
         if(rdApplyI(data))rdRemote()}})}
   // primeira leitura: se o RDO já existe no banco, ele vale (a programação local é só o ponto de partida); senão, este aparelho cria
   function rdDecide(list){RS.first=false;const real=(list||[]).filter(x=>!x.__pend);
-    if(real.length||RS.hdr){CM.fres=[];CM.drn=[];CM.rdo={};RS.bi={};rdApplyH(RS.hdr);rdApplyI(list,true);rdRemote();toast('RDO compartilhado da equipe carregado: todos veem e editam o mesmo RDO.',4500)}
+    if(real.length||RS.hdr){CM.fres=[];CM.drn=[];CM.rdo={};RS.bi={};RS.br={};rdApplyH(RS.hdr);rdApplyI(list,true);rdRemote();toast('RDO compartilhado da equipe carregado: todos veem e editam o mesmo RDO.',4500)}
     else rdFlush()}
   function rdApplyH(d){if(!d||!d.h)return false;let ch=false;
     for(const [k,v] of Object.entries(d.h)){if(v===RS.bh[k])continue;let x;try{x=JSON.parse(v)}catch(e){continue}CM[k]=x;RS.bh[k]=v;ch=true}return ch}
   function rdApplyI(list,all){let ch=false;const loc=new Map(rdItems().map(x=>[x.id,x])),rem=new Set();
     for(const r of (list||[])){rem.add(r.id);RS.ord[r.id]=r.ord;if(r.__pend&&!all)continue;const s=rdSig(r);if(RS.bi[r.id]===s)continue;const l=loc.get(r.id);
-      let o;try{o=JSON.parse(r.v)}catch(e){continue}
+      let o;try{o=JSON.parse(r.v);if(r.r!==undefined&&r.k!=='drn'){delete o.rmpc;if(r.r)o.rmpc=JSON.parse(r.r)}}catch(e){continue}RS.br[r.id]=r.r||'';
       if(r.k==='drn'){const L=CM.drn||(CM.drn=[]),i=L.findIndex(x=>String(x.id)===r.id);if(i>=0)L[i]=o;else L.push(o)}
       else{const rd=o.__rdo;delete o.__rdo;CM.rdo=CM.rdo||{};if(rd)CM.rdo[o.id]=rd;else delete CM.rdo[o.id];const i=CM.fres.findIndex(x=>String(x.id)===r.id);if(i>=0)CM.fres[i]=o;else CM.fres.push(o)}
       RS.bi[r.id]=s;ch=true}
@@ -6878,7 +6881,7 @@ function rmpTipos(f){if(!f||!f.rmp)return [];const o=[];if(f.rmp.esp)o.push('esp
   if(f.rmp.add){let p=null;try{p=cmProj(f.start,f.direction,f.lane)}catch(e){}o.push(p&&p.code?'extensao':'pano_novo')}return [...new Set(o)]}
 // ícone do RMP no aviso do card: abre a camada (patologia, fotos e o atalho para o Controle de RMPs); o número mostra quantos dos 3 itens já foram feitos
 function rmpBox(f,i,lock){const c=rmpC(f),n=(c.patologias.length?1:0)+(c.fotos.espessura.length?1:0)+(c.fotos.patologia.length?1:0);
-  return `<button type="button" class="cm-rmpi${n===3?' ok':''}" data-rmpdlg="${String(f.id).replace(/"/g,'')}" aria-label="Patologia e fotos do RMP: ${n} de 3" title="Patologia e fotos do RMP (${n} de 3)"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="cm-rmpn">${n===3?'✓':n+'/3'}</span></button>`}
+  return `<button type="button" class="cm-rmpi${n===3?' ok':''}"${rdRmpOk()?' data-ro-ok':''} data-rmpdlg="${String(f.id).replace(/"/g,'')}" aria-label="Patologia e fotos do RMP: ${n} de 3" title="Patologia e fotos do RMP (${n} de 3)"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="cm-rmpn">${n===3?'✓':n+'/3'}</span></button>`}
 const rmpTx=f=>f.rmp?[f.rmp.add?`RMP: segmento adicional${f.classe==='RMP'?' ao projeto':f.prog?', fora do projeto':', fora da programação'} (${fmt(f.length||0,2)} m)`:'',f.rmp.esp?`RMP de espessura (${fmt(f.thickness*100,1)} × ${fmt(f.espProjeto*100,1)} cm)`:'',f.rmp.ext?`RMP de extensão (+${fmt(f.rmp.ext,2)} m)`:''].filter(Boolean).join(' · '):'';
   // segmento marcado como "ainda não fresado" fica fora de todas as contas até o apontador marcar como fresado
   const tot=l0=>{const l=l0.filter(f=>!f.naoFres);return {n:l.length,ext:l.reduce((a,f)=>a+(f.length||0),0),v:l.reduce((a,f)=>a+vol(f),0),t:l.reduce((a,f)=>a+mas(f),0)}};
@@ -7037,7 +7040,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     let d=$('cmRmpDlg');if(!d){d=document.createElement('div');d.id='cmRmpDlg';d.className='pd-dlg';document.body.appendChild(d)}
     const rc=()=>{const f=cur();if(!f)return null;if(!f.rmpc)f.rmpc={};const r=f.rmpc;r.fotos=r.fotos||{};r.fotos.patologia=r.fotos.patologia||[];r.fotos.espessura=r.fotos.espessura||[];r.th=r.th||{};r.patologias=r.patologias||[];return r};
     const FT=[['espessura','Foto da espessura (linha)'],['patologia','Foto da patologia']];
-    const draw=()=>{const f=cur(),r=rc();if(!f||!r){d.hidden=true;return}const lock=!!f.envio,dis=lock?' disabled':'',P=window.RMP_PATS,T=window.RMP_TIPOS,outra=r.patologias.filter(x=>!P.includes(x)).join(', ');
+    const draw=()=>{const f=cur(),r=rc();if(!f||!r){d.hidden=true;return}const lock=!!f.envio||!rdRmpOk(),dis=lock?' disabled':'',P=window.RMP_PATS,T=window.RMP_TIPOS,outra=r.patologias.filter(x=>!P.includes(x)).join(', ');
       // ordem: tipo do RMP → foto da patologia → tipo da patologia → foto da espessura (linha)
       const fBox=k=>{const t=FT.find(x=>x[0]===k)[1];return `<div class="cm-rx-c"><span class="cm-rx-l">${t}</span>${lock?'':`<div class="pd-acts"><button type="button" class="pd-b" data-cam="${k}">📷 Tirar foto</button><button type="button" class="pd-b" data-gal="${k}">Galeria</button></div>`}<div class="cm-rx-ths">${ths(k)}</div></div>`};
       const ths=k=>r.fotos[k].map(id=>`<button type="button" class="cm-rx-t" data-view="${k}:${esc(id)}" title="Toque para ver a foto">${r.th[id]?`<img src="${r.th[id]}" alt="Foto">`:'foto'}</button>`).join('');
@@ -7059,7 +7062,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
         o=String((d.querySelector('[data-o]')||{}).value||'').split(',').map(x=>x.trim()).filter(Boolean);r.patologias=[...new Set([...P,...o])].slice(0,10);cmStore()};
     d.onclick=async e=>{const b=e.target.closest('button');if(!b)return;
       if(b.dataset.ok){d.hidden=true;cmRenderKeep();return}
-      if(b.dataset.view){const [k,id]=b.dataset.view.split(':'),r=rc(),f=cur();if(!r)return;phView({th:r.th[id],tit:k==='espessura'?'RMP · foto da espessura (linha)':'RMP · foto da patologia',sub:'Pano '+cmXI(f),load:()=>window.RdoDB&&window.RdoDB.rmpGet?window.RdoDB.rmpGet(id).then(m=>m&&m.data):null,canDel:!f.envio&&!rdRO(),onDel:async()=>{const r2=rc();if(!r2)return;r2.fotos[k]=r2.fotos[k].filter(x=>x!==id);delete r2.th[id];cmStore();draw()}});return}
+      if(b.dataset.view){const [k,id]=b.dataset.view.split(':'),r=rc(),f=cur();if(!r)return;phView({th:r.th[id],tit:k==='espessura'?'RMP · foto da espessura (linha)':'RMP · foto da patologia',sub:'Pano '+cmXI(f),load:()=>window.RdoDB&&window.RdoDB.rmpGet?window.RdoDB.rmpGet(id).then(m=>m&&m.data):null,canDel:!f.envio&&rdRmpOk(),onDel:async()=>{const r2=rc();if(!r2)return;r2.fotos[k]=r2.fotos[k].filter(x=>x!==id);delete r2.th[id];cmStore();draw()}});return}
       if(b.dataset.cam){const k=b.dataset.cam;if(!window.FotoGeo){alert('A câmera do app não está disponível.');return}
         try{const blob=await window.FotoGeo.tirar({rotulo:`RMP · ${k==='espessura'?'foto da espessura (linha)':'foto da patologia'}`,voltar:'#rdo',esconder:d,semEstaca:true});await addBlobs(k,[blob])}
         catch(x){if(!/cancelado/.test(x&&x.message||''))toast('Não foi possível usar a câmera: '+(x.message||x),6000)}return}

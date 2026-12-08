@@ -404,6 +404,8 @@ onAuthStateChanged(auth,async user=>{
               for(const it of (ops.set||[]))L.push(b=>b.set(doc(r,'itens',it.id),{...it,upd:Date.now(),por:user.email}));
               for(const id of (ops.del||[]))L.push(b=>b.delete(doc(r,'itens',id)));
               for(let i=0;i<L.length;i+=400){const b=writeBatch(db);L.slice(i,i+400).forEach(f=>f(b));track(b.commit())}},
+            // camada do RMP (patologia e fotos) de cada pano: quem pode adicionar fotos grava só este campo
+            rmpSet:(rid,list)=>{if(!canSeg&&!canFoto)return;const r=R(rid);for(let i=0;i<list.length;i+=400){const b=writeBatch(db);list.slice(i,i+400).forEach(it=>b.update(doc(r,'itens',it.id),{r:it.r,upd:Date.now(),por:user.email}));track(b.commit())}},
             foto:(rid,meta,img)=>{if(!canFoto)return Promise.reject(new Error('sem permissão para adicionar fotos'));const b=writeBatch(db),em=Date.now();
               b.set(doc(R(rid),'fotos',meta.id),{...meta,por:user.email,nome,em});b.set(doc(db,'rdo_fotos',meta.id),{id:meta.id,rid,img,por:user.email,em});return track(b.commit())},
             fotoUpd:(rid,id,o)=>track(updateDoc(doc(R(rid),'fotos',id),o)),
