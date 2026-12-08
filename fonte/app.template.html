@@ -2876,8 +2876,11 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
     function cands(p,a,b){if(SRCK==='B4'){const B=base&&base.b4;if(!B)return [];const out=[];for(const r of B.recs){if(r[1]!==p.L||(r[2]!==famB4(p.code)&&!(r[2]==='DRN'&&(p.code==='DR'||p.code==='DP'))))continue;if(Math.min(b,r[4])-Math.max(a,r[3])>0.5&&!out.includes(r[0]))out.push(r[0])}return out}
       if(!base)return [];const out=[];for(const r of base.recs){if(r[1]!==p.L||r[2]!==p.code)continue;if(Math.min(b,r[4])-Math.max(a,r[3])>0.5&&!out.includes(r[0]))out.push(r[0])}return out}
     // serial do Kartado para um trecho qualquer (usado no RDO): mesma regra da Calculadora; só devolve quando há um único registro compatível
-    window.__serialAt=(k,L,code,a,b)=>{const out=[];if(k==='B4'){const B=base&&base.b4;if(!B)return '';for(const r of B.recs){if(r[1]!==L||(r[2]!==famB4(code)&&!(r[2]==='DRN'&&(code==='DR'||code==='DP'))))continue;if(Math.min(b,r[4])-Math.max(a,r[3])>0.5&&!out.includes(r[0]))out.push(r[0])}}
-      else if(base){for(const r of base.recs){if(r[1]!==L||r[2]!==code)continue;if(Math.min(b,r[4])-Math.max(a,r[3])>0.5&&!out.includes(r[0]))out.push(r[0])}}return out.length===1?out[0]:''};
+    // best: com mais de um serial, fica o de maior sobreposição quando os outros só encostam na ponta (até 40 m) — ex.: km do projeto com mais de 1000 m (238+1010)
+    window.__serialAt=(k,L,code,a,b,best)=>{const ov=new Map(),add=r=>{const o=Math.min(b,r[4])-Math.max(a,r[3]);if(o>0.5)ov.set(r[0],(ov.get(r[0])||0)+o)};
+      if(k==='B4'){const B=base&&base.b4;if(!B)return '';for(const r of B.recs){if(r[1]!==L||(r[2]!==famB4(code)&&!(r[2]==='DRN'&&(code==='DR'||code==='DP'))))continue;add(r)}}
+      else if(base){for(const r of base.recs){if(r[1]!==L||r[2]!==code)continue;add(r)}}
+      const out=[...ov.entries()].sort((x,y)=>y[1]-x[1]);if(out.length===1)return out[0][0];if(best&&out.length>1&&out[1][1]<=40&&out[0][1]>=2*out[1][1])return out[0][0];return ''};
     function forRow(r){const c=cands(r.p,r.a,r.b),man=Object.prototype.hasOwnProperty.call(S.serial,r.p.tag)?S.serial[r.p.tag]:null,auto=c.length===1?c[0]:'';
       return {auto,cands:c,man,val:man!=null?man:auto,st:man!=null?'manual':c.length===1?'auto':c.length>1?'multi':'none'}}
         // índice usado também no mapa e nos Relatórios (BR-277)
@@ -6546,7 +6549,7 @@ const PROD=(function(){
   // serial do Kartado do segmento do RDO: o digitado/da programação; senão, o único apontamento compatível (mesma regra da Calculadora)
   function serOf(f,job){if(f.serial)return String(f.serial);try{const k=(job||CM.job)==='BR373'?'B4':'B23',src=srcOf(k);if(!src||!window.__serialAt)return '';const A=src.Data.parseKm(String(f.start||''));if(A.err)return '';
       const side=f.direction==='Decrescente'?'D':'C',grp=f.lane===1?'F1':f.lane===2?'F23':'AC',L=src.LANES.findIndex(l=>l.grp===grp&&l.side===side),a=side==='D'?A.s-(+f.length||0):A.s,b=a+(+f.length||0);
-      let code=f.solucao||'';if(!code){const pj=cmProjAt(k,L,a);code=pj&&pj.code||''}if(!code)return '';return window.__serialAt(k,L,code,a,b)||''}catch(e){return ''}}
+      let code=f.solucao||'';if(!code){const pj=cmProjAt(k,L,a);code=pj&&pj.code||''}if(!code)return '';return window.__serialAt(k,L,code,a,b,true)||''}catch(e){return ''}}
   function rdoSegs(d){const out=[],rdo=d.rdo||{};const KEYS=['start','direction','lane','length','width','thickness'];
     for(const f of [...(d.fres||[]),...(d.extras||[]).map(x=>Object.assign({},x,{__extra:1}))]){const o=Object.assign({},f,(rdo[f.id]&&rdo[f.id].over)||{});
       out.push({sid:String(f.id||''),ini:String(o.start||''),side:o.direction==='Decrescente'?'D':'C',lane:o.lane,len:+o.length||0,w:+o.width||0,e:+o.thickness||0,t:(+o.length||0)*(+o.width||0)*(+o.thickness||0)*(+d.density||0),
