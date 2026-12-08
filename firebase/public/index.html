@@ -1130,6 +1130,7 @@ tr.off textarea.robs{opacity:.6}
 .hset{margin:0}
 .tcard{padding:10px 16px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;align-items:start}
 .tcard textarea{min-height:90px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font:500 16px var(--body);padding:10px 12px;width:100%;box-sizing:border-box;resize:vertical}
+.trow2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.trow2 em{font-style:normal;color:var(--muted);font-weight:500}
 .wxprev{grid-column:1 / -1;border:1px solid #D9D9D9;border-radius:12px;padding:12px 16px;background-size:cover;background-position:center;color:#1A1A1A;min-height:92px}
 .wxprev span{display:block;font:700 11px var(--body);letter-spacing:.08em;text-transform:uppercase;color:#6B6B6B}.wxprev b{display:block;font:700 22px var(--body);margin-top:2px}.wxprev p{margin:4px 0 0;font-size:15px}
 .wxprev.un{border:2px solid #C8101A}.wxprev.un span{color:#C8101A}
@@ -1986,7 +1987,7 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
     </div></section>
     <p class="nnone" id="navNone" hidden>Nenhuma página encontrada.</p>
   </div>
-  <div class="dfoot">Versão 08/12/2026 10:20 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
+  <div class="dfoot">Versão 08/12/2026 15:49 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
 </nav>
 <template id="menuIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></template>
 
@@ -2667,7 +2668,7 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
       <section class="card" id="cTempo" aria-labelledby="cTempoT" data-acl="calculadora:create">
         <h2 id="cTempoT">Previsão do tempo</h2>
         <div class="tcard">
-          <div class="fld"><label for="rfTempo">Condição</label><select id="rfTempo"><option value="">Selecione…</option><option>Ensolarado</option><option>Parcialmente nublado</option><option>Nublado</option><option>Chuva fraca / garoa</option><option>Chuva moderada</option><option>Chuva forte</option><option>Risco de temporal</option></select></div>
+          <div class="trow2"><div class="fld"><label for="rfTempo">Manhã <em>(matutino)</em></label><select id="rfTempo"><option value="">Selecione…</option><option>Ensolarado</option><option>Parcialmente nublado</option><option>Nublado</option><option>Chuva fraca / garoa</option><option>Chuva moderada</option><option>Chuva forte</option><option>Risco de temporal</option></select></div><div class="fld"><label for="rfTempoT">Tarde <em>(vespertino)</em></label><select id="rfTempoT"><option value="">Selecione…</option><option>Ensolarado</option><option>Parcialmente nublado</option><option>Nublado</option><option>Chuva fraca / garoa</option><option>Chuva moderada</option><option>Chuva forte</option><option>Risco de temporal</option></select></div></div>
           <div class="fld tmsg"><label for="rfTempoMsg">Mensagem <em>(gerada pela condição; editável)</em></label><textarea id="rfTempoMsg" rows="3" maxlength="600"></textarea></div>
           <div class="wxprev" id="rfWxPrev" hidden aria-live="polite"><span id="rfWxLab"></span><b id="rfWxSt"></b><p id="rfWxMsg"></p></div>
         </div>
@@ -2722,10 +2723,10 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
 
 <script src="lib/leaflet.js"></script>
 <script src="lib/leaflet-rotate-src.js"></script>
-<script>window.APP_BUILD="20261208132013";</script>
-<script src="native.js?v=20261208132013"></script>
-<script src="firebase-config.js?v=20261208132013"></script>
-<script src="auth.js?v=20261208132013"></script>
+<script>window.APP_BUILD="20261208184959";</script>
+<script src="native.js?v=20261208184959"></script>
+<script src="firebase-config.js?v=20261208184959"></script>
+<script src="auth.js?v=20261208184959"></script>
 
 </body>
 </html>
