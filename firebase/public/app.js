@@ -1830,14 +1830,16 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
     if(scroll)out.scrollIntoView({behavior:'smooth',block:'start'})}
 
   /* ---------- Relatório da programação ---------- */
-  const RFF={data:$('rfData'),obra:$('rfObra'),equipe:$('rfEquipe'),uPrep:$('rfUPrep'),uIni:$('rfUIni'),sCafe:$('rfSCafe'),sDds:$('rfSDds'),sSai:$('rfSSai'),eCafe:$('rfECafe'),eDds:$('rfEDds'),eSai:$('rfESai'),tempo:$('rfTempo'),tempoT:$('rfTempoT'),tempoMsg:$('rfTempoMsg')};
-  const RFL={data:'Data da programação',obra:'Obra',equipe:'Equipe',uPrep:'Preparação da usina',uIni:'Início da usinagem',sCafe:'Sinalização – café da manhã',sDds:'Sinalização – DDS',sSai:'Sinalização – saída para o trecho',eCafe:'Equipe – café da manhã',eDds:'Equipe – DDS',eSai:'Equipe – saída para o trecho',tempo:'Previsão do tempo · manhã',tempoT:'Previsão do tempo · tarde',tempoMsg:'Mensagem da previsão do tempo'};
+  const RFF={data:$('rfData'),obra:$('rfObra'),equipe:$('rfEquipe'),uPrep:$('rfUPrep'),uIni:$('rfUIni'),sCafe:$('rfSCafe'),sDds:$('rfSDds'),sSai:$('rfSSai'),eCafe:$('rfECafe'),eDds:$('rfEDds'),eSai:$('rfESai'),tempo:$('rfTempo'),tempoT:$('rfTempoT'),tempoMsg:$('rfTempoMsg'),tempoMsgT:$('rfTempoMsgT')};
+  const RFL={data:'Data da programação',obra:'Obra',equipe:'Equipe',uPrep:'Preparação da usina',uIni:'Início da usinagem',sCafe:'Sinalização – café da manhã',sDds:'Sinalização – DDS',sSai:'Sinalização – saída para o trecho',eCafe:'Equipe – café da manhã',eDds:'Equipe – DDS',eSai:'Equipe – saída para o trecho',tempo:'Previsão do tempo · manhã',tempoT:'Previsão do tempo · tarde',tempoMsgT:'Mensagem da previsão da tarde',tempoMsg:'Mensagem da previsão do tempo'};
   const MSG_EST='A previsão do tempo está estável. Seguiremos monitorando.',MSG_INST='A previsão do tempo está instável. Seguiremos monitorando.';
   // estável/instável pelo significado de cada condição, não pela posição no seletor: até "Nublado" é estável; de "Chuva fraca / garoa" em diante, instável
   const WX_INST={'Ensolarado':false,'Parcialmente nublado':false,'Nublado':false,'Chuva fraca / garoa':true,'Chuva moderada':true,'Chuva forte':true,'Risco de temporal':true};
   const isUnstable=s=>Object.prototype.hasOwnProperty.call(WX_INST,s)?WX_INST[s]:/chuva|garoa|temporal|tempestade/i.test(s||'');
   // dois turnos → texto, imagem (a do turno pior) e situação; programação antiga (só um campo) vale para o dia todo
   const WX_ORD=['Ensolarado','Parcialmente nublado','Nublado','Chuva fraca / garoa','Chuva moderada','Chuva forte','Risco de temporal'];
+  const wxParts=(m,t,mm,mt)=>{m=m||t||'';t=t||m;if(!m)return [];const P=(lbl,st,msg)=>{const un=isUnstable(st);return {lbl,st,unst:un,cls:tempoCls(st),label:un?'instável':'estável',msg:msg||(un?MSG_INST:MSG_EST)}};
+    return m===t?[P('',m,mm)]:[P('Manhã',m,mm),P('Tarde',t,mt)]};
   const wxTurnos=(m,t)=>{m=m||t||'';t=t||m;const img=WX_ORD.indexOf(t)>WX_ORD.indexOf(m)?t:m;return {m,t,img,status:!m?'':m===t?m:`Manhã: ${m} · Tarde: ${t}`,unst:isUnstable(m)||isUnstable(t)}};
   const addDay=(iso,n=1)=>{const [y,m,d]=iso.split('-').map(Number);const dt=new Date(y,m-1,d+n);return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`};
   const todayISO=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
@@ -1847,11 +1849,11 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
   (function seedHist(){const H=hist();if(LASTP&&LASTP.data&&LASTP.equipe&&LASTP.obra){const id=LASTP.data+'|'+LASTP.obra+'|'+LASTP.equipe;if(!H[id]){H[id]=LASTP;store.set('progHist',H)}}})();
   // obra, data e previsão ficam na tela principal e são salvas a cada alteração
   const MAIN=store.get('progMain',{})||{};
-  const saveMain=()=>store.set('progMain',{obra:RFF.obra.value,data:RFF.data.value,tempo:RFF.tempo.value,tempoT:RFF.tempoT.value,tempoMsg:RFF.tempoMsg.value});
+  const saveMain=()=>store.set('progMain',{obra:RFF.obra.value,data:RFF.data.value,tempo:RFF.tempo.value,tempoT:RFF.tempoT.value,tempoMsg:RFF.tempoMsg.value,tempoMsgT:RFF.tempoMsgT.value});
   {const o=MAIN.obra||LASTP.obra;if(o&&[...RFF.obra.options].some(x=>x.value===o))RFF.obra.value=o}
   if(!RFF.equipe.value&&LASTP.equipe&&!S.equipe)RFF.equipe.value=LASTP.equipe;
   RFF.data.value=MAIN.data||todayISO();
-  RFF.tempo.value=MAIN.tempo!=null?MAIN.tempo:(LASTP.tempo||'');RFF.tempoT.value=MAIN.tempoT!=null?MAIN.tempoT:(LASTP.tempoT||RFF.tempo.value||'');RFF.tempoMsg.value=MAIN.tempoMsg!=null?MAIN.tempoMsg:(LASTP.tempoMsg||'');
+  RFF.tempo.value=MAIN.tempo!=null?MAIN.tempo:(LASTP.tempo||'');RFF.tempoT.value=MAIN.tempoT!=null?MAIN.tempoT:(LASTP.tempoT||RFF.tempo.value||'');RFF.tempoMsgT.value=MAIN.tempoMsgT!=null?MAIN.tempoMsgT:(LASTP.tempoMsgT||'');RFF.tempoMsg.value=MAIN.tempoMsg!=null?MAIN.tempoMsg:(LASTP.tempoMsg||'');
   const WD=iso=>{const [y,m,d]=iso.split('-').map(Number);const w=new Date(y,m-1,d).toLocaleDateString('pt-BR',{weekday:'long'});return w.charAt(0).toUpperCase()+w.slice(1)};
   function dataHint(){const v=RFF.data.value;$('rfDataHint').textContent=v?`${WD(v)} · ${brD(v)}`:'Escolha a data no calendário.'}
   function setData(v){RFF.data.value=v;RFF.data.removeAttribute('aria-invalid');dataHint();saveMain();usiLoad()}
@@ -1859,17 +1861,16 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
   $('rfNext').onclick=()=>setData(addDay(RFF.data.value||todayISO(),1));
   RFF.data.addEventListener('change',()=>{dataHint();saveMain()});dataHint();
   // previsão do tempo: título (estável/instável), mensagem e imagem de fundo seguem a condição
-  // previsão por turno (manhã e tarde): o título mostra os dois turnos; a mensagem automática é instável se algum turno for
-  let WX_AUTO='';
-  function wxDef(m,t){const un=isUnstable(m)||isUnstable(t),fim=un?MSG_INST:MSG_EST;return fim}
-  function autoMsg(){const m=RFF.tempo.value,t=RFF.tempoT.value;if(!m&&!t)return;const cur=RFF.tempoMsg.value.trim(),def=wxDef(m||t,t||m);
-    if(!cur||cur===WX_AUTO||cur===MSG_EST||cur===MSG_INST||/^Manhã: [^;]*; tarde: [^.]*\. A previsão do tempo está (in)?stável\. Seguiremos monitorando\.$/.test(cur))RFF.tempoMsg.value=def;
-    else if(cur.startsWith(MSG_EST)||cur.startsWith(MSG_INST))RFF.tempoMsg.value=def+cur.slice(MSG_EST.length);WX_AUTO=def}
-  const grow=()=>{const e=RFF.tempoMsg;e.style.height='auto';e.style.height=Math.max(90,e.scrollHeight+2)+'px'};
-  function wxPrev(){const W=wxTurnos(RFF.tempo.value,RFF.tempoT.value),box=$('rfWxPrev');if(!W.status){box.hidden=true;return}box.hidden=false;const un=W.unst;
-    box.classList.toggle('un',un);box.style.backgroundImage=`url(${wxImg(W.img,1000,200,0)})`;$('rfWxLab').textContent=`Previsão do tempo · ${un?'instável':'estável'}`;$('rfWxSt').textContent=W.status;$('rfWxMsg').textContent=RFF.tempoMsg.value}
+  // previsão por turno: turnos iguais = um card e uma mensagem; diferentes = card e mensagem da manhã e da tarde, cada um estável ou instável
+  function autoOne(el,un){const cur=el.value.trim(),def=un?MSG_INST:MSG_EST;if(!cur||cur===MSG_EST||cur===MSG_INST)el.value=def;else if(cur.startsWith(MSG_EST)||cur.startsWith(MSG_INST))el.value=def+cur.slice(MSG_EST.length)}
+  function autoMsg(){const m=RFF.tempo.value,t=RFF.tempoT.value,dif=!!(m&&t&&m!==t);$('rfTMsgT').hidden=!dif;$('rfTMsgL').textContent=dif?'Mensagem da manhã':'Mensagem';
+    if(m||t)autoOne(RFF.tempoMsg,dif?isUnstable(m):isUnstable(m||t));if(dif)autoOne(RFF.tempoMsgT,isUnstable(t))}
+  const grow=()=>{for(const e of [RFF.tempoMsg,RFF.tempoMsgT]){e.style.height='auto';e.style.height=Math.max(90,e.scrollHeight+2)+'px'}};
+  function wxPrev(){const box=$('rfWxPrev'),P=wxParts(RFF.tempo.value,RFF.tempoT.value,RFF.tempoMsg.value,RFF.tempoMsgT.value);if(!P.length){box.hidden=true;return}box.hidden=false;
+    box.innerHTML=P.map(pt=>`<div class="wxprev${pt.unst?' un':''}" style="background-image:url(${wxImg(pt.st,1000,200,0)})"><span>${pt.lbl?'Previsão '+pt.lbl.toLowerCase():'Previsão do tempo'} · ${pt.label}</span><b>${esc(pt.st)}</b><p>${esc(pt.msg)}</p></div>`).join('')}
   RFF.tempo.addEventListener('change',()=>{if(!RFF.tempoT.value)RFF.tempoT.value=RFF.tempo.value;autoMsg();grow();wxPrev();saveMain()});
   RFF.tempoT.addEventListener('change',()=>{autoMsg();grow();wxPrev();saveMain()});
+  RFF.tempoMsgT.addEventListener('input',()=>{grow();wxPrev();saveMain()});
   RFF.tempoMsg.addEventListener('input',()=>{grow();wxPrev();saveMain()});
   setTimeout(()=>{if(RFF.tempo.value||RFF.tempoT.value)autoMsg();wxPrev();grow()},0);
   Object.entries(RFF).forEach(([k,el])=>{const h=()=>{el.removeAttribute('aria-invalid');$('rfPend').hidden=true};el.addEventListener('input',h);el.addEventListener('change',h)});
@@ -1945,7 +1946,7 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
     if(srcOfObra(RFF.obra.value)!==SRCK||SRC_MISS){pend('<b>Base da obra não carregada:</b> a BR-373 — Bloco 04 precisa da base enviada pelo administrador. Os dados da BR-277 não são usados para esta obra.',RFF.obra);return}
     if(!LAST||!(LAST.rows.length||LAST.drn.rows.length)){pend('<b>Nenhum segmento para programar.</b> Confira o trecho, a pista, o sentido e a equipe e toque em Calcular.',F.kmA);return}
     const uN=uNeeded();
-    const miss=Object.keys(RFF).filter(k=>!RFF[k].value.trim()&&!(!uN&&(k==='uPrep'||k==='uIni')));
+    const miss=Object.keys(RFF).filter(k=>!RFF[k].value.trim()&&!(!uN&&(k==='uPrep'||k==='uIni'))&&!(k==='tempoMsgT'&&RFF.tempo.value===RFF.tempoT.value));
     Object.keys(RFF).forEach(k=>RFF[k].setAttribute('aria-invalid',miss.includes(k)?'true':'false'));
     const ux=usiErrs();$('rfUsiDr').setAttribute('aria-invalid',String(ux.some(x=>x[1].id==='rfUsiDr')));$('rfUsiQt').setAttribute('aria-invalid',String(ux.some(x=>x[1].id==='rfUsiQt')));
     if(miss.length||ux.length){pend(`<b>Campos pendentes:</b> ${[...ux.map(x=>x[0]),...miss.map(k=>RFL[k])].join(', ')}.`,ux.length?ux[0][2]:RFF[miss[0]]);return}
@@ -2032,7 +2033,7 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
     const c=JSON.parse(JSON.stringify(store.get('calc',null)||S)),k=Sm.srck,p=D.calc.params;
     Object.assign(c,JSON.parse(JSON.stringify(p)));if(!p.inv)c.inv=false;c.bySrc=c.bySrc||{};c.bySrc[k]=Object.assign({},c.bySrc[k]||{},JSON.parse(JSON.stringify(D.calc.src)));
     c.km=c.km||{};c.km[k]={a:p.kmA,b:p.kmB};c.src=k;c.done=true;store.set('calc',c);
-    store.set('progMain',{obra:D.info.obra,data:D.info.data,tempo:D.info.tempo||'',tempoT:D.info.tempoT||D.info.tempo||'',tempoMsg:D.info.tempoMsg||''});
+    store.set('progMain',{obra:D.info.obra,data:D.info.data,tempo:D.info.tempo||'',tempoT:D.info.tempoT||D.info.tempo||'',tempoMsg:D.info.tempoMsg||'',tempoMsgT:D.info.tempoMsgT||''});
     store.set('progHours',{uPrep:D.info.uPrep||'',uIni:D.info.uIni||''});if(D.repType)store.set('repType',D.repType);
     store.set('histMode',{id:Sm.id,rec:{sum:Sm,data:D},info:D.info,autoRep:!!opt.report,at:Date.now()});
     if(location.hash!=='#calculadora')history.replaceState(null,'','#calculadora');location.reload()}
@@ -2059,7 +2060,7 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
   if(HM)setTimeout(()=>{try{const I=HM.info||{};TDIRTY=true;
       if(I.equipe&&RFF.equipe.value!==I.equipe){RFF.equipe.value=I.equipe;eqLabel()}
       HKEYS.forEach(k=>{if(I[k]){HV[k]=I[k];RFF[k].value=I[k]}});
-      if(I.data){RFF.data.value=I.data;dataHint()}['tempo','tempoT','tempoMsg'].forEach(k=>{if(I[k]!=null)RFF[k].value=I[k]});if(!I.tempoT&&I.tempo)RFF.tempoT.value=I.tempo;wxPrev();grow();
+      if(I.data){RFF.data.value=I.data;dataHint()}['tempo','tempoT','tempoMsg','tempoMsgT'].forEach(k=>{if(I[k]!=null)RFF[k].value=I[k]});if(!I.tempoT&&I.tempo)RFF.tempoT.value=I.tempo;autoMsg();wxPrev();grow();
       if(I.usiDr){document.querySelectorAll('input[name=rfUsiDr]').forEach(r=>r.checked=r.value===I.usiDr);$('rfUsiQt').value=I.usiQt>0?String(I.usiQt).replace('.',','):''}
       USIDIRTY=true;usiSync();$('rfHrHint').textContent='Horários da programação salva no histórico.';
       HM.diff=histDiff();renderHistBar();
@@ -2140,7 +2141,7 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
     const WT=wxTurnos(I.tempo,I.tempoT),tc=tempoCls(WT.img);
     const M={title:'PROGRAMAÇÃO DE SERVIÇOS',subtitle:repSubtitle(I,L),
       date:dateBR(I.data),equipe:I.equipe,obra:I.obra,
-      tempo:{status:WT.status,img:WT.img,m:WT.m,t:WT.t,msg:I.tempoMsg,cls:tc,unst:WT.unst,label:WT.unst?'instável':'estável'},
+      tempo:{parts:wxParts(I.tempo,I.tempoT,I.tempoMsg,I.tempoMsgT),status:WT.status,img:WT.img,m:WT.m,t:WT.t,msg:I.tempoMsg,cls:tc,unst:WT.unst,label:WT.unst?'instável':'estável'},
       horarios:[{title:'Equipe de sinalização',items:[['Café da manhã',I.sCafe],['DDS',I.sDds],['Saída para o trecho',I.sSai]]},
                 {title:equipeTitulo(I.equipe),items:[['Café da manhã',I.eCafe],['DDS',I.eDds],['Saída para o trecho',I.eSai]]},
                 usinaBox(I,hasP)],
@@ -2181,7 +2182,7 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
     const pill=o=>`<span class="tag sm" style="background:${o.color};color:${o.ink}">${esc(o.code)}</span>`;
     const head=`<div class="nh"><img src="${LOGOS.neo}" alt="Neovia"><img class="r" src="${LOGOS.via}" alt="Via Araucária"></div><h1 class="nt">${M.title}</h1><div class="ns">${esc(M.subtitle)}</div><div class="nl"></div>`;
     let h=`<div class="nid"><div class="d">${esc(M.date)}</div><div class="g"><div><span>Equipe</span><b>${esc(M.equipe)}</b></div><div><span>Obra</span><b class="o">${esc(M.obra)}</b></div></div></div>
-      <div class="ntp${M.tempo.unst?' un':''}" style="background:url(${wxImg((M.tempo.img||M.tempo.status),1400,220,0)}) center/cover no-repeat">${ICON[M.tempo.cls]}<div><span>Previsão do tempo · ${M.tempo.label}</span><b>${esc(M.tempo.status)}</b><p>${esc(M.tempo.msg)}</p></div></div>
+      <div class="ntps">${M.tempo.parts.map(pt=>`<div class="ntp${pt.unst?' un':''}" style="background:url(${wxImg(pt.st,1400,220,0)}) center/cover no-repeat">${ICON[pt.cls]}<div><span>${pt.lbl?'Previsão '+pt.lbl.toLowerCase():'Previsão do tempo'} · ${pt.label}</span><b>${esc(pt.st)}</b><p>${esc(pt.msg)}</p></div></div>`).join('')}</div>
       <h3 class="nsec">Horários</h3><div class="nhr">${M.horarios.map(b=>`<div class="nhb"><h4>${b.title}</h4>${b.items.map(([k,v])=>`<div class="it"><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>`).join('')}</div>
       ${M.count?`<h3 class="nsec">Sequência de execução <em>${M.count} panos</em></h3>`:''}${M.warn?`<div class="nwarn">${esc(M.warn)}</div>`:''}${M.xdir?`<div class="nxdir">${esc(M.xdir.txt)}</div>`:''}`;
     const card=p=>`<div class="npc${p.inc?' inc':''}${p.drn?' drn':''}${p.obs?' hasobs':''}"${(k=>k&&!p.obs?` style="background:${k.bg};border-color:${k.ln}"`:'')(kcOf(p))}><div class="o">${p.ord}</div><div class="m"><div class="e">${p.ini} <i>até</i> ${p.fim}${p.contra?` <i class="xa">${p.xArr}</i>`:''}</div>
@@ -2212,7 +2213,7 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
     const hr=M.horarios;
     let h=`<div class="sr"><div class="sr-h"><img src="${LOGOS.neo}" alt="Neovia"><div><h1>${M.title}</h1><small>${esc(M.subtitle)}</small></div><img src="${LOGOS.via}" alt="Via Araucária"></div>
       <div class="sr-top"><div class="sr-id"><b class="d">${esc(M.date)}</b><div><span>Equipe</span><b>${esc(M.equipe)}</b></div><div><span>Obra</span><b class="o">${esc(M.obra)}</b></div></div>
-      <div class="sr-tp${M.tempo.unst?' un':''}" style="background:url(${wxImg((M.tempo.img||M.tempo.status),1200,300,0)}) center/cover no-repeat"><span>Previsão · ${M.tempo.label}</span><b>${esc(M.tempo.status)}</b><p>${esc(M.tempo.msg)}</p></div></div>
+      <div class="sr-tps n${M.tempo.parts.length}">${M.tempo.parts.map(pt=>`<div class="sr-tp${pt.unst?' un':''}" style="background:url(${wxImg(pt.st,1200,300,0)}) center/cover no-repeat"><span>${pt.lbl?'Previsão '+pt.lbl.toLowerCase():'Previsão'} · ${pt.label}</span><b>${esc(pt.st)}</b><p>${esc(pt.msg)}</p></div>`).join('')}</div></div>
       <div class="sr-mid"><table class="sr-ht"><thead><tr><th></th><th>Café</th><th>DDS</th><th>Saída trecho</th></tr></thead><tbody>
         <tr><th>Sinalização</th>${hr[0].items.map(i=>`<td>${esc(i[1])}</td>`).join('')}</tr><tr><th>${esc(hr[1].title.replace('Equipe de ','').replace(/^./,c=>c.toUpperCase()))}</th>${hr[1].items.map(i=>`<td>${esc(i[1])}</td>`).join('')}</tr></tbody></table>
         <div class="sr-us${hr[2].items.length>2?' n4':''}"><span>Usina e qualidade</span>${hr[2].items.map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div></div>
@@ -2257,11 +2258,11 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
       y+=Math.max(lg,lh(14)+sh+1)+2;doc.setFillColor(...RED);doc.rect(Mg,y,CW,0.8,'F');y+=0.8+g;
       // linha 1: identificação | previsão do tempo (lado a lado)
       {const w1=CW*0.42,w2=CW-w1-g,pad=2.6*s;const hId=pad+lh(12)+1+lh(6)+hP(M.equipe,w1-2*pad-2,11,true)+0.8+lh(6)+hP(M.obra,w1-2*pad-2,8.5,false)+pad;
-        const un=M.tempo.unst,hT=pad+lh(6)+hP(M.tempo.status,w2-2*pad,12,true)+0.8+hP(M.tempo.msg,w2-2*pad,8.5,false)+pad;const h=Math.max(hId,hT);
+        const PT=M.tempo.parts,gp=1.6,hPt=pt=>pad+lh(6)+hP(pt.st,w2-2*pad,12,true)+0.8+hP(pt.msg,w2-2*pad,8.5,false)+pad,hT=PT.reduce((a,pt)=>a+hPt(pt),0)+gp*(PT.length-1);const h=Math.max(hId,hT);
         box(Mg,y,w1,h,{stroke:LINE});doc.setFillColor(...RED);doc.roundedRect(Mg,y,1.8,h,0.9,0.9,'F');let yy=y+pad,x=Mg+pad+2;
         yy+=para(M.date.toUpperCase(),x,yy,w1-2*pad-2,12,{b:true,c:RED})+1;yy+=para('EQUIPE',x,yy,w1,6,{b:true,c:MUT});yy+=para(M.equipe,x,yy,w1-2*pad-2,11,{b:true})+0.8;yy+=para('OBRA',x,yy,w1,6,{b:true,c:MUT});para(M.obra,x,yy,w1-2*pad-2,8.5,{});
-        const x2=Mg+w1+g;doc.addImage(wxImg((M.tempo.img||M.tempo.status),w2*12,h*12,1.5*12),'PNG',x2,y,w2,h,undefined,'FAST');box(x2,y,w2,h,{stroke:un?RED:LINE,lw:un?0.6:0.3});yy=y+pad;
-        yy+=para(`PREVISÃO DO TEMPO · ${M.tempo.label.toUpperCase()}`,x2+pad,yy,w2-2*pad,6,{b:true,c:un?RED:MUT});yy+=para(M.tempo.status,x2+pad,yy,w2-2*pad,12,{b:true})+0.8;para(M.tempo.msg,x2+pad,yy,w2-2*pad,8.5,{});y+=h+g}
+        const x2=Mg+w1+g,hEach=(h-gp*(PT.length-1))/PT.length;PT.forEach((pt,i)=>{const yb=y+i*(hEach+gp),un=pt.unst;doc.addImage(wxImg(pt.st,w2*12,hEach*12,1.5*12),'PNG',x2,yb,w2,hEach,undefined,'FAST');box(x2,yb,w2,hEach,{stroke:un?RED:LINE,lw:un?0.6:0.3});yy=yb+pad;
+          yy+=para(`${pt.lbl?'PREVISÃO '+pt.lbl.toUpperCase():'PREVISÃO DO TEMPO'} · ${pt.label.toUpperCase()}`,x2+pad,yy,w2-2*pad,6,{b:true,c:un?RED:MUT});yy+=para(pt.st,x2+pad,yy,w2-2*pad,12,{b:true})+0.8;para(pt.msg,x2+pad,yy,w2-2*pad,8.5,{})});y+=h+g}
       // linha 2: horários das equipes | usina
       {const hr=M.horarios,w1=CW*0.64,w2=CW-w1-g,rh=lh(12)+2.2*s,hh=lh(6.5)+2*s,nU=hr[2].items.length,vU=nU>2?10:12,irh=nU>2?lh(vU)+1.6*s:rh,h=hh+Math.max(2*rh+1.5*s,nU*irh+1*s),rhH=(h-hh)/2,oH=(rhH-rh)/2;
         box(Mg,y,w1,h,{stroke:LINE});const c0=26*s,cw=(w1-c0-4)/3;['Café da manhã','DDS','Saída p/ trecho'].forEach((k,i)=>para(k.toUpperCase(),Mg+2+c0+i*cw,y+1.2*s,cw,6.5,{b:true,c:MUT}));
@@ -2384,15 +2385,16 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
       yy+=para(M.date.toUpperCase(),x,yy,w,12,{b:true,c:RED})+1.5;yy+=para('EQUIPE',x,yy,w,6.5,{b:true,c:MUT});yy+=para(M.equipe,x,yy,w,12.5,{b:true})+1;
       yy+=para('OBRA',x,yy,w,6.5,{b:true,c:MUT});para(M.obra,x,yy,w,9,{});y+=h+3}
     // 2. previsão do tempo
-    {const un=M.tempo.unst,pad=3.5,tx=M0+16,w=W-M0-pad-tx;
-      const h=Math.max(15,pad+lhOf(6.5)+hPara(M.tempo.status,w,13,true)+1+hPara(M.tempo.msg,w,9,false)+pad);need(h);
-      doc.addImage(wxImg((M.tempo.img||M.tempo.status),CW*12,h*12,1.5*12),'PNG',M0,y,CW,h,undefined,'FAST');box(M0,y,CW,h,{stroke:un?RED:LINE,lw:un?0.6:0.3});
-      const ix=M0+8,iy=y+8,tc=M.tempo.cls;
-      if(tc==='sun'){doc.setFillColor(...INK);doc.circle(ix,iy,2.4,'F');doc.setDrawColor(...INK);doc.setLineWidth(0.6);for(let k=0;k<8;k++){const a=k*Math.PI/4;doc.line(ix+Math.cos(a)*3.4,iy+Math.sin(a)*3.4,ix+Math.cos(a)*4.6,iy+Math.sin(a)*4.6)}}
-      else{doc.setFillColor(...(tc==='bad'?[74,74,74]:MUT));doc.circle(ix-1.8,iy,2.2,'F');doc.circle(ix+0.6,iy-1.2,2.8,'F');doc.circle(ix+2.8,iy+0.3,2,'F');doc.rect(ix-1.8,iy,4.6,2.2,'F');
-        if(tc==='rain'){doc.setDrawColor(...RED);doc.setLineWidth(0.6);[-1.5,0.5,2.5].forEach(dx=>doc.line(ix+dx,iy+3.2,ix+dx-0.7,iy+5.2))}
-        if(tc==='bad'){doc.setFillColor(...RED);doc.triangle(ix+0.8,iy+2.4,ix-0.6,iy+5.6,ix+0.6,iy+5.2,'F');doc.triangle(ix+0.6,iy+5.2,ix+1.6,iy+4.6,ix-0.2,iy+7.6,'F')}}
-      let yy=y+pad;yy+=para(`PREVISÃO DO TEMPO · ${M.tempo.label.toUpperCase()}`,tx,yy,w,6.5,{b:true,c:un?RED:MUT});yy+=para(M.tempo.status,tx,yy,w,13,{b:true})+1;para(M.tempo.msg,tx,yy,w,9,{});y+=h+3}
+    // um card por turno, um embaixo do outro (página estreita)
+    for(const pt of M.tempo.parts){const pad=3.5,bw=CW,tw=bw-16-pad;
+      const h=Math.max(15,pad+lhOf(6.5)+hPara(pt.st,tw,13,true)+1+hPara(pt.msg,tw,9,false)+pad);need(h);
+      {const bx=M0,tx=bx+16,un=pt.unst;doc.addImage(wxImg(pt.st,bw*12,h*12,1.5*12),'PNG',bx,y,bw,h,undefined,'FAST');box(bx,y,bw,h,{stroke:un?RED:LINE,lw:un?0.6:0.3});
+        const ix=bx+8,iy=y+8,tc=pt.cls;
+        if(tc==='sun'){doc.setFillColor(...INK);doc.circle(ix,iy,2.4,'F');doc.setDrawColor(...INK);doc.setLineWidth(0.6);for(let k=0;k<8;k++){const a=k*Math.PI/4;doc.line(ix+Math.cos(a)*3.4,iy+Math.sin(a)*3.4,ix+Math.cos(a)*4.6,iy+Math.sin(a)*4.6)}}
+        else{doc.setFillColor(...(tc==='bad'?[74,74,74]:MUT));doc.circle(ix-1.8,iy,2.2,'F');doc.circle(ix+0.6,iy-1.2,2.8,'F');doc.circle(ix+2.8,iy+0.3,2,'F');doc.rect(ix-1.8,iy,4.6,2.2,'F');
+          if(tc==='rain'){doc.setDrawColor(...RED);doc.setLineWidth(0.6);[-1.5,0.5,2.5].forEach(dx=>doc.line(ix+dx,iy+3.2,ix+dx-0.7,iy+5.2))}
+          if(tc==='bad'){doc.setFillColor(...RED);doc.triangle(ix+0.8,iy+2.4,ix-0.6,iy+5.6,ix+0.6,iy+5.2,'F');doc.triangle(ix+0.6,iy+5.2,ix+1.6,iy+4.6,ix-0.2,iy+7.6,'F')}}
+        let yy=y+pad;yy+=para(`${pt.lbl?'PREVISÃO '+pt.lbl.toUpperCase():'PREVISÃO DO TEMPO'} · ${pt.label.toUpperCase()}`,tx,yy,tw,6.5,{b:true,c:un?RED:MUT});yy+=para(pt.st,tx,yy,tw,13,{b:true})+1;para(pt.msg,tx,yy,tw,9,{})}y+=h+2.5}
     // 3. horários
     secT('Horários');
     for(const b of M.horarios){const n=b.items.length,nc=n>3?2:3,nr=Math.ceil(n/nc),cw=(CW-6)/nc;let lab=0;b.items.forEach(([k])=>lab=Math.max(lab,hPara(k,cw-2,6.5,false)));
@@ -6824,7 +6826,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='08/12/2026 15:49';
+  const CUR_VER='08/12/2026 16:01';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
