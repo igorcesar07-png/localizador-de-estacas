@@ -2793,7 +2793,7 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
   // compartilhar direto (WhatsApp e outros apps) pela folha de compartilhamento do aparelho; a foto continua na mesma aba
   async function shareFotos(a){const m=$('fGalMsg');if(!a.length)return;const files=a.map(f=>new File([f.blob],f.name,{type:'image/jpeg'}));
     if(!(navigator.canShare&&navigator.canShare({files}))){m.textContent='Este navegador não permite compartilhar arquivos. No celular (app ou Safari/Chrome) aparece a lista com WhatsApp e outros apps; aqui use "Salvar na galeria".';return}
-    try{await navigator.share({files,title:files.length>1?`${files.length} fotos georreferenciadas`:'Foto georreferenciada'});
+    try{await navigator.share({files});
       m.textContent=`${files.length>1?files.length+' fotos enviadas':'Foto enviada'} para compartilhar. ${a.some(f=>!f.saved)?'Compartilhar não salva na galeria: para isso, use "Salvar na galeria".':''}`}
     catch(e){m.textContent=e&&e.name==='AbortError'?'Compartilhamento cancelado.':'Não foi possível compartilhar ('+(e.message||e.name)+').'}}
   $('fGalShare').onclick=()=>shareFotos(GAL.filter(f=>SEL.has(f.id)));
@@ -5409,7 +5409,7 @@ const PROD=(function(){
       if(b.dataset.agok){const gs=appL.filter(g=>sel.has(gKey(g)));if(gs.length)toCls(fromG(gs));return}
       if(b.dataset.agin){const R0=segRange(seg);for(const g of appL){const p=g.stake?cmPos(g.stake):null;if(R0&&p!=null&&p>=R0.lo-10&&p<=R0.hi+10&&(g.rod?(/373/.test(g.rod)?'B4':'277'):'277')===(CM.job==='BR373'?'B4':'277'))sel.add(gKey(g))}draw();return}
       if(b.dataset.agsh){const gs=appL.filter(g=>sel.has(gKey(g)));if(!gs.length)return;const files=gs.map((g,i)=>new File([g.blob],g.name||`foto_${g.stake||i+1}.jpg`,{type:g.blob.type||'image/jpeg'}));
-        try{if(navigator.canShare&&navigator.canShare({files}))await navigator.share({files,title:'Fotos do trecho'});else{for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}toast('Este aparelho não compartilha arquivos direto: as fotos foram baixadas.',5000)}}
+        try{if(navigator.canShare&&navigator.canShare({files}))await navigator.share({files});else{for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}toast('Este aparelho não compartilha arquivos direto: as fotos foram baixadas.',5000)}}
         catch(x){if(x&&x.name!=='AbortError')toast('Não foi possível compartilhar: '+(x.message||x),5000)}return}
       if(b.dataset.agdel){const gs=appL.filter(g=>sel.has(gKey(g)));if(!gs.length||!confirm(`Excluir ${gs.length} foto${gs.length>1?'s':''} deste aparelho? Elas saem também da página Foto georreferenciada. Não dá para desfazer.`))return;
         try{await window.FotoGeo.excluir(gs.map(g=>g.id))}catch(x){toast('Não foi possível excluir: '+(x.message||x),5000);return}
@@ -6826,7 +6826,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='08/12/2026 16:01';
+  const CUR_VER='08/12/2026 17:02';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
