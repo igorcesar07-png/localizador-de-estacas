@@ -5174,7 +5174,7 @@ const PROD=(function(){
       out.push({sid:String(f.id||''),ini:String(o.start||''),side:o.direction==='Decrescente'?'D':'C',lane:o.lane,len:+o.length||0,w:+o.width||0,e:+o.thickness||0,t:(+o.length||0)*(+o.width||0)*(+o.thickness||0)*(+d.density||0),
         ...(f.tag?{tag:String(f.tag)}:{}),...((s0=>s0?{ser:s0.slice(0,40)}:{})(serOf(f,d.job))),...(f.prog?{prog:{ini:String(f.prog.start||''),len:+f.prog.length||0,w:+f.prog.width||0,e:+f.prog.thickness||0}}:{}),...(f.espProjeto!=null?{ep:+f.espProjeto}:{}),...(f.solucao?{sol:String(f.solucao).slice(0,20)}:{}),
         ...(f.rmp?{rmp:{esp:!!f.rmp.esp,ext:+f.rmp.ext||0,...(f.rmp.add?{add:true}:{})}}:{}),...(f.classe?{cls:String(f.classe).slice(0,20)}:{}),...(f.motivo?{mot:String(f.motivo).slice(0,80)}:{}),
-        ...(f.exec&&f.exec!==o.direction?{x:f.exec==='Decrescente'?'D':'C'}:{}),obs:(rdo[f.id]&&rdo[f.id].obs)||'',alt:!!(rdo[f.id]&&rdo[f.id].over&&Object.keys(rdo[f.id].over).some(k=>KEYS.includes(k))),extra:!!f.__extra})}
+        ...(f.exec&&f.exec!==o.direction?{x:f.exec==='Decrescente'?'D':'C'}:{}),...((lv=>lv?{fim:lv}:{})(endLiv(o))),obs:(rdo[f.id]&&rdo[f.id].obs)||'',alt:!!(rdo[f.id]&&rdo[f.id].over&&Object.keys(rdo[f.id].over).some(k=>KEYS.includes(k))),extra:!!f.__extra})}
     return out}
   function rdoCheck(d){const err=[];if(!d||typeof d!=='object')return ['arquivo inválido'];if(![2,3].includes(d.version))err.push('versão do arquivo não reconhecida (esperado 2 ou 3)');
     if(!/^\d{4}-\d{2}-\d{2}$/.test(d.date||''))err.push('data do RDO ausente');if(!(d.density>0))err.push('densidade ausente');if(!Array.isArray(d.fres)||!d.fres.length)err.push('sem segmentos');
@@ -5230,7 +5230,7 @@ const PROD=(function(){
   async function rdSend(){if(!RDPEND)return;const eq=$('rdEq').value;if(!eq){$('rdMsg').textContent='';$('rdPrev').insertAdjacentHTML('beforeend','<p class="pd-erro">Escolha a equipe.</p>');return}
     const P=RDPEND,d=P.d;const sum={id:P.id,data:d.date,obra:$('rdObra').value,equipe:eq,resp:String(d.resp||'').slice(0,120),job:String(d.job||'').slice(0,60),densidade:d.density,usinado:d.usinado||0,
       segs:P.segs.map(s=>({sid:s.sid,ini:s.ini,side:s.side,lane:s.lane,len:Math.round(s.len*100)/100,w:Math.round(s.w*100)/100,e:Math.round(s.e*1000)/1000,t:Math.round(s.t*100)/100,alt:s.alt,extra:s.extra,...(s.obs?{obs:String(s.obs).slice(0,300)}:{}),
-        ...(s.tag?{tag:s.tag}:{}),...(s.ser?{ser:s.ser}:{}),...(s.prog?{prog:s.prog}:{}),...(s.ep!=null?{ep:s.ep}:{}),...(s.sol?{sol:s.sol}:{}),...(s.rmp?{rmp:s.rmp}:{}),...(s.mot?{mot:s.mot}:{})})),
+        ...(s.tag?{tag:s.tag}:{}),...(s.ser?{ser:s.ser}:{}),...(s.prog?{prog:s.prog}:{}),...(s.ep!=null?{ep:s.ep}:{}),...(s.sol?{sol:s.sol}:{}),...(s.rmp?{rmp:s.rmp}:{}),...(s.mot?{mot:s.mot}:{}),...(s.fim?{fim:s.fim}:{})})),
       t:Math.round(P.t*100)/100,arquivo:P.arquivo};
     try{$('rdSend').disabled=true;await window.RdoDB.save(sum,P.raw);RDPEND=null;$('rdPrev').innerHTML=`<p class="pd-note"><b>RDO de ${brD(d.date)} enviado.</b> Sem internet, ele fica guardado no aparelho e sobe quando houver conexão.</p>`;$('rdFile').value=''}
     catch(e){$('rdPrev').insertAdjacentHTML('beforeend',`<p class="pd-erro">Não foi possível enviar: ${esc(e.message||e)}</p>`);const b=$('rdSend');if(b)b.disabled=false}}
@@ -5477,7 +5477,10 @@ const PROD=(function(){
     if((m=t.match(/^(\d{3})(\d{4})$/)))return m[1]+'+'+m[2]; // 2341042 → 234+1042
     if((m=t.match(/^(\d+)(\d{3})$/)))return m[1]+'+'+m[2];return null}
   function cmPos(st){const src=srcOf(cmK());if(!src||!st)return null;const r=src.Data.parseKm(String(st).replace(',','.'));return r.err?null:r.s}
-  function cmEnd(f){const src=srcOf(cmK()),s=cmPos(f.start);if(src&&s!=null&&f.length>0)return src.Data.nameAt(f.direction==='Decrescente'?s-f.length:s+f.length);return ''}
+  // estaca final desvinculada do estaqueamento do app (km do projeto com mais de 1000 m, ex.: 238+1010); acompanha mudança de comprimento no RDO
+  function endLiv(f){if(!f||!f.fimLivre)return null;const m=String(f.fimLivre).match(/^(\d+)\+(\d+(?:,\d+)?)$/);if(!m)return null;const L0=f.fimLen!=null?+f.fimLen:+f.length,d=(+f.length||0)-L0;if(Math.abs(d)<1e-6)return f.fimLivre;
+    const o=Math.round((parseFloat(m[2].replace(',','.'))+(f.direction==='Decrescente'?-d:d))*100)/100;if(!(o>=0))return null;const [a,b]=String(o).split('.');return m[1]+'+'+a.padStart(3,'0')+(b?','+b:'')}
+  function cmEnd(f){{const lv=endLiv(f);if(lv)return lv}const src=srcOf(cmK()),s=cmPos(f.start);if(src&&s!=null&&f.length>0)return src.Data.nameAt(f.direction==='Decrescente'?s-f.length:s+f.length);return ''}
   const LANE_N={1:'Faixa 1',2:'Faixa 2/3',3:'Acostamento'};
   // sentido de execução diferente do sentido da pista (ex.: pista decrescente executada no crescente): os dados do segmento continuam pela pista
   // (estaca inicial + sentido da pista); só a exibição mostra onde a equipe começa e termina
@@ -5644,6 +5647,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       <div class="fld"><label for="cfDir">Sentido</label><select id="cfDir"><option${f.direction!=='Decrescente'?' selected':''}>Crescente</option><option${f.direction==='Decrescente'?' selected':''}>Decrescente</option></select></div>`}
       <div class="fld"><label for="cfLen">Comprimento (m) *</label><input id="cfLen" type="number" step="0.01" inputmode="decimal" value="${f.length??''}"></div>
       <div class="fld"><label for="cfFim">Estaca final</label><input id="cfFim" value="${esc(f.start&&f.length>0?cmEnd(f):'')}" placeholder="232+980" inputmode="decimal"></div>
+      ${rdo?'':`<label class="cm-sw cm-w2"><input type="checkbox" id="cfLiv"${f.fimLivre?' checked':''}> Desvincular a estaca final do estaqueamento (km do projeto com mais de 1000 m, ex.: 238+1010)</label>`}
       ${rdo?'':`<div class="fld"><label for="cfLane">Faixa</label><select id="cfLane">${[1,2,3].map(l=>`<option value="${l}"${f.lane===l?' selected':''}>${LANE_N[l]}</option>`).join('')}</select></div>`}
       <div class="fld"><label for="cfW">Largura (m) *</label><input id="cfW" type="number" step="0.01" inputmode="decimal" value="${f.width??''}"></div>
       <div class="fld"><label for="cfE">Espessura (cm) *</label><input id="cfE" type="number" step="0.1" inputmode="decimal" value="${f.thickness!=null?Math.round(f.thickness*1000)/10:''}"></div>
@@ -5652,17 +5656,21 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       ${rdo?`<div class="fld cm-w2"><label for="cfObs">Observação</label><input id="cfObs" value="${esc((CM.rdo[f.id]||{}).obs||'')}" maxlength="300"></div>`:''}</div>
       <p class="pd-note" id="cfPrev"></p><p class="pd-erro" id="cfErr"></p><div class="pd-acts"><button type="button" class="pd-b" id="cfC">Cancelar</button><button type="submit" class="pd-b pri">Salvar</button></div></form>`;
     d.hidden=false;const close=()=>{d.hidden=true};$('cfC').onclick=close;
-    const read=()=>({start:rdo?f.start:cmEst($('cfIni').value),direction:rdo?f.direction:$('cfDir').value,lane:rdo?f.lane:+$('cfLane').value,length:n($('cfLen').value),width:n($('cfW').value),thickness:n($('cfE').value)!=null?n($('cfE').value)/100:null});
+    const liv=()=>!rdo&&$('cfLiv').checked;
+    const read=()=>{const L=n($('cfLen').value),fl=liv()?cmEst($('cfFim').value)||'':'';return {start:rdo?f.start:cmEst($('cfIni').value),direction:rdo?f.direction:$('cfDir').value,lane:rdo?f.lane:+$('cfLane').value,length:L,width:n($('cfW').value),thickness:n($('cfE').value)!=null?n($('cfE').value)/100:null,...(rdo?{}:{fimLivre:fl,fimLen:fl?L:null})}};
     const prev=()=>{const x=read();$('cfPrev').textContent=x.length>0&&x.width>0&&x.thickness>0?`Volume ${fmt(vol(x),2)} m³ · massa ${fmt(mas(x),2)} t${x.start?' · final '+cmEnd(x):''}`:''};d.querySelector('form').oninput=prev;prev();
     const fimEl=$('cfFim'),lenEl=$('cfLen'),dec=()=>(rdo?f.direction:$('cfDir').value)==='Decrescente';
-    const syncFim=()=>{const x=read();fimEl.value=x.start&&x.length>0?cmEnd(x):'';$('cfErr').textContent=''};
+    const syncFim=()=>{if(liv())return;const x=read();fimEl.value=x.start&&x.length>0?cmEnd(x):'';$('cfErr').textContent=''};
     const syncLen=()=>{const t=fimEl.value.trim();if(!t)return true;const fe=cmEst(t),s0=cmPos(rdo?f.start:cmEst($('cfIni').value)),e0=cmPos(fe);if(fe)fimEl.value=fe;
       if(e0==null){$('cfErr').textContent='Estaca final inválida.';return false}if(s0==null)return true;const L=Math.round((dec()?s0-e0:e0-s0)*100)/100;
       if(!(L>0)){$('cfErr').textContent=`A estaca final precisa ficar ${dec()?'antes':'depois'} da inicial no sentido ${dec()?'decrescente':'crescente'}.`;return false}
-      lenEl.value=L;$('cfErr').textContent='';prev();return true};
+      lenEl.value=L;$('cfErr').textContent='';
+      // estaca além do fim do km no estaqueamento do app: avisa que, vinculada, ela é renumerada para o km seguinte
+      if(!rdo&&!liv()){const src=srcOf(cmK()),r=src&&src.Data.parseKm(String(fe).replace(',','.'));if(r&&r.carry)$('cfErr').textContent=`${fe} passa do fim do km no estaqueamento do app e vira ${r.name}. Se o km do projeto é maior, marque "Desvincular a estaca final".`}
+      prev();return true};
     const reIni=()=>{if(n(lenEl.value)>0)syncFim();else syncLen();prev()};
     lenEl.addEventListener('input',syncFim);fimEl.addEventListener('change',syncLen);
-    if(!rdo){$('cfIni').addEventListener('change',reIni);$('cfDir').addEventListener('change',reIni)}
+    if(!rdo){$('cfIni').addEventListener('change',reIni);$('cfDir').addEventListener('change',reIni);$('cfLiv').onchange=()=>{if(!liv())syncFim();else syncLen();prev()}}
     const seq=$('cfSeq');if(seq)seq.onchange=()=>{if(seq.checked){const pos=Math.max(1,+$('cfPos').value||1)-1,pr=CM.fres[pos-1]||CM.fres[CM.fres.length-1];if(pr&&pr!==f){$('cfIni').value=cmEnd(pr);$('cfDir').value=pr.direction;$('cfLane').value=pr.lane;reIni()}}};
     const bus=$('cfBus');if(bus)bus.onclick=()=>{const x=read();const p=cmProj(x.start,x.direction,x.lane);if(!p){$('cfErr').textContent='Sem solução de projeto nessa estaca e faixa.';return}$('cfSol').value=p.code;if(p.esp!=null)$('cfEP').value=Math.round(p.esp*1000)/10;$('cfErr').textContent=''};
     d.querySelector('form').onsubmit=e=>{e.preventDefault();if(fimEl.value.trim()&&!(n(lenEl.value)>0)&&!syncLen())return;const x=read();if(!rdo&&!x.start)return $('cfErr').textContent='Estaca inicial inválida.';if(!(x.length>0&&x.width>0&&x.thickness>0))return $('cfErr').textContent='Informe comprimento, largura e espessura.';
@@ -5853,12 +5861,12 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
   let JSPDF=null;const loadScr=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('não foi possível carregar '+src));document.head.appendChild(s)});
   async function jsPdf(){if(window.jspdf&&window.jspdf.jsPDF)return window.jspdf.jsPDF;if(!JSPDF)JSPDF=loadScr('lib/jspdf.umd.min.js').catch(()=>loadScr('lib/jspdf.umd.min.js'));await JSPDF;return window.jspdf.jsPDF}
   const LOGO={};async function logo(src,wpx){if(LOGO[src])return LOGO[src];LOGO[src]=new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=wpx;c.height=Math.round(im.naturalHeight*wpx/im.naturalWidth);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res({d:c.toDataURL('image/jpeg',0.9),r:c.height/c.width})};im.onerror=()=>res(null);im.src=src});return LOGO[src]}
-  function segFim(e,g){try{const src=srcOf(e.obra==='BR-373'?'B4':'B23');const A=src.Data.parseKm(String(g.ini).replace(',','.'));return A.err?'':src.Data.nameAt(g.side==='D'?A.s-g.len:A.s+g.len)}catch(x){return ''}}
+  function segFim(e,g){if(g.fim)return g.fim;try{const src=srcOf(e.obra==='BR-373'?'B4':'B23');const A=src.Data.parseKm(String(g.ini).replace(',','.'));return A.err?'':src.Data.nameAt(g.side==='D'?A.s-g.len:A.s+g.len)}catch(x){return ''}}
   window.__rdoPdf=(e,A)=>rdoPdf(e,A);window.__rdoXls=rdoXlsB64;
   // Excel do RDO enviado (base64, guardado com o envio para o link do PDF)
   async function rdoXlsB64(sum,segs){await loadS('lib/xlsx.full.min.js',()=>!!window.XLSX);const X=window.XLSX,r=sum.rel||{};
     const H=['Ord.','Estaca inicial','Estaca final','Sentido','Faixa','Comprimento (m)','Largura (m)','Espessura (cm)','Massa (t)','Solução','Serial','Alterado no RDO','RMP','Observação'];
-    const rows=segs.filter(g=>!g.extra).map((g,i)=>{const dir=g.side==='D'?'Decrescente':'Crescente';let fim='';try{fim=cmEnd({start:g.ini,length:g.len,direction:dir})}catch(x){}
+    const rows=segs.filter(g=>!g.extra).map((g,i)=>{const dir=g.side==='D'?'Decrescente':'Crescente';let fim=g.fim||'';if(!fim)try{fim=cmEnd({start:g.ini,length:g.len,direction:dir})}catch(x){}
       return [i+1,g.ini,fim,dir,g.lane===1?'Faixa 1':g.lane===2?'Faixa 2/3':'Acostamento',Math.round(g.len*100)/100,Math.round(g.w*100)/100,Math.round(g.e*1000)/10,Math.round(g.t*100)/100,g.sol||g.tag||'',g.ser||'',g.alt?'Sim':'Não',g.rmp?'Sim':'',g.obs||'']});
     const info=[['RDO de massa',r.numero||''],['Data',brD(sum.data)],['Obra',sum.obra],['Equipe',sum.equipe],['Responsável',sum.resp||''],['Engenheiro de Produção',r.eng||''],['Encarregado',r.encarregado||''],['Fiscalização',r.fis||''],
       ['Massa usinada (t)',r.usinado??''],['Massa aplicada (t)',r.aplicado??''],['Sobra (t)',r.sobra??''],['Densidade (t/m³)',sum.densidade||''],['Usina',r.usina||''],['Projeto de massa',r.projeto||''],['Massa',r.massa||''],['Observações',r.obs||''],['ID do envio',sum.id]];
@@ -6111,7 +6119,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     const segs=rdoSegs(D0),t=segs.reduce((a,s)=>a+s.t,0);
     const sum={id,data:CM.date,obra:CM.job==='BR373'?'BR-373':'BR-277',equipe:CM.equipe,resp:String(CM.resp||'').slice(0,120),job:CM.job,densidade:CM.density,usinado:CM.usinado||0,origem:'app',
       segs:segs.map(s=>({sid:s.sid,ini:s.ini,side:s.side,lane:s.lane,len:Math.round(s.len*100)/100,w:Math.round(s.w*100)/100,e:Math.round(s.e*1000)/1000,t:Math.round(s.t*100)/100,alt:s.alt,extra:s.extra,...(s.obs?{obs:String(s.obs).slice(0,300)}:{}),
-        ...(s.tag?{tag:s.tag}:{}),...(s.ser?{ser:s.ser}:{}),...(s.prog?{prog:s.prog}:{}),...(s.ep!=null?{ep:s.ep}:{}),...(s.sol?{sol:s.sol}:{}),...(s.rmp?{rmp:s.rmp}:{}),...(s.mot?{mot:s.mot}:{})})),
+        ...(s.tag?{tag:s.tag}:{}),...(s.ser?{ser:s.ser}:{}),...(s.prog?{prog:s.prog}:{}),...(s.ep!=null?{ep:s.ep}:{}),...(s.sol?{sol:s.sol}:{}),...(s.rmp?{rmp:s.rmp}:{}),...(s.mot?{mot:s.mot}:{}),...(s.fim?{fim:s.fim}:{})})),
       t:Math.round(t*100)/100,arquivo:'controle de massa (app) · '+new Date().toLocaleString('pt-BR'),...(CM.progRef?{prog:{id:CM.progRef.id,data:CM.progRef.data,equipe:CM.progRef.equipe}}:{})};
     const tk={eng:tokNew(),enc:tokNew(),fis:tokNew()},tp=tokNew();sum.rel=relClean(RL,Math.round(t*100)/100);sum.ass=tk;sum.pdf=tp;
     msg.textContent='Gerando o PDF…';
@@ -6188,11 +6196,13 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       const art=t.closest('.cm-seg'),kv=art&&art.querySelector('.cm-kv');let er=art&&art.querySelector('.cm-fimerr');
       const bad=m=>{t.classList.add('bad');if(!er&&kv){er=document.createElement('p');er.className='cm-dev cm-fimerr';er.setAttribute('role','alert');kv.after(er)}if(er)er.textContent=m};
       const v=cmEst(t.value),p=cmPos(v),e1=cmXS(f),xi0=cmPos(cmXI(f));if(p==null)return bad('Estaca inválida. Use o formato 231+640.');
-      let xi=xi0,L=+f.length||0;
+      let xi=xi0,L=+f.length||0;const lv=f.fimLivre&&!cmContra(f);
+      // estaca final desvinculada (ex.: 238+1010): mudar o início mantém o fim e recalcula o comprimento; mudar o fim grava o texto digitado
+      if(lv&&t.dataset.xi!=null){const fe=endLiv(f),pf=cmPos(fe);L=pf==null?0:Math.round((pf-p)*e1*100)/100;if(!(L>0))return bad('O início precisa ficar antes da estaca final desvinculada ('+fe+').');cmSetX(f,p,L);f.fimLivre=fe;f.fimLen=L;f.mexeu=true;return cmSave()}
       if(t.dataset.xi!=null){xi=p;if(!(L>0))return bad('Informe o comprimento do pano.')}
       else{if(xi0==null)return bad('Confira a estaca inicial do pano.');L=Math.round((p-xi0)*e1*100)/100;
         if(!(L>0))return bad(`O fim precisa ficar ${e1>0?'depois':'antes'} do início (${cmXI(f)}): a execução é no sentido ${cmXDir(f).toLowerCase()}.`)}
-      cmSetX(f,xi,L);f.mexeu=true;cmSave()});
+      cmSetX(f,xi,L);if(lv&&t.dataset.xf!=null){f.fimLivre=v;f.fimLen=L}f.mexeu=true;cmSave()});
     // tocar e segurar o cartão (~0,4 s) seleciona o segmento; arrastando para cima ou para baixo muda a posição na sequência
     let DG=null,DGskip=0;
     const dgOk=t=>!rdRO()&&!t.closest('input,select,textarea,button,a,label,.cm-act');
@@ -6312,7 +6322,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       progRef:{id:sum.id,data:sum.data,equipe:sum.equipe,n:drn.length,m:drn.reduce((a,d)=>a+d.length+d.sai.reduce((x,s)=>x+(+s.comp||0),0),0)},...(dia()?{rid:rdRid(sum.data,eqA)}:{})});if(RP)CM.rel=RP;
     CMTAB='fres';store.set('massa.tab','fres');store.set(CMK,CM);rdSyncStart();return ''}
   function cmProjAt(k,L,s){const src=srcOf(k);const p=src&&src.PANOS.find(p=>p.L===L&&src.ODO[p.i0]<=s+0.01&&s<src.ODO[p.i1]+20-0.01);if(!p)return null;const e=espProj(p,k);return {code:projCode(p,k),esp:e!=null?e/100:null}}
-  function cmEndK(k,f){const src=srcOf(k);if(!src)return '';const r=src.Data.parseKm(String(f.start).replace(',','.'));if(r.err)return '';return src.Data.nameAt(f.direction==='Decrescente'?r.s-f.length:r.s+f.length)}
+  function cmEndK(k,f){{const lv=endLiv(f);if(lv)return lv}const src=srcOf(k);if(!src)return '';const r=src.Data.parseKm(String(f.start).replace(',','.'));if(r.err)return '';return src.Data.nameAt(f.direction==='Decrescente'?r.s-f.length:r.s+f.length)}
   window.__CM={get:()=>CM,load:d=>cmLoad(d,false),rmp:()=>{cmRmp();return CM.fres.map(f=>f.rmp)}};
   function rdInit(){if(!$('rdRoot')||rdInit.ok)return;rdInit.ok=1;cmBind();if(CM&&CM.rid&&(!RS||RS.rid!==CM.rid))rdSyncStart();
     {const d=$('rdExtDlg'),cl=()=>{d.hidden=true};$('rdExtBtn').onclick=()=>{d.hidden=false};$('rdExtX').onclick=cl;d.addEventListener('click',e=>{if(e.target===d)cl()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!d.hidden)cl()})}cmRender();$('rdEq').innerHTML='<option value="">Selecione…</option>'+EQUIPES.map(e=>`<option>${e}</option>`).join('');
@@ -6826,7 +6836,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='08/12/2026 17:02';
+  const CUR_VER='08/12/2026 20:19';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
