@@ -5137,7 +5137,16 @@ const PROD=(function(){
   const canRdo=()=>!!(window.RdoDB&&window.RdoDB.can);
   // Produção executada: exclui um segmento que veio do RDO validado (os da planilha Excel não têm essa opção). O envio original não muda: o segmento fica marcado como excluído.
   document.addEventListener('click',e=>{const b=e.target.closest('[data-rdlk]');if(b){const u=assUrl(b.dataset.rdlk);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Link de assinatura copiado.'),()=>prompt('Copie o link de assinatura:',u));return}
-    const pdb=e.target.closest('[data-rdpdf]');if(pdb)rdcPdf(pdb.dataset.rdpdf)});
+    const pdb=e.target.closest('[data-rdpdf]');if(pdb)rdcPdf(pdb.dataset.rdpdf);
+    const rdd=e.target.closest('[data-rddia]');if(rdd)rdOpenDia(rdd.dataset.rddia)});
+  // Central de RDOs → RDO compartilhado do dia que gerou o PDF (somente leitura, exceto para o administrador)
+  function rdOpenDia(id){const e=RDOS.find(x=>x.id===id);if(!e)return;if(!dia()){toast('RDO compartilhado indisponível neste aparelho.');return}
+    const rid=rdRid(e.data,e.equipe);
+    if(CM.rid!==rid){const pend=!CM.rid&&((CM.fres||[]).some(f=>f.mexeu&&!f.envio)||(CM.drn||[]).some(d=>d.mexeu&&!d.envio));
+      if(pend&&!confirm('O RDO deste aparelho tem apontamentos ainda não enviados (fora do RDO compartilhado). Abrir o RDO do dia no lugar dele?'))return;
+      const dr=/dreno/i.test(e.equipe||'');CM=Object.assign(cmNew(),{job:e.job==='BR373'||e.obra==='BR-373'?'BR373':'BR277',date:e.data,equipe:e.equipe||'',rid,vis:true,...(dr?{modo:'dreno',drn:[]}:{})});
+      CMTAB='fres';store.set('massa.tab','fres');store.set(CMK,CM);rdSyncStart()}
+    location.hash='#rdo';setTimeout(()=>{try{cmRender()}catch(x){}},50)}
   async function rdoExcl(rid){const r=resolve().all.find(x=>x.id===rid);if(!r||r.origem!=='RDO'||!r.rdoInfo)return;return rdoExclSeg(r.rdoInfo.envio,r.rdoInfo.sid)}
   // exclusão DEFINITIVA de um segmento do RDO (aba RDO ou Produção executada): sai do envio, da Produção executada, da Calculadora, do mapa e do Controle de RMPs
   // (registro, motivo e fotos). Para voltar, o segmento tem de ser lançado de novo no RDO. Fica só o registro de quem excluiu e quando.
@@ -5265,16 +5274,21 @@ const PROD=(function(){
   const rdRid=(d,eq)=>`${d}__${rdSlug(eq)}`;
   // id fixo do segmento vindo da programação: dois aparelhos que abrem o mesmo RDO geram os mesmos ids (sem duplicar)
   const rdPid=(sum,r)=>('p'+String(sum.id||'').slice(-24)+'_'+(r.ord??'')+'_'+(r.tag||'')).replace(/[^\w-]/g,'_').slice(0,110);
-  const rdRO=()=>!!(CM&&CM.rid&&dia()&&!dia().canSeg);
-  const RS_SKIP=new Set(['fres','drn','rdo','rid']);
+  const rdAdm=()=>!!(window.RdoDB&&window.RdoDB.admin);
+  // aberto pela Central de RDOs: só o administrador altera
+  const rdRO=()=>!!(CM&&CM.rid&&dia()&&(!dia().canSeg||(CM.vis&&!rdAdm())));
+  const RS_SKIP=new Set(['fres','drn','rdo','rid','vis']);
   const rdItems=()=>[...(CM.fres||[]).map((f,i)=>{const {rmpc,...o}=f;return {id:String(f.id),k:'pav',ord:i,v:JSON.stringify({...o,__rdo:(CM.rdo&&CM.rdo[f.id])||null}),r:rmpc?JSON.stringify(rmpc):''}}),...(CM.drn||[]).map((d,i)=>({id:String(d.id),k:'drn',ord:i,v:JSON.stringify(d),r:''}))];
   const rdSig=it=>it.ord+'|'+it.v+'|'+(it.r||'');
   // camada do RMP (patologia e fotos): quem tem "Adicionar fotos" também edita, mesmo sem poder alterar os segmentos
-  const rdRmpOk=()=>!CM.rid||!dia()||dia().canSeg||dia().canFoto;
-  const rdHdr=()=>{const o={};for(const [k,v] of Object.entries(CM))if(!RS_SKIP.has(k)&&v!==undefined)o[k]=JSON.stringify(v);return o};
+  const rdRmpOk=()=>!CM.rid||!dia()||((!CM.vis||rdAdm())&&(dia().canSeg||dia().canFoto));
+  // informações gerais do dia (CM.rel) vão campo a campo (rel.obs, rel.hor.<atividade>.i…): duas pessoas mexendo em campos diferentes não se sobrescrevem
+  const relFlat=(o,p,out)=>{for(const [k,v] of Object.entries(o||{})){if(v===undefined||!k)continue;const key=p+'.'+k;if(v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length)relFlat(v,key,out);else out[key]=JSON.stringify(v)}return out};
+  const rdHdr=()=>{const o={};for(const [k,v] of Object.entries(CM)){if(RS_SKIP.has(k)||v===undefined)continue;if(k==='rel'&&v&&typeof v==='object'){relFlat(v,'rel',o);continue}o[k]=JSON.stringify(v)}return o};
   function cmStore(){store.set(CMK,CM);rdSyncSoon()}
   function rdSyncSoon(){if(!RS||!CM)return;if((CM.rid||null)!==RS.rid){rdSyncStart();return}if(!RS.rid||RS.first)return;clearTimeout(RS.tm);RS.tm=setTimeout(rdFlush,1500)}
   function rdFlush(){if(RS)RS.tm=0;const D=dia();if(!RS||!D||!RS.rid||CM.rid!==RS.rid||RS.first)return;
+    if(CM.vis&&!rdAdm())return;
     if(!D.canSeg){if(!D.canFoto||!D.rmpSet)return;const L=rdItems().filter(it=>it.k==='pav'&&RS.bi[it.id]!==undefined&&(it.r||'')!==(RS.br[it.id]||''));if(!L.length)return;for(const it of L)RS.br[it.id]=it.r||'';D.rmpSet(RS.rid,L.map(it=>({id:it.id,r:it.r||''})));return}
     const H=rdHdr(),hc={};for(const k in H)if(H[k]!==RS.bh[k]){hc[k]=H[k];RS.bh[k]=H[k]}
     const I=rdItems(),set=[],del=[],seen=new Set();for(const it of I){seen.add(it.id);if(RS.bi[it.id]!==rdSig(it)){set.push(it);RS.bi[it.id]=rdSig(it);RS.br[it.id]=it.r||''}}
@@ -5301,10 +5315,15 @@ const PROD=(function(){
         if(rdApplyI(data))rdRemote()}})}
   // primeira leitura: se o RDO já existe no banco, ele vale (a programação local é só o ponto de partida); senão, este aparelho cria
   function rdDecide(list){RS.first=false;const real=(list||[]).filter(x=>!x.__pend);
+    if(!real.length&&!RS.hdr&&CM.vis){toast('Este RDO não está no RDO compartilhado (foi gerado antes dele ou por arquivo). Use o PDF da Central de RDOs.',7000);rdRemote();return}
     if(real.length||RS.hdr){CM.fres=[];CM.drn=[];CM.rdo={};RS.bi={};RS.br={};rdApplyH(RS.hdr);rdApplyI(list,true);rdRemote();toast('RDO compartilhado da equipe carregado: todos veem e editam o mesmo RDO.',4500)}
     else rdFlush()}
   function rdApplyH(d){if(!d||!d.h)return false;let ch=false;
-    for(const [k,v] of Object.entries(d.h)){if(v===RS.bh[k])continue;let x;try{x=JSON.parse(v)}catch(e){continue}CM[k]=x;RS.bh[k]=v;ch=true}return ch}
+    // "rel" inteiro (gravado por versões anteriores) primeiro; depois os campos rel.* por cima
+    const E=Object.entries(d.h).sort((a,b)=>(a[0].startsWith('rel.')?1:0)-(b[0].startsWith('rel.')?1:0));
+    for(const [k,v] of E){if(v===RS.bh[k])continue;let x;try{x=JSON.parse(v)}catch(e){continue}RS.bh[k]=v;ch=true;
+      if(k.startsWith('rel.')){const P=k.slice(4).split('.');if(!CM.rel||typeof CM.rel!=='object')CM.rel={};let o=CM.rel;for(let i=0;i<P.length-1;i++){if(!o[P[i]]||typeof o[P[i]]!=='object'||Array.isArray(o[P[i]]))o[P[i]]={};o=o[P[i]]}o[P[P.length-1]]=x}
+      else CM[k]=x}return ch}
   function rdApplyI(list,all){let ch=false;const loc=new Map(rdItems().map(x=>[x.id,x])),rem=new Set();
     for(const r of (list||[])){rem.add(r.id);RS.ord[r.id]=r.ord;if(r.__pend&&!all)continue;const s=rdSig(r);if(RS.bi[r.id]===s)continue;const l=loc.get(r.id);
       let o;try{o=JSON.parse(r.v);if(r.r!==undefined&&r.k!=='drn'){delete o.rmpc;if(r.r)o.rmpc=JSON.parse(r.r)}}catch(e){continue}RS.br[r.id]=r.r||'';
@@ -5320,7 +5339,7 @@ const PROD=(function(){
     if(a&&root&&root.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){RS.defer=true;return}try{cmRender()}catch(e){}}
   // ----- barra do RDO compartilhado: situação, mensagens e relatório fotográfico -----
   function rdBar(){if(!CM.rid||!dia())return '';const D=dia(),on=navigator.onLine!==false;
-    return `<div class="rd-shr"><span class="rd-shs${on?'':' off'}${RS&&RS.err?' err':''}" title="${on?'As alterações de todos chegam na hora.':'Sem internet: as alterações ficam guardadas no aparelho e seguem quando a conexão voltar.'}"><i></i>${RS&&RS.err?'RDO compartilhado · sem sincronizar ('+esc(RS.err)+')':on?'RDO compartilhado · ao vivo':'RDO compartilhado · sem internet'}${rdRO()?' · somente fotos e comentários':''}</span>
+    return `<div class="rd-shr"><span class="rd-shs${on?'':' off'}${RS&&RS.err?' err':''}" title="${on?'As alterações de todos chegam na hora.':'Sem internet: as alterações ficam guardadas no aparelho e seguem quando a conexão voltar.'}"><i></i>${RS&&RS.err?'RDO compartilhado · sem sincronizar ('+esc(RS.err)+')':on?'RDO compartilhado · ao vivo':'RDO compartilhado · sem internet'}${CM.vis?(rdAdm()?' · aberto pela Central (administrador)':' · aberto pela Central · só o administrador altera'):rdRO()?' · somente fotos e comentários':''}</span>
       <button type="button" class="pd-b" data-cm="msgs" data-ro-ok>💬 Mensagens <b id="rdMsgN"></b></button><button type="button" class="pd-b" data-cm="fotopdf" data-ro-ok>📄 Relatório fotográfico</button></div>`}
   function rdBarUpd(){const el=document.querySelector('#cmRoot .rd-shr');if(!el)return;const t=document.createElement('div');t.innerHTML=rdBar();if(t.firstElementChild)el.replaceWith(t.firstElementChild)}
   function rdPhCounts(){document.querySelectorAll('[data-phn]').forEach(el=>{const n=phAll().filter(f=>f.seg===el.dataset.phn).length;el.textContent=n?`(${n})`:''})}
@@ -6074,7 +6093,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     let last='';box.innerHTML=`<table class="cm-t rdc"><thead><tr><th>Data</th><th>Equipe</th><th>Nº</th><th>Gerado</th><th>Engenheiro</th><th>Encarregado</th><th>Fiscal</th><th>Produção</th><th></th></tr></thead><tbody>${l.map(e=>{const a=ASS[e.id]||{},eng=a.eng&&a.eng.status==='assinado';
       const d=e.data!==last?`<td rowspan="${l.filter(x=>x.data===e.data).length}"><b>${brD(e.data)}</b></td>`:'';last=e.data;
       return `<tr>${d}<td>${esc(EQ_CURTO(e.equipe||''))}<small>${esc(e.obra||'')}</small></td><td>${esc(e.rel&&e.rel.numero||'—')}</td><td>${ck(true,'gerado')}<small>${new Date(e.enviado_em||Date.now()).toLocaleDateString('pt-BR')}</small></td>${cel(e,'eng')}${cel(e,'enc')}${cel(e,'fis')}
-        <td>${e.status==='devolvido'?'<span class="pd-erro">devolvido</span>':eng||e.status==='validado'?'<b style="color:#1E7A4C">no banco ✓</b>':'aguarda o engenheiro'}</td><td><button type="button" class="pd-b rd-v" data-rdpdf="${esc(e.id)}">PDF</button></td></tr>`}).join('')}</tbody></table>`}
+        <td>${e.status==='devolvido'?'<span class="pd-erro">devolvido</span>':eng||e.status==='validado'?'<b style="color:#1E7A4C">no banco ✓</b>':'aguarda o engenheiro'}</td><td><span class="rdc-ln"><button type="button" class="pd-b rd-v" data-rdpdf="${esc(e.id)}">PDF</button>${dia()?`<button type="button" class="pd-b rd-v" data-rddia="${esc(e.id)}" title="Abre o RDO compartilhado deste dia e equipe${rdAdm()?'':' (só o administrador altera)'}">RDO do dia</button>`:''}</span></td></tr>`}).join('')}</tbody></table>`}
   async function rdcPdf(id){const e=RDOS.find(x=>x.id===id);if(!e)return;try{const d=await rdoPdf(e,ASS[id]||{});d.save(`RDO_${e.rel&&e.rel.numero||''}_${e.data}_${EQ_CURTO(e.equipe||'').replace(/\W+/g,'_')}.pdf`)}catch(x){toast('Não foi possível gerar o PDF: '+(x.message||x))}}
   // envio do RDO de dreno: mesmo fluxo de assinaturas; drenos e saídas em metros (sem massa)
   async function drnSend(RL,msg){const ex=dnConta(CM.drn),nc=(CM.drn||[]).filter(d=>!d.envio&&d.naoCort).length;if(!ex.length){msg.textContent=nc?`Nenhum dreno cortado a enviar (${nc} marcado(s) como ainda não cortado).`:'Nenhum dreno a enviar.';return}
@@ -6303,7 +6322,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     if(pl+rv>0.5){const sd=gp.reduce((s,[p,q])=>s+q-p,0);return {st:`Parcial · saldo ${fmt(sd,0)} m`,c:'par',gaps:gp,t:`Executado em ${fmt(pl+rv,1)} de ${fmt(len,1)} m; a programação oferece só o que falta executar`}}return null}catch(e){return null}};
   window.__cmFromHist=function(sum,data){const k=sum.srck==='B4'?'B4':'B23',src=srcOf(k);if(!src)return 'Base do projeto não carregada neste aparelho.';
     // RDO único por equipe e dia: se é o mesmo que já está aberto, só continua; senão monta a partir da programação e o sincronismo junta com o do banco
-    {const enc0=norm(sum.encarregado||String(sum.equipe||'').split(/\s+/).slice(1).join(' ')),eq0=EQUIPES.find(e=>enc0&&norm(e).endsWith(enc0))||sum.equipe,rid0=dia()?rdRid(sum.data,eq0):null;if(rid0&&CM.rid===rid0){if(!RS||RS.rid!==rid0)rdSyncStart();return ''}}
+    {const enc0=norm(sum.encarregado||String(sum.equipe||'').split(/\s+/).slice(1).join(' ')),eq0=EQUIPES.find(e=>enc0&&norm(e).endsWith(enc0))||sum.equipe,rid0=dia()?rdRid(sum.data,eq0):null;if(rid0&&CM.rid===rid0){if(CM.vis){delete CM.vis;store.set(CMK,CM)}if(!RS||RS.rid!==rid0)rdSyncStart();return ''}}
     const KCM=new Map(((data.calc&&data.calc.src&&data.calc.src.manual)||[]).map(m=>[String(m.id),m.cls||''])),clsOf=r=>r.cls||KCM.get(String(r.tag))||'';
     const LN={F1:1,F23:2,AC:3},rows=(data.rows||[]).filter(r=>r.k==='pav'&&r.len>0&&r.w>0&&r.e>0),drows=(data.rows||[]).filter(r=>r.k==='drn'&&r.len>0);
     if(drows.length&&(/dreno/i.test(String(sum.equipe||''))||!rows.length))return drnFromHist(sum,data,drows,k,src,clsOf);
@@ -6847,7 +6866,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='08/12/2026 21:59';
+  const CUR_VER='08/12/2026 22:06';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
