@@ -5472,7 +5472,7 @@ const PROD=(function(){
     let done=0;const total=all.length+items.reduce((a,f)=>a+((f.rmpc&&f.rmpc.fotos)?(f.rmpc.fotos.patologia||[]).length+(f.rmpc.fotos.espessura||[]).length:0),0);
     const big=async(load,th)=>{done++;toast(`Montando o relatório: foto ${done} de ${total}…`,8000);let s=null;try{s=await load()}catch(e){}return img(s||th)};
     for(let k=0;k<items.length;k++){const it=items[k],id=String(it.id);
-      const info=drn?[`Dreno ${k+1} · ${DRN_NOME[it.tipo]||''} (prof. ${fmt(DRN_PROF[it.tipo]||0.6,2)} m)`,`Estaca ${it.start} a ${dnFim(it)} · ${it.direction} · ${fmt(+it.length||0,2)} m · ${(it.sai||[]).length} saída(s)`,`Serial: ${it.serial||'—'}${it.obs?' · Obs.: '+it.obs:''}`]
+      const info=drn?[`Dreno ${k+1} · ${DRN_NOME[it.tipo]||''} (prof. ${fmt(dnProf(it),2)} m)`,`Estaca ${it.start} a ${dnFim(it)} · ${it.direction} · ${fmt(+it.length||0,2)} m · ${(it.sai||[]).length} saída(s)`,`Serial: ${it.serial||'—'}${it.obs?' · Obs.: '+it.obs:''}`]
         :[`Pano ${k+1} · ${it.solucao||'—'}${it.classe?' · '+it.classe:''}`,`Estaca ${cmXI(it)} a ${cmXF(it)} · ${it.direction} · ${LANE_N[it.lane]||''}`,`${fmt(it.length||0,2)} m × ${fmt(it.width||0,2)} m × ${fmt((it.thickness||0)*100,1)} cm · ${fmt(mas(it),2)} t · Serial: ${serOf(it)||'—'}`,...(it.rmp?[rmpTx(it)]:[]),...(CM.rdo&&CM.rdo[it.id]&&CM.rdo[it.id].obs?['Obs.: '+CM.rdo[it.id].obs]:[])];
       need(8+info.length*4.6);doc.setFillColor(242,242,242);doc.rect(M,y,CW,4+info.length*4.6,'F');info.forEach((t,i)=>T(t,M+2,y+4+i*4.6,{b:i===0,s:i===0?10:8.6,w:CW-4}));y+=6+info.length*4.6;
       const groups=PH_CLS.map(([c,t])=>[t,phAll().filter(f=>f.seg===id&&f.cls===c).sort((a,b)=>(PH_SUB.indexOf(a.sub)-PH_SUB.indexOf(b.sub))||((a.em||0)-(b.em||0))).map(f=>({cap:`${t}${f.sub?' · '+f.sub:''} · ${f.nome||f.por||''} · ${hm(f.em)}`,load:()=>D.fotoGet(f.id).then(m=>m&&m.img),th:f.th}))]);
@@ -5563,6 +5563,9 @@ const rmpTx=f=>f.rmp?[f.rmp.add?`RMP: segmento adicional${f.classe==='RMP'?' ao 
   const dfx=(a,b,d)=>a!=null&&b!=null&&Math.abs(a-b)>1e-6?`<small class="cm-df">${b>a?'+':'−'}${fmt(Math.abs(b-a),d)}</small>`:'';
   // ----- RDO de dreno: drenos longitudinais (DR raso 0,60 m / DP profundo 1,40 m) e saídas; medido em metros lineares -----
 const DRN_PROF={DR:0.6,DP:1.4},DRN_NOME={DR:'Dreno raso',DP:'Dreno profundo'};
+// profundidade de corte do segmento de dreno: padrão do tipo (0,60 / 1,40 m), alterável em cada segmento
+const dnProf=d=>d&&+d.prof>0?+d.prof:(DRN_PROF[d&&d.tipo]||0.6);
+const dnProfAlt=d=>!!d&&+d.prof>0&&Math.abs(+d.prof-(DRN_PROF[d.tipo]||0.6))>1e-9;
 // classificação do segmento adicional (Calculadora): RMP gera RMP; TRO, Monitoramento e Retrabalho só levam a tarja
 const KC_NRMP=['TRO','Monitoramento','Retrabalho'],KC_FORA=['TRO','Monitoramento'];
 const kcTag=c=>c==='TRO'||c==='Monitoramento'?`<span class="kc-t kc-${c==='TRO'?'tro':'mon'}">${c}</span>`:'';
@@ -5580,11 +5583,12 @@ function drnCard(d,i){const lock=!!d.envio,dis=lock?' disabled':'',sm=drnTot([d]
   const tb=(t,a,b)=>`<button type="button" class="dn-tp dn-tp-${t.toLowerCase()}${tp===t?' on':''}" data-dn="tipo" data-t="${t}" data-i="${i}" aria-pressed="${tp===t}"${dis}><b>${a}</b><small>${b}</small></button>`;
   return `<article class="dn-card${lock?' lock':''}${tp==='DP'?' dp':''}${off?' dn-off':''}${rm?' dn-rmp':''}" data-i="${i}"><div class="dn-h">${lock?'':`<span class="cm-grip" title="Toque e segure o cartão para mudar a posição">${IC.grip}</span>`}<b class="dn-n">${i+1}</b>
       <div class="dn-tps" role="group" aria-label="Tipo do dreno ${i+1}">${tb('DR','Dreno raso','0,60 m')}${tb('DP','Dreno profundo','1,40 m')}</div>
-      ${lock?'<span class="dn-tag">enviado</span>':`<button type="button" class="dn-x" data-dn="del" data-i="${i}" aria-label="Excluir o dreno ${i+1}">✕</button>`}</div>
+      ${lock?'<span class="dn-tag">enviado</span>':`<button type="button" class="dn-x" data-dn="cut" data-i="${i}" aria-label="Cortar o dreno ${i+1} em dois segmentos" title="Cortar em dois segmentos (ex.: profundidades diferentes)">${IC.cut}</button><button type="button" class="dn-x" data-dn="del" data-i="${i}" aria-label="Excluir o dreno ${i+1}">✕</button>`}</div>
     <div class="dn-st">${phBtn(d.id)}${lock?'':`<button type="button" class="cm-fz${off?' off':''}" data-dn="ncort" data-i="${i}" aria-pressed="${!off}" title="${off?'Ainda não cortado: fora das contas. Toque quando for cortado.':'Cortado: entra nas contas. Toque para tirar da conta (ainda não cortado).'}">${off?'○ Ainda não cortado':'✓ Cortado'}</button>`}${rm?'<span class="dn-k-rmp">RMP · dreno fora do projeto</span>':''}${kcTag(d.classe)}${d.adic&&!rm&&!kcTag(d.classe)?`<span class="dn-tag">${d.prog?'fora do projeto':'fora da programação'}</span>`:''}</div>
     <div class="dn-g3"><label>Estaca inicial<input data-dx="ini" data-i="${i}" inputmode="decimal" value="${esc(d.start||'')}"${dis}></label><label>Estaca final<input data-dx="fim" data-i="${i}" inputmode="decimal" value="${esc(dnFim(d))}"${dis}></label><label>Comprimento (m)<input data-dx="len" data-i="${i}" type="number" step="0.01" inputmode="decimal" value="${d.length??''}"${dis}></label></div>
-    <div class="dn-g3"><label>Sentido<select data-dnf="direction" data-i="${i}"${dis}><option${d.direction!=='Decrescente'?' selected':''}>Crescente</option><option${d.direction==='Decrescente'?' selected':''}>Decrescente</option></select></label><label>Larg. corte (m)<input data-dnf="larg" data-i="${i}" type="number" step="0.01" inputmode="decimal" value="${d.larg??''}" placeholder="${ph}"${dis}></label><label>Serial<input data-dnf="serial" data-i="${i}" value="${esc(d.serial||'')}" maxlength="40"${dis}></label></div>
-    <div class="dn-sai"><div class="dn-sh"><b>Saídas de dreno</b><span>${(d.sai||[]).length} saída${(d.sai||[]).length===1?'':'s'} · ${fmt(sm,2)} m · prof. ${fmt(DRN_PROF[d.tipo]||0.6,2)} m</span></div>
+    <div class="dn-g3"><label>Sentido<select data-dnf="direction" data-i="${i}"${dis}><option${d.direction!=='Decrescente'?' selected':''}>Crescente</option><option${d.direction==='Decrescente'?' selected':''}>Decrescente</option></select></label><label>Prof. corte (m)<input data-dnf="prof" data-i="${i}" type="number" step="0.01" min="0" inputmode="decimal" value="${dnProf(d)}"${dis}>${dnProfAlt(d)?`<small class="dn-alt">alterada · padrão ${fmt(DRN_PROF[tp],2)} m</small>`:''}</label><label>Larg. corte (m)<input data-dnf="larg" data-i="${i}" type="number" step="0.01" inputmode="decimal" value="${d.larg??''}" placeholder="${ph}"${dis}></label></div>
+    <div class="dn-g3"><label class="dn-w3">Serial<input data-dnf="serial" data-i="${i}" value="${esc(d.serial||'')}" maxlength="40"${dis}></label></div>
+    <div class="dn-sai"><div class="dn-sh"><b>Saídas de dreno</b><span>${(d.sai||[]).length} saída${(d.sai||[]).length===1?'':'s'} · ${fmt(sm,2)} m · prof. ${fmt(dnProf(d),2)} m</span></div>
       ${(d.sai||[]).map((sd,j)=>`<div class="dn-sr"><label>Estaca<input data-snf="est" data-i="${i}" data-j="${j}" inputmode="decimal" value="${esc(sd.est||'')}"${dis}></label><label>Compr. (m)<input data-snf="comp" data-i="${i}" data-j="${j}" type="number" step="0.01" inputmode="decimal" value="${sd.comp??''}"${dis}></label><label>Larg. (m)<input data-snf="larg" data-i="${i}" data-j="${j}" type="number" step="0.01" inputmode="decimal" value="${sd.larg??''}" placeholder="${ph}"${dis}></label>${lock?'':`<button type="button" class="dn-x" data-dn="sdel" data-i="${i}" data-j="${j}" aria-label="Excluir a saída ${j+1}">✕</button>`}</div>`).join('')}
       ${lock?'':`<button type="button" class="pd-b" data-dn="sadd" data-i="${i}">+ Adicionar saída</button>`}</div>
     <label class="dn-obs">Observação<input data-dnf="obs" data-i="${i}" value="${esc(d.obs||'')}" maxlength="300"${dis}></label>
@@ -6119,7 +6123,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     catch(e){msg.textContent='Não foi possível enviar: '+(e.message||e)}}
   // envio do RDO de dreno (sem id): o mesmo para a prévia e para o envio
   function drnEnvio(RL,ex){RL=RL||REL();ex=ex||dnConta(CM.drn);const T=drnTot(ex),r2=v=>Math.round((+v||0)*100)/100;
-    const drn=ex.map(d=>({sid:d.id,tipo:d.tipo==='DP'?'DP':'DR',ini:d.start,fim:dnFim(d),side:d.direction==='Decrescente'?'D':'C',len:r2(d.length),larg:dnLg(d.larg),prof:DRN_PROF[d.tipo]||0.6,
+    const drn=ex.map(d=>({sid:d.id,tipo:d.tipo==='DP'?'DP':'DR',ini:d.start,fim:dnFim(d),side:d.direction==='Decrescente'?'D':'C',len:r2(d.length),larg:dnLg(d.larg),prof:dnProf(d),
       ...(d.serial?{ser:String(d.serial).slice(0,40)}:{}),...(d.obs?{obs:String(d.obs).slice(0,300)}:{}),...(d.tag?{tag:d.tag}:{}),...(d.adic?{adic:true}:{}),...(d.classe?{cls:String(d.classe).slice(0,20)}:{}),...(dnRmp(d)?{rmp:true}:{}),...(d.prog?{prog:d.prog}:{}),
       sai:(d.sai||[]).map(x=>({est:String(x.est),comp:r2(x.comp),larg:dnLg(x.larg)}))}));
     const rel=relClean(RL,0);for(const k of ['usinado','aplicado','sobra','massa','usina','projeto','bota','fres_cam'])delete rel[k];rel.dest=[];if(!rel.numero)rel.numero=projDef(CM.job);
@@ -6263,12 +6267,36 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       root.querySelectorAll('.dn-card').forEach((c,i)=>{const d=(CM.drn||[])[i];if(!d)return;set(c.querySelector('[data-dx="ini"]'),d.start||'');set(c.querySelector('[data-dx="fim"]'),dnFim(d));set(c.querySelector('[data-dx="len"]'),d.length??'');
         const ph=CM.dLarg!=null&&CM.dLarg!==''?fmt(+CM.dLarg,2):'—';c.querySelectorAll('[data-dnf="larg"],[data-snf="larg"]').forEach(x=>x.placeholder=ph);
         const sm=drnTot([d]).sm,t=c.querySelector('.dn-tot');if(t)t.innerHTML=dnTotH(d);
-        const h=c.querySelector('.dn-sh span');if(h)h.textContent=`${(d.sai||[]).length} saída${(d.sai||[]).length===1?'':'s'} · ${fmt(sm,2)} m · prof. ${fmt(DRN_PROF[d.tipo]||0.6,2)} m`});
+        const h=c.querySelector('.dn-sh span');if(h)h.textContent=`${(d.sai||[]).length} saída${(d.sai||[]).length===1?'':'s'} · ${fmt(sm,2)} m · prof. ${fmt(dnProf(d),2)} m`});
       const T=drnTot(dnConta(CM.drn)),k=root.querySelector('.dn-kpis');if(k)k.innerHTML=`<div><b>${fmt(T.dr,2)} m</b><span>Dreno raso (0,60 m)</span></div><div><b>${fmt(T.dp,2)} m</b><span>Dreno profundo (1,40 m)</span></div><div><b>${fmt(T.sm,2)} m</b><span>${T.ns} saída${T.ns===1?'':'s'} de dreno</span></div><div><b>${fmt(T.dr+T.dp+T.sm,2)} m</b><span>Total do dia</span></div>`};
     const dnSave=re=>{cmStore();if(re==='full')cmRenderKeep();else dnPatch()};
+    // cortar um dreno em dois segmentos (ex.: trechos com profundidades de corte diferentes); as saídas ficam no segmento em que estão
+    function dnCutDlg(i){const d=(CM.drn||[])[i];if(!d||d.envio)return;const p0=cmPos(d.start),L=+d.length||0,sg=dnSig(d);
+      if(p0==null||!(L>0)){toast('Informe a estaca inicial e o comprimento do dreno antes de cortar.',5000);return}
+      let g=$('dnCutDlg');if(!g){g=document.createElement('div');g.id='dnCutDlg';g.className='pd-dlg';document.body.appendChild(g)}
+      const mid=cmNm(p0+sg*(Math.round(L/2/20)*20||L/2));
+      g.innerHTML=`<form class="pd-dbox cm-box" role="dialog" aria-modal="true" aria-labelledby="dnCutT"><h3 id="dnCutT">Cortar o dreno ${i+1}</h3>
+        <p class="pd-note">${esc(DRN_NOME[d.tipo]||'')} · ${esc(d.start)} a ${esc(dnFim(d))} · ${fmt(L,2)} m · prof. ${fmt(dnProf(d),2)} m</p>
+        <div class="fld"><label for="dnCutE">Estaca do corte</label><input id="dnCutE" inputmode="decimal" value="${esc(mid)}" required></div>
+        <div class="cm-g2"><div class="fld"><label for="dnCutP1">Prof. corte do 1º trecho (m)</label><input id="dnCutP1" type="number" step="0.01" min="0" inputmode="decimal" value="${dnProf(d)}"></div>
+        <div class="fld"><label for="dnCutP2">Prof. corte do 2º trecho (m)</label><input id="dnCutP2" type="number" step="0.01" min="0" inputmode="decimal" value="${dnProf(d)}"></div></div>
+        <p class="pd-note" id="dnCutM" aria-live="polite"></p><p class="cm-err" id="dnCutErr" role="alert"></p>
+        <div class="pd-acts"><button type="button" class="pd-b" id="dnCutC">Cancelar</button><button type="submit" class="pd-b pri">Cortar</button></div></form>`;g.hidden=false;
+      const calc=()=>{const pc=cmPos(cmEst($('dnCutE').value)),L1=pc==null?NaN:Math.round((pc-p0)*sg*100)/100;$('dnCutM').textContent=L1>0&&L1<L?`1º trecho: ${esc(d.start)} a ${cmEst($('dnCutE').value)} · ${fmt(L1,2)} m · 2º trecho: ${cmEst($('dnCutE').value)} a ${dnFim(d)} · ${fmt(L-L1,2)} m`:'';return L1};
+      $('dnCutE').oninput=calc;calc();$('dnCutC').onclick=()=>{g.hidden=true};
+      g.querySelector('form').onsubmit=e=>{e.preventDefault();const est=cmEst($('dnCutE').value),L1=calc();
+        if(!(L1>0&&L1<L))return $('dnCutErr').textContent=`A estaca do corte precisa ficar entre ${d.start} e ${dnFim(d)}.`;
+        const P1=n($('dnCutP1').value),P2=n($('dnCutP2').value);if(!(P1>0&&P2>0))return $('dnCutErr').textContent='Informe as profundidades dos dois trechos.';
+        CMUNDO=JSON.parse(JSON.stringify(CM));const pc=p0+sg*L1,sai=d.sai||[],dep=x=>{const ps=cmPos(x.est);return ps!=null&&(ps-pc)*sg>1e-6};
+        const d2=Object.assign(JSON.parse(JSON.stringify(d)),{id:cmId(),start:est,length:Math.round((L-L1)*100)/100,sai:sai.filter(dep),mexeu:true});delete d2.envio;delete d2.prof;
+        d.length=L1;d.sai=sai.filter(x=>!dep(x));delete d.prof;d.mexeu=true;
+        const put=(x,v)=>{if(Math.abs(v-(DRN_PROF[x.tipo]||0.6))>1e-9)x.prof=Math.round(v*100)/100};put(d,P1);put(d2,P2);
+        CM.drn.splice(i+1,0,d2);g.hidden=true;dnSave('full');toast(`Dreno cortado em ${est}: ${fmt(L1,2)} m + ${fmt(L-L1,2)} m.`,4000)}}
     root.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!isDrn())return;
       if(t.id==='dnLarg'){const v=n(t.value);CM.dLarg=v;const m=store.get('drnLarg',{})||{};m[CM.equipe||'_']=v;store.set('drnLarg',m);dnSave(true);return}
       const d=(CM.drn||[])[+t.dataset.i];if(!d||d.envio)return;
+      if(t.dataset.dnf==='prof'){const v=n(t.value);if(v!=null&&!(v>0)){toast('Informe uma profundidade maior que zero.');dnSave('full');return}
+        if(v==null||Math.abs(v-(DRN_PROF[d.tipo]||0.6))<1e-9)delete d.prof;else d.prof=Math.round(v*100)/100;d.mexeu=true;dnSave('full');return}
       if(t.dataset.dnf){const k=t.dataset.dnf;d[k]=k==='larg'?n(t.value):t.value;d.mexeu=true;dnSave(k==='tipo'?'full':1);return}
       if(t.dataset.snf){const sd=(d.sai||[])[+t.dataset.j];if(!sd)return;const k=t.dataset.snf;sd[k]=k==='est'?(cmEst(t.value)||t.value.trim()):n(t.value);d.mexeu=true;dnSave(true);return}
       if(t.dataset.dx){const k=t.dataset.dx,sg=dnSig(d);
@@ -6280,7 +6308,8 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     root.addEventListener('click',e=>{const b=e.target.closest('[data-dn]');if(!b||!root.contains(b)||!isDrn())return;const a=b.dataset.dn,i=+b.dataset.i,d=(CM.drn||[])[i];
       if(a==='add'){const l=(CM.drn||[]).slice(-1)[0];(CM.drn=CM.drn||[]).push({id:cmId(),tipo:l?l.tipo:'DR',start:l?dnFim(l):'',direction:l?l.direction:'Crescente',length:null,serial:'',obs:'',sai:[],adic:true,mexeu:true});dnSave('full');return}
       if(!d||d.envio)return;
-      if(a==='tipo'){const t=b.dataset.t==='DP'?'DP':'DR';if(d.tipo!==t){d.tipo=t;d.mexeu=true;dnSave('full')}return}
+      if(a==='tipo'){const t=b.dataset.t==='DP'?'DP':'DR';if(d.tipo!==t){d.tipo=t;delete d.prof;d.mexeu=true;dnSave('full')}return}
+      if(a==='cut'){dnCutDlg(i);return}
       if(a==='ncort'){d.naoCort=!d.naoCort;dnSave('full');return}
       if(a==='del'){if(!confirm(`Excluir o dreno ${d.start||i+1} deste RDO?`))return;CMUNDO=JSON.parse(JSON.stringify(CM));CM.drn.splice(i,1);dnSave('full');return}
       if(a==='sadd'){const sv=d.sai||(d.sai=[]),l=sv[sv.length-1];sv.push({id:cmId(),est:'',comp:l?l.comp:null});d.mexeu=true;dnSave('full');return}
@@ -6866,7 +6895,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='08/12/2026 22:06';
+  const CUR_VER='09/12/2026 16:21';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
