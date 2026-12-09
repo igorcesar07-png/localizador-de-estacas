@@ -5694,7 +5694,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     const FT=[['espessura','Foto da espessura (linha)'],['patologia','Foto da patologia']];
     const draw=()=>{const f=cur(),r=rc();if(!f||!r){d.hidden=true;return}const lock=!!f.envio||!rdRmpOk(),dis=lock?' disabled':'',P=window.RMP_PATS,T=window.RMP_TIPOS,outra=r.patologias.filter(x=>!P.includes(x)).join(', ');
       // ordem: tipo do RMP → foto da patologia → tipo da patologia → foto da espessura (linha)
-      const fBox=k=>{const t=FT.find(x=>x[0]===k)[1];return `<div class="cm-rx-c"><span class="cm-rx-l">${t}</span>${lock?'':`<div class="pd-acts"><button type="button" class="pd-b" data-cam="${k}">📷 Tirar foto</button><button type="button" class="pd-b" data-gal="${k}">Galeria</button></div>`}<div class="cm-rx-ths">${ths(k)}</div></div>`};
+      const fBox=k=>{const t=FT.find(x=>x[0]===k)[1];return `<div class="cm-rx-c"><span class="cm-rx-l">${t}</span>${lock?'':`<div class="pd-acts"><button type="button" class="pd-b" data-cam="${k}">📷 Tirar foto</button><button type="button" class="pd-b" data-app="${k}">🗂️ Fotos do app</button><button type="button" class="pd-b" data-gal="${k}">Galeria</button></div>`}<div class="cm-rx-ths">${ths(k)}</div></div>`};
       const ths=k=>r.fotos[k].map(id=>`<button type="button" class="cm-rx-t" data-view="${k}:${esc(id)}" title="Toque para ver a foto">${r.th[id]?`<img src="${r.th[id]}" alt="Foto">`:'foto'}</button>`).join('');
       d.innerHTML=`<div class="pd-dbox cm-box"><h3>RMP · pano ${esc(cmXI(f))}</h3><p class="pd-note">${esc(rmpTx(f))}</p>
         <div class="cm-rx-r"><span class="cm-rx-l">Tipo de RMP (automático)</span>${rmpTipos(f).map(t=>`<span class="cm-chip on">${esc(T[t]||t)}</span>`).join('')}</div>
@@ -5718,6 +5718,9 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       if(b.dataset.cam){const k=b.dataset.cam;if(!window.FotoGeo){alert('A câmera do app não está disponível.');return}
         try{const blob=await window.FotoGeo.tirar({rotulo:`RMP · ${k==='espessura'?'foto da espessura (linha)':'foto da patologia'}`,voltar:'#rdo',esconder:d,semEstaca:true});await addBlobs(k,[blob])}
         catch(x){if(!/cancelado/.test(x&&x.message||''))toast('Não foi possível usar a câmera: '+(x.message||x),6000)}return}
+      // fotos já salvas no app (página Foto georreferenciada), como nas fotos dos serviços de cada cartão
+      if(b.dataset.app){const k=b.dataset.app;if(!window.__rmPickApp||!window.FotoGeo){alert('As fotos do app não estão disponíveis neste aparelho.');return}
+        window.__rmPickApp(`RMP · ${k==='espessura'?'foto da espessura (linha)':'foto da patologia'}`,l=>{const bl=l.map(x=>x.blob).filter(Boolean);if(bl.length)addBlobs(k,bl)});return}
       if(b.dataset.gal){const k=b.dataset.gal,inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.multiple=true;inp.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';document.body.appendChild(inp);
         inp.onchange=()=>{const fs=[...(inp.files||[])];setTimeout(()=>inp.remove(),1000);if(fs.length)addBlobs(k,fs)};inp.click()}};
     draw()}
@@ -6451,10 +6454,10 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
         c.getContext('2d').drawImage(img,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<700000)break;if(q>0.5)q-=0.1;else side=Math.round(side*0.8)}
       return out}finally{URL.revokeObjectURL(u)}}
   const newId=()=>{try{if(crypto.randomUUID)return crypto.randomUUID()}catch(e){}return 'm'+Date.now().toString(36)+Math.random().toString(36).slice(2,10)};
-  window.__rmPrep=prepFoto;window.__rmNewId=newId;
+  window.__rmPrep=prepFoto;window.__rmNewId=newId;window.__rmPickApp=(r,d)=>rmPickApp(r,d);
   const RMDRAFT={};
   // seletor de fotos salvas na página Foto georreferenciada (IndexedDB do aparelho), com busca por estaca, data ou observação
-  async function rmPickApp(rot,done){let v=$('rmPick');if(!v){v=document.createElement('div');v.id='rmPick';v.className='pd-dlg';document.body.appendChild(v)}
+  async function rmPickApp(rot,done){let v=$('rmPick');if(!v){v=document.createElement('div');v.id='rmPick';v.className='pd-dlg'}document.body.appendChild(v); // sempre por cima do diálogo que abriu
     const all=window.FotoGeo&&FotoGeo.listar?await FotoGeo.listar():[];const sel=new Set();const urls=[];let q='';
     const lbl=f=>`${f.stake||'sem estaca'}${f.rod?' · '+f.rod:''} · ${new Date(f.t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}`;
     v.innerHTML=`<div class="pd-dbox rm-pk" role="dialog" aria-modal="true" aria-labelledby="rmPkT"><h3 id="rmPkT">Fotos do app · ${esc(rot)}</h3>
@@ -6844,7 +6847,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='08/12/2026 21:22';
+  const CUR_VER='08/12/2026 21:59';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
