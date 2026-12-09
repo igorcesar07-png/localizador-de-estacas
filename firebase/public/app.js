@@ -5675,9 +5675,14 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     lenEl.addEventListener('input',syncFim);fimEl.addEventListener('change',syncLen);
     if(!rdo){$('cfIni').addEventListener('change',reIni);$('cfDir').addEventListener('change',reIni);$('cfLiv').onchange=()=>{if(!liv())syncFim();else syncLen();prev()}}
     const seq=$('cfSeq');if(seq)seq.onchange=()=>{if(seq.checked){const pos=Math.max(1,+$('cfPos').value||1)-1,pr=CM.fres[pos-1]||CM.fres[CM.fres.length-1];if(pr&&pr!==f){$('cfIni').value=cmEnd(pr);$('cfDir').value=pr.direction;$('cfLane').value=pr.lane;reIni()}}};
-    const bus=$('cfBus');if(bus)bus.onclick=()=>{const x=read();const p=cmProj(x.start,x.direction,x.lane);if(!p){$('cfErr').textContent='Sem solução de projeto nessa estaca e faixa.';return}$('cfSol').value=p.code;if(p.esp!=null)$('cfEP').value=Math.round(p.esp*1000)/10;$('cfErr').textContent=''};
+    // sem solução de projeto na estaca e faixa: o segmento passa a ser adicional e RMP (fora do projeto)
+    let busNo=false;const bus=$('cfBus');if(bus){bus.onclick=()=>{const x=read();if(!x.start){$('cfErr').textContent='Informe a estaca inicial.';return}const p=cmProj(x.start,x.direction,x.lane);
+      if(!p){busNo=true;$('cfSol').value='';$('cfEP').value='';$('cfErr').textContent='';$('cfPrev').textContent='';prev();$('cfErr').innerHTML='<span style="color:var(--ink,#141715)">Sem solução de projeto nessa estaca e faixa: o segmento será salvo como <b>segmento adicional · RMP</b>.</span>';return}
+      busNo=false;$('cfSol').value=p.code;if(p.esp!=null)$('cfEP').value=Math.round(p.esp*1000)/10;$('cfErr').textContent=''};
+      for(const id of ['cfIni','cfDir','cfLane'])$(id).addEventListener('change',()=>{if(busNo){busNo=false;$('cfErr').textContent=''}})}
     d.querySelector('form').onsubmit=e=>{e.preventDefault();if(fimEl.value.trim()&&!(n(lenEl.value)>0)&&!syncLen())return;const x=read();if(!rdo&&!x.start)return $('cfErr').textContent='Estaca inicial inválida.';if(!(x.length>0&&x.width>0&&x.thickness>0))return $('cfErr').textContent='Informe comprimento, largura e espessura.';
-      if(mode==='pano'){x.serial=$('cfSer').value.trim();x.espProjeto=n($('cfEP').value)!=null?n($('cfEP').value)/100:null;x.solucao=$('cfSol').value.trim();x.sequential=$('cfSeq').checked;x.__pos=Math.max(1,+$('cfPos').value||1)}
+      if(mode==='pano'){x.serial=$('cfSer').value.trim();x.espProjeto=n($('cfEP').value)!=null?n($('cfEP').value)/100:null;x.solucao=$('cfSol').value.trim();x.sequential=$('cfSeq').checked;x.__pos=Math.max(1,+$('cfPos').value||1);
+        if(busNo&&!x.solucao){x.adic=true;x.classe='RMP';if(!(x.espProjeto>0))x.espProjeto=x.thickness}}
       if(rdo)x.obs=$('cfObs').value.trim();close();done(x)}}
   function cmMove(i,j){if(j<0||j>=CM.fres.length)return;const [f]=CM.fres.splice(i,1);CM.fres.splice(j,0,f);cmSeqFix();cmSave()}
   function cmSeqFix(){CM.fres.forEach((f,i)=>{if(f.sequential){const p=CM.fres[i-1];if(!p||cmEnd(p)!==f.start)f.sequential=false}})}
@@ -6839,7 +6844,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='08/12/2026 20:44';
+  const CUR_VER='08/12/2026 21:22';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
