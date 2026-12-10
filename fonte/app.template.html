@@ -6913,7 +6913,7 @@ const PROD=(function(){
     for(const f of CM.fres){if(!(f.adic||f.classe==='RMP'))continue;if(KC_NRMP.includes(f.classe))continue;let noProj=f.classe==='RMP'||!serOf(f);if(noProj&&f.classe!=='RMP'){try{const p=cmProj(f.start,f.direction,f.lane);if(p&&p.code)noProj=false}catch(e){}}
       if(noProj)f.rmp=Object.assign(f.rmp||{esp:false,ext:0},{add:true})}}
   // tipos de RMP e patologias: as mesmas listas do Controle de RMPs (que as lê daqui)
-window.RMP_PATS=['Sola','Segregação','Trincas','Trinca jacaré','Escorregamento','Panela','Vertente de água','Desagregação por umidade'];
+window.RMP_PATS=['Sola','Segregação','Trincas','Trinca jacaré','Escorregamento','Panela','Vertente de água','Desagregação','Desagregação por umidade'];
 window.RMP_TIPOS={espessura:'Espessura',extensao:'Extensão',pano_novo:'Pano novo fora de projeto'};
 // bloco do RMP no card: tipo, patologia e fotos (espessura e patologia); vão para o Controle de RMPs no envio do RDO
 const rmpC=f=>{const c=f.rmpc||{};return {tipos:c.tipos||[],patologias:c.patologias||[],fotos:{patologia:(c.fotos&&c.fotos.patologia)||[],espessura:(c.fotos&&c.fotos.espessura)||[]},th:c.th||{}}};
