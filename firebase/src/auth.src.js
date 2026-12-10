@@ -412,7 +412,12 @@ onAuthStateChanged(auth,async user=>{
             fotoGet:async id=>{const r=doc(db,'rdo_fotos',id);let s;try{s=await getDoc(r)}catch(e){try{s=await getDocFromCache(r)}catch(_){throw e}}return s.exists()?s.data():null},
             fotoDel:(rid,id)=>{const b=writeBatch(db);b.delete(doc(R(rid),'fotos',id));b.delete(doc(db,'rdo_fotos',id));return track(b.commit())},
             msg:(rid,m)=>{if(!canMsg)return Promise.reject(new Error('sem permissão para comentar'));return track(setDoc(doc(R(rid),'msgs',m.id),{...m,por:user.email,nome,em:Date.now()}))},
-            msgDel:(rid,id)=>track(deleteDoc(doc(R(rid),'msgs',id)))}})(),
+            msgDel:(rid,id)=>track(deleteDoc(doc(R(rid),'msgs',id))),
+            // mudança de data da programação: o RDO continua no mesmo documento; o da nova data vira um atalho (ali) para ele
+            get:async rid=>{const r=R(rid);let s;try{s=await getDoc(r)}catch(e){s=await getDocFromCache(r)}return s.exists()?s.data():null},
+            nItens:async rid=>(await getDocs(query(collection(R(rid),'itens'),limit(1)))).size,
+            mover:(alvo,novo,h)=>{if(!canSeg)return Promise.reject(new Error('sem permissão para alterar o RDO'));const b=writeBatch(db),em=Date.now();
+              b.set(R(novo),{id:novo,ali:alvo,upd:em,por:user.email},{merge:true});b.set(R(alvo),{id:alvo,...(h?{h}:{}),upd:em,por:user.email},{merge:true});return track(b.commit())}}})(),
         can:isAdm||!!prd.create,val:isAdm||!!prd.edit,admin:isAdm}}
     // versões do projeto (unifilares) com data de corte: lista leve (metadados) + dados lidos só quando usados
     {const VC=new Map();
