@@ -631,7 +631,9 @@ const Extra=(function(){
   const brD=d=>d?d.split('-').reverse().join('/'):'—';
   // janela do segmento executado: cada informação pode ser ocultada por perfil/usuário (Administração › permissões › funcionalidades do mapa)
   function popup(r){const P=window.PROD,pi=P.info(r),o=fOk;
-    const head=[o('pf_cls')?`<b>${esc(clsTxt(r))}</b>`:'',o('pf_data')?`Executado em: ${brD(r.data)}`:''].filter(Boolean).join(' · ');
+    // dias desde a execução (hoje − data de execução), entre parênteses após a data
+    const haDias=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(d||''));if(!m)return '';const h=new Date(),n=Math.round((Date.UTC(h.getFullYear(),h.getMonth(),h.getDate())-Date.UTC(+m[1],+m[2]-1,+m[3]))/864e5);return n<0?'':n===0?' (hoje)':` (há ${n} dia${n===1?'':'s'})`};
+    const head=[o('pf_cls')?`<b>${esc(clsTxt(r))}</b>`:'',o('pf_data')?`Executado em: ${brD(r.data)}${haDias(r.data)}`:''].filter(Boolean).join(' · ');
     const loc=o('pf_loc')?`${esc(pi.pista)} · ${esc(pi.faixa)} · ${esc(pi.ini)} → ${esc(pi.fim)}`:'';
     const dl=[o('pf_exec')?`<dt>Executado</dt><dd>${esc(pi.exec)}</dd>`:'',
       o('pf_proj')?`<dt>Solução de projeto</dt><dd>${esc(pi.proj)}${pi.rev?` <small>(revisão ${esc(pi.rev)})</small>`:''}</dd>${pi.projAtual&&pi.projAtual!==pi.proj?`<dt>Na revisão atual</dt><dd>${esc(pi.projAtual)} <small>(mudou com a revisão)</small></dd>`:''}`:'',
@@ -1206,7 +1208,9 @@ const Extra=(function(){
   const brD=d=>d?d.split('-').reverse().join('/'):'—';
   // janela do segmento executado: cada informação pode ser ocultada por perfil/usuário (Administração › permissões › funcionalidades do mapa)
   function popup(r){const P=window.PROD,pi=P.info(r),o=fOk;
-    const head=[o('pf_cls')?`<b>${esc(clsTxt(r))}</b>`:'',o('pf_data')?`Executado em: ${brD(r.data)}`:''].filter(Boolean).join(' · ');
+    // dias desde a execução (hoje − data de execução), entre parênteses após a data
+    const haDias=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(d||''));if(!m)return '';const h=new Date(),n=Math.round((Date.UTC(h.getFullYear(),h.getMonth(),h.getDate())-Date.UTC(+m[1],+m[2]-1,+m[3]))/864e5);return n<0?'':n===0?' (hoje)':` (há ${n} dia${n===1?'':'s'})`};
+    const head=[o('pf_cls')?`<b>${esc(clsTxt(r))}</b>`:'',o('pf_data')?`Executado em: ${brD(r.data)}${haDias(r.data)}`:''].filter(Boolean).join(' · ');
     const loc=o('pf_loc')?`${esc(pi.pista)} · ${esc(pi.faixa)} · ${esc(pi.ini)} → ${esc(pi.fim)}`:'';
     const dl=[o('pf_exec')?`<dt>Executado</dt><dd>${esc(pi.exec)}</dd>`:'',
       o('pf_proj')?`<dt>Solução de projeto</dt><dd>${esc(pi.proj)}${pi.rev?` <small>(revisão ${esc(pi.rev)})</small>`:''}</dd>${pi.projAtual&&pi.projAtual!==pi.proj?`<dt>Na revisão atual</dt><dd>${esc(pi.projAtual)} <small>(mudou com a revisão)</small></dd>`:''}`:'',
@@ -6900,7 +6904,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='10/12/2026 09:39';
+  const CUR_VER='10/12/2026 11:39';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
