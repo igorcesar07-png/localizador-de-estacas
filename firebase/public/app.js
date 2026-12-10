@@ -5533,7 +5533,7 @@ const PROD=(function(){
     for(const f of CM.fres){if(!(f.adic||f.classe==='RMP'))continue;if(KC_NRMP.includes(f.classe))continue;let noProj=f.classe==='RMP'||!serOf(f);if(noProj&&f.classe!=='RMP'){try{const p=cmProj(f.start,f.direction,f.lane);if(p&&p.code)noProj=false}catch(e){}}
       if(noProj)f.rmp=Object.assign(f.rmp||{esp:false,ext:0},{add:true})}}
   // tipos de RMP e patologias: as mesmas listas do Controle de RMPs (que as lê daqui)
-window.RMP_PATS=['Sola','Segregação','Trincas','Vertente de água','Desagregação por umidade'];
+window.RMP_PATS=['Sola','Segregação','Trincas','Trinca jacaré','Escorregamento','Panela','Vertente de água','Desagregação por umidade'];
 window.RMP_TIPOS={espessura:'Espessura',extensao:'Extensão',pano_novo:'Pano novo fora de projeto'};
 // bloco do RMP no card: tipo, patologia e fotos (espessura e patologia); vão para o Controle de RMPs no envio do RDO
 const rmpC=f=>{const c=f.rmpc||{};return {tipos:c.tipos||[],patologias:c.patologias||[],fotos:{patologia:(c.fotos&&c.fotos.patologia)||[],espessura:(c.fotos&&c.fotos.espessura)||[]},th:c.th||{}}};
@@ -6900,7 +6900,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='10/12/2026 08:56';
+  const CUR_VER='10/12/2026 09:39';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
