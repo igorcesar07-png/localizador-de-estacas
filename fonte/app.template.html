@@ -7527,6 +7527,11 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     if(isDrn())return drnSend(RL,msg);
     const ex=CM.fres.filter(f=>!f.envio&&!f.naoFres),nf=CM.fres.filter(f=>!f.envio&&f.naoFres).length;if(!ex.length){msg.textContent=nf?`Nenhum segmento fresado a enviar (${nf} marcado(s) como ainda não fresado).`:'Nenhum segmento a enviar.';return}
     if(nf&&!confirm(`${nf} segmento(s) marcado(s) como ainda não fresado(s) não vão neste RDO e continuam aqui para um próximo envio. Continuar?`))return;
+    // RMP precisa estar completo (patologia + foto da patologia + foto da espessura = 3/3) para ir à assinatura
+    {const rN=f=>{const c=rmpC(f);return (c.patologias.length?1:0)+(c.fotos.espessura.length?1:0)+(c.fotos.patologia.length?1:0)},fx=ex.filter(f=>f.rmp&&rN(f)<3);
+      if(fx.length){msg.innerHTML=`Não dá para enviar para assinatura: complete as informações do RMP (tipo da patologia, foto da patologia e foto da espessura · 3/3). Faltam: <b>${fx.map(f=>`${esc(f.start)} F${esc(String(f.lane))} ${f.direction==='Decrescente'?'D':'C'} (${rN(f)}/3)`).join('; ')}</b>.`;
+        toast(`RMP incompleto em ${fx.length} segmento(s): complete 3/3 antes de enviar.`,6000);
+        const b=document.querySelector(`#cmRoot [data-rmpdlg="${String(fx[0].id).replace(/"/g,'')}"]`);if(b)b.scrollIntoView({behavior:'smooth',block:'center'});return}}
     const D0=Object.assign({},CM,{fres:ex.map(f=>{const o=Object.assign({},f);if(o.rmpc)o.rmpc=Object.assign({},o.rmpc,{th:{}});return o})});const err=rdoCheck(D0);if(err.length){msg.textContent='Não dá para enviar: '+err.join('; ')+'.';return}
     const raw=JSON.stringify(D0);const id='rdo-'+CM.date+'-'+hashStr(raw);if(await window.RdoDB.exists(id)){msg.textContent='Este RDO já foi enviado (sem alterações desde o envio).';return}
     const nr=ex.filter(f=>f.rmp).length;if(!confirm(`Gerar o RDO de ${brD(CM.date)} com ${ex.length} segmento(s) e enviar para assinatura?\n\n1º o Engenheiro de Produção (${RL.eng}) assina pelo link; com a assinatura dele a produção entra na base do app${nr?` (${nr} com RMP viram pendência no Controle de RMPs)`:''}.\n2º liberam os links do Encarregado e da Fiscalização.`))return;

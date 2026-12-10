@@ -6147,6 +6147,11 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     if(isDrn())return drnSend(RL,msg);
     const ex=CM.fres.filter(f=>!f.envio&&!f.naoFres),nf=CM.fres.filter(f=>!f.envio&&f.naoFres).length;if(!ex.length){msg.textContent=nf?`Nenhum segmento fresado a enviar (${nf} marcado(s) como ainda não fresado).`:'Nenhum segmento a enviar.';return}
     if(nf&&!confirm(`${nf} segmento(s) marcado(s) como ainda não fresado(s) não vão neste RDO e continuam aqui para um próximo envio. Continuar?`))return;
+    // RMP precisa estar completo (patologia + foto da patologia + foto da espessura = 3/3) para ir à assinatura
+    {const rN=f=>{const c=rmpC(f);return (c.patologias.length?1:0)+(c.fotos.espessura.length?1:0)+(c.fotos.patologia.length?1:0)},fx=ex.filter(f=>f.rmp&&rN(f)<3);
+      if(fx.length){msg.innerHTML=`Não dá para enviar para assinatura: complete as informações do RMP (tipo da patologia, foto da patologia e foto da espessura · 3/3). Faltam: <b>${fx.map(f=>`${esc(f.start)} F${esc(String(f.lane))} ${f.direction==='Decrescente'?'D':'C'} (${rN(f)}/3)`).join('; ')}</b>.`;
+        toast(`RMP incompleto em ${fx.length} segmento(s): complete 3/3 antes de enviar.`,6000);
+        const b=document.querySelector(`#cmRoot [data-rmpdlg="${String(fx[0].id).replace(/"/g,'')}"]`);if(b)b.scrollIntoView({behavior:'smooth',block:'center'});return}}
     const D0=Object.assign({},CM,{fres:ex.map(f=>{const o=Object.assign({},f);if(o.rmpc)o.rmpc=Object.assign({},o.rmpc,{th:{}});return o})});const err=rdoCheck(D0);if(err.length){msg.textContent='Não dá para enviar: '+err.join('; ')+'.';return}
     const raw=JSON.stringify(D0);const id='rdo-'+CM.date+'-'+hashStr(raw);if(await window.RdoDB.exists(id)){msg.textContent='Este RDO já foi enviado (sem alterações desde o envio).';return}
     const nr=ex.filter(f=>f.rmp).length;if(!confirm(`Gerar o RDO de ${brD(CM.date)} com ${ex.length} segmento(s) e enviar para assinatura?\n\n1º o Engenheiro de Produção (${RL.eng}) assina pelo link; com a assinatura dele a produção entra na base do app${nr?` (${nr} com RMP viram pendência no Controle de RMPs)`:''}.\n2º liberam os links do Encarregado e da Fiscalização.`))return;
@@ -6895,7 +6900,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='09/12/2026 16:21';
+  const CUR_VER='10/12/2026 08:56';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
