@@ -450,6 +450,10 @@ onAuthStateChanged(auth,async user=>{
             // mudança de data da programação: o RDO continua no mesmo documento; o da nova data vira um atalho (ali) para ele
             get:async rid=>{const r=R(rid);let s;try{s=await getDoc(r)}catch(e){s=await getDocFromCache(r)}return s.exists()?s.data():null},
             nItens:async rid=>(await getDocs(query(collection(R(rid),'itens'),limit(1)))).size,
+            // leitura avulsa de um RDO do dia (Central de RDOs: relatório fotográfico e ZIP), seguindo o atalho da data mudada
+            load:async rid=>{let s=await getDoc(R(rid));if(s.exists()&&s.data().ali)s=await getDoc(R(rid=s.data().ali));if(!s.exists())return null;
+              const [it,ft]=await Promise.all([getDocs(collection(R(rid),'itens')),getDocs(collection(R(rid),'fotos'))]);
+              return {rid,h:s.data().h||{},itens:it.docs.map(d=>({...d.data(),id:d.id})),fotos:ft.docs.map(d=>({...d.data(),id:d.id}))}},
             mover:(alvo,novo,h)=>{if(!canSeg)return Promise.reject(new Error('sem permissão para alterar o RDO'));const b=writeBatch(db),em=Date.now();
               b.set(R(novo),{id:novo,ali:alvo,upd:em,por:user.email},{merge:true});b.set(R(alvo),{id:alvo,...(h?{h}:{}),upd:em,por:user.email},{merge:true});return track(b.commit())}}})(),
         can:isAdm||!!prd.create,val:isAdm||!!prd.edit,admin:isAdm}}

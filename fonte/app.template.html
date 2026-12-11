@@ -717,7 +717,7 @@ table.an-t td small{color:var(--muted)}table.an-t tr.an-on td{background:color-m
 .kc-t{display:inline-block;font:700 11.5px/1.2 var(--body);padding:3px 8px;border-radius:999px;border:1px solid}.kc-tro{background:#E6F4F1;border-color:#5FA89A;color:#1F5F54}.kc-mon{background:#F1ECFA;border-color:#9B84CC;color:#4B347A}.cm-sh .kc-t{margin-left:6px}
 .dn-card.cm-drag{z-index:5;transition:none;box-shadow:0 14px 34px rgba(0,0,0,.35);border-color:var(--accent)}.dn-list.cm-dragging{user-select:none;-webkit-user-select:none}.dn-list.cm-dragging .dn-card:not(.cm-drag){opacity:.85}.dn-tag{font:700 11.5px/1.2 var(--body);padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
 .dn-x{margin-left:auto;width:36px;height:36px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font-size:16px}
-.dn-x[data-dn="cut"]+.dn-x{margin-left:6px}
+.dn-x[data-dn="cut"]+.dn-x{margin-left:6px}.rdc-fil{display:grid;grid-template-columns:repeat(4,minmax(0,170px)) 1fr;gap:10px;align-items:end;margin:6px 0 4px}.rdc-fa{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}@media(max-width:900px){.rdc-fil{grid-template-columns:repeat(2,minmax(0,1fr))}.rdc-fa{grid-column:1/-1;justify-content:flex-start}}
 .fnuvem{margin-left:auto;margin-right:8px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);color:#fff;border-radius:999px;padding:5px 10px;font:600 12px/1.2 inherit;cursor:pointer}.fnuvem.pend{background:#8a5a00}
 .fhgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}@media(max-width:760px){.fhgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .fhgrp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.fhgrp span{font-size:13px;color:var(--muted,#667);margin-right:4px}.fhgrp button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;font:600 13px inherit;cursor:pointer;color:inherit}.fhgrp button[aria-pressed="true"]{background:var(--ink,#141715);color:#fff;border-color:transparent}
@@ -7011,22 +7011,19 @@ const PROD=(function(){
       if(b.dataset.msSend){const ta=d.querySelector('textarea'),t=ta.value.trim();if(!t)return;ta.value='';
         try{await Promise.race([D.msg(CM.rid,{id:window.__rmNewId(),txt:t.slice(0,2000),seg:segSel||''}),new Promise(r=>setTimeout(r,800))])}catch(x){ta.value=t;toast('Não foi possível enviar: '+(x.message||x),5000)}}}}
   // relatório fotográfico por segmento (PDF separado do RDO): dados do segmento + fotos antes / durante / depois (+ RMP)
-  async function rdFotoPdf(){const D=dia();if(!D||!CM.rid){toast('O relatório fotográfico é do RDO compartilhado (aberto pelo Histórico de programações).',5000);return}
-    const drn=isDrn(),items=drn?(CM.drn||[]):CM.fres;if(!items.length){toast('Sem segmentos no RDO.',4000);return}
+  // relatório fotográfico: monta o PDF a partir dos segmentos (id, linhas de dados, RMP) e das miniaturas das fotos do RDO compartilhado
+  async function fotoPdfBuild({sub,items,fotos,quiet}){const D=dia();
     const J=await jsPdf(),doc=new J({unit:'mm',format:'a4'}),W=210,H=297,M=12,CW=W-2*M,GAP=6,cw=(CW-GAP)/2,MAXH=66;let y=M,pg=1;
     const T=(t,x,yy,o={})=>{doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.s||9);doc.setTextColor(...(o.c||[20,20,20]));doc.text(String(t),x,yy,{align:o.a||'left',maxWidth:o.w})};
-    const head=()=>{doc.setFillColor(200,16,26);doc.rect(0,0,W,3,'F');T('Relatório fotográfico · RDO',M,M+3,{b:true,s:13});T(`${CM.job==='BR373'?'BR-373 · Bloco 04':'BR-277 · Blocos 02 e 03'} · ${brD(CM.date)} · ${EQ_CURTO(CM.equipe||'')}`,M,M+8,{s:9,c:[90,90,90]});T(`Página ${pg}`,W-M,M+3,{a:'right',s:8,c:[120,120,120]});y=M+14};
+    const head=()=>{doc.setFillColor(200,16,26);doc.rect(0,0,W,3,'F');T('Relatório fotográfico · RDO',M,M+3,{b:true,s:13});T(sub,M,M+8,{s:9,c:[90,90,90]});T(`Página ${pg}`,W-M,M+3,{a:'right',s:8,c:[120,120,120]});y=M+14};
     const need=h=>{if(y+h>H-M){doc.addPage();pg++;head()}};head();
     const img=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r({src,w:i.naturalWidth,h:i.naturalHeight});i.onerror=()=>r(null);i.src=src});
-    const all=[];for(const it of items){const id=String(it.id);for(const f of phAll().filter(x=>x.seg===id))all.push(f.id)}
-    let done=0;const total=all.length+items.reduce((a,f)=>a+((f.rmpc&&f.rmpc.fotos)?(f.rmpc.fotos.patologia||[]).length+(f.rmpc.fotos.espessura||[]).length:0),0);
-    const big=async(load,th)=>{done++;toast(`Montando o relatório: foto ${done} de ${total}…`,8000);let s=null;try{s=await load()}catch(e){}return img(s||th)};
-    for(let k=0;k<items.length;k++){const it=items[k],id=String(it.id);
-      const info=drn?[`Dreno ${k+1} · ${DRN_NOME[it.tipo]||''} (prof. ${fmt(dnProf(it),2)} m)`,`Estaca ${it.start} a ${dnFim(it)} · ${it.direction} · ${fmt(+it.length||0,2)} m · ${(it.sai||[]).length} saída(s)`,`Serial: ${it.serial||'—'}${it.obs?' · Obs.: '+it.obs:''}`]
-        :[`Pano ${k+1} · ${it.solucao||'—'}${it.classe?' · '+it.classe:''}`,`Estaca ${cmXI(it)} a ${cmXF(it)} · ${it.direction} · ${LANE_N[it.lane]||''}`,`${fmt(it.length||0,2)} m × ${fmt(it.width||0,2)} m × ${fmt((it.thickness||0)*100,1)} cm · ${fmt(mas(it),2)} t · Serial: ${serOf(it)||'—'}`,...(it.rmp?[rmpTx(it)]:[]),...(CM.rdo&&CM.rdo[it.id]&&CM.rdo[it.id].obs?['Obs.: '+CM.rdo[it.id].obs]:[])];
+    let done=0;const total=items.reduce((a,it)=>a+fotos.filter(x=>x.seg===String(it.id)).length+((it.rmpc&&it.rmpc.fotos)?(it.rmpc.fotos.patologia||[]).length+(it.rmpc.fotos.espessura||[]).length:0),0);
+    const big=async(load,th)=>{done++;if(!quiet)toast(`Montando o relatório: foto ${done} de ${total}…`,8000);let s=null;try{s=await load()}catch(e){}return img(s||th)};
+    for(const it of items){const id=String(it.id),info=it.info;
       need(8+info.length*4.6);doc.setFillColor(242,242,242);doc.rect(M,y,CW,4+info.length*4.6,'F');info.forEach((t,i)=>T(t,M+2,y+4+i*4.6,{b:i===0,s:i===0?10:8.6,w:CW-4}));y+=6+info.length*4.6;
-      const groups=PH_CLS.map(([c,t])=>[t,phAll().filter(f=>f.seg===id&&f.cls===c).sort((a,b)=>(PH_SUB.indexOf(a.sub)-PH_SUB.indexOf(b.sub))||((a.em||0)-(b.em||0))).map(f=>({cap:`${t}${f.sub?' · '+f.sub:''} · ${f.nome||f.por||''} · ${hm(f.em)}`,load:()=>D.fotoGet(f.id).then(m=>m&&!m.semCors?m.img:null),th:f.th}))]);
-      if(!drn&&it.rmpc&&it.rmpc.fotos){const R0=it.rmpc,th=R0.th||{},L=[];for(const [kk,t] of [['patologia','RMP · patologia'],['espessura','RMP · espessura']])for(const fid of (R0.fotos[kk]||[]))L.push({cap:t,load:()=>window.RdoDB.rmpGet(fid).then(m=>m&&m.data),th:th[fid]});if(L.length)groups.push(['RMP',L])}
+      const groups=PH_CLS.map(([c,t])=>[t,fotos.filter(f=>f.seg===id&&f.cls===c).sort((a,b)=>(PH_SUB.indexOf(a.sub)-PH_SUB.indexOf(b.sub))||((a.em||0)-(b.em||0))).map(f=>({cap:`${t}${f.sub?' · '+f.sub:''} · ${f.nome||f.por||''} · ${hm(f.em)}`,load:()=>D.fotoGet(f.id).then(m=>m&&!m.semCors?m.img:null),th:f.th}))]);
+      if(it.rmpc&&it.rmpc.fotos){const R0=it.rmpc,th=R0.th||{},L=[];for(const [kk,t] of [['patologia','RMP · patologia'],['espessura','RMP · espessura']])for(const fid of (R0.fotos[kk]||[]))L.push({cap:t,load:()=>window.RdoDB.rmpGet(fid).then(m=>m&&m.data),th:th[fid]});if(L.length)groups.push(['RMP',L])}
       if(!groups.some(g=>g[1].length)){T('Sem fotos neste segmento.',M+2,y+3,{s:8.5,c:[120,120,120]});y+=8;continue}
       for(const [gt,L] of groups){if(!L.length)continue;need(8);T(gt,M,y+3.5,{b:true,s:9.5});y+=6;
         for(let i=0;i<L.length;i+=2){const row=await Promise.all(L.slice(i,i+2).map(p=>big(p.load,p.th)));
@@ -7034,6 +7031,12 @@ const PROD=(function(){
           row.forEach((im,j)=>{const x=M+j*(cw+GAP);if(im){const w=Math.min(cw,hs[j]*im.w/im.h);try{doc.addImage(im.src,'JPEG',x+(cw-w)/2,y,w,hs[j])}catch(e){}}else{doc.setDrawColor(200);doc.rect(x,y,cw,20);T('foto indisponível',x+cw/2,y+11,{a:'center',s:8,c:[150,150,150]})}
             T(L[i+j].cap,x,y+hs[j]+4,{s:7.4,c:[70,70,70],w:cw})});y+=rh+2}}
       y+=3}
+    return {doc,n:done}}
+  async function rdFotoPdf(){const D=dia();if(!D||!CM.rid){toast('O relatório fotográfico é do RDO compartilhado (aberto pelo Histórico de programações).',5000);return}
+    const drn=isDrn(),items=drn?(CM.drn||[]):CM.fres;if(!items.length){toast('Sem segmentos no RDO.',4000);return}
+    const L=items.map((it,k)=>({id:it.id,rmpc:!drn?it.rmpc:null,info:drn?[`Dreno ${k+1} · ${DRN_NOME[it.tipo]||''} (prof. ${fmt(dnProf(it),2)} m)`,`Estaca ${it.start} a ${dnFim(it)} · ${it.direction} · ${fmt(+it.length||0,2)} m · ${(it.sai||[]).length} saída(s)`,`Serial: ${it.serial||'—'}${it.obs?' · Obs.: '+it.obs:''}`]
+        :[`Pano ${k+1} · ${it.solucao||'—'}${it.classe?' · '+it.classe:''}`,`Estaca ${cmXI(it)} a ${cmXF(it)} · ${it.direction} · ${LANE_N[it.lane]||''}`,`${fmt(it.length||0,2)} m × ${fmt(it.width||0,2)} m × ${fmt((it.thickness||0)*100,1)} cm · ${fmt(mas(it),2)} t · Serial: ${serOf(it)||'—'}`,...(it.rmp?[rmpTx(it)]:[]),...(CM.rdo&&CM.rdo[it.id]&&CM.rdo[it.id].obs?['Obs.: '+CM.rdo[it.id].obs]:[])]}));
+    const {doc}=await fotoPdfBuild({sub:`${CM.job==='BR373'?'BR-373 · Bloco 04':'BR-277 · Blocos 02 e 03'} · ${brD(CM.date)} · ${EQ_CURTO(CM.equipe||'')}`,items:L,fotos:phAll()});
     doc.save(`Relatorio-fotografico_${CM.date}_${rdSlug(EQ_CURTO(CM.equipe||''))}.pdf`);toast('Relatório fotográfico gerado.',4000)}
   // campo digitado: salva e atualiza só saldo, indicadores e decisão (sem refazer a tela, para não perder o toque no próximo botão)
   function cmSoft(){cmStore();const root=$('cmRoot');if(!root)return;const tmp=document.createElement('div');tmp.innerHTML=cmAlert()+(CMTAB==='fres'?cmFresHtml():CMTAB==='rdo'?cmRdoHtml():cmAcoHtml());
@@ -7644,9 +7647,24 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     if(dv&&e.status!=='devolvido')return Object.assign({},e,{status:'devolvido',validado_por:`${PAPEL[dv.papel]||dv.papel}: ${dv.devolvido_nome||''}`,validado_em:dv.devolvido_em,validacao_obs:`Devolvido para correção por ${PAPEL[dv.papel]||dv.papel} ${dv.devolvido_nome||''}: ${dv.devolvido_motivo||''}`,assDev:true});
     if(!a||!a.eng||a.eng.status!=='assinado'||e.status==='validado'||e.status==='devolvido')return e;
     return Object.assign({},e,{status:'validado',validado_por:'assinatura do engenheiro: '+(a.eng.assinado_nome||''),validado_em:a.eng.assinado_em,assEng:true})});
+  // filtros da Central (período, equipe, contrato) — o contrato vem do número do RDO (VIAR-GDA-470/2026 → 470)
+  const rdcCt=e=>{const m=/GDA-?(\d{3})/i.exec(e.rel&&e.rel.numero||'');return m?m[1]:''};
+  const RDCF=Object.assign({de:'',ate:'',eq:'',ct:''},store.get('rdcF',{})||{});
+  const rdcAll=()=>RDOS.filter(e=>e.ass&&((e.segs||[]).length||(e.drn||[]).length));
+  const rdcList=()=>rdcAll().filter(e=>(!RDCF.de||e.data>=RDCF.de)&&(!RDCF.ate||e.data<=RDCF.ate)&&(!RDCF.eq||e.equipe===RDCF.eq)&&(!RDCF.ct||rdcCt(e)===RDCF.ct))
+    .sort((a,b)=>String(b.data).localeCompare(String(a.data))||String(a.equipe).localeCompare(String(b.equipe)));
+  function rdcFil(){const A=rdcAll(),eqs=[...new Set(A.map(e=>e.equipe).filter(Boolean))].sort(),cts=[...new Set(A.map(rdcCt).filter(Boolean))].sort();
+    const n=rdcList().length;
+    return `<div class="rdc-fil"><div class="fld"><label for="rdcDe">De</label><input type="date" id="rdcDe" value="${esc(RDCF.de)}"></div><div class="fld"><label for="rdcAte">Até</label><input type="date" id="rdcAte" value="${esc(RDCF.ate)}"></div>
+      <div class="fld"><label for="rdcEq">Equipe</label><select id="rdcEq"><option value="">Todas</option>${eqs.map(q=>`<option value="${esc(q)}"${q===RDCF.eq?' selected':''}>${esc(EQ_CURTO(q))}</option>`).join('')}</select></div>
+      <div class="fld"><label for="rdcCt">Contrato</label><select id="rdcCt"><option value="">Todos</option>${cts.map(c=>`<option value="${c}"${c===RDCF.ct?' selected':''}>${c}</option>`).join('')}</select></div>
+      <div class="rdc-fa"><button type="button" class="pd-b" id="rdcLimpa">Limpar</button><button type="button" class="pd-b" id="rdcXls"${n?'':' disabled'}>Relatório (Excel)</button><button type="button" class="pd-b pri" id="rdcZip"${n?'':' disabled'}>Baixar ZIP · ${n} RDO${n===1?'':'s'}</button></div></div><p class="pd-note" id="rdcZipMsg" aria-live="polite"></p>`}
   function rdcRender(){const box=$('rdCentral');if(!box)return;const can=canRdo()||!!(window.RdoDB&&window.RdoDB.val);
-    const l=RDOS.filter(e=>e.ass&&(e.segs||[]).length).sort((a,b)=>String(b.data).localeCompare(String(a.data))||String(a.equipe).localeCompare(String(b.equipe)));
-    if(!l.length){box.innerHTML='<p class="pd-note">Nenhum RDO gerado com assinatura ainda. Use <b>Gerar RDO e enviar para assinatura</b> no Controle de massa.</p>';return}
+    if(!box.__f){box.__f=1;box.addEventListener('change',e=>{const t=e.target,k={rdcDe:'de',rdcAte:'ate',rdcEq:'eq',rdcCt:'ct'}[t.id];if(!k)return;RDCF[k]=t.value;store.set('rdcF',RDCF);rdcRender()});
+      box.addEventListener('click',e=>{const b=e.target.closest('#rdcLimpa,#rdcZip,#rdcXls,[data-rdfoto]');if(!b)return;if(b.id==='rdcLimpa'){Object.assign(RDCF,{de:'',ate:'',eq:'',ct:''});store.set('rdcF',RDCF);rdcRender()}else if(b.id==='rdcZip')rdcZip();else if(b.id==='rdcXls')rdcXls();else rdcFotoSave(b.dataset.rdfoto,b)})}
+    const l=rdcList();
+    if(!rdcAll().length){box.innerHTML='<p class="pd-note">Nenhum RDO gerado com assinatura ainda. Use <b>Gerar RDO e enviar para assinatura</b> no Controle de massa.</p>';return}
+    if(!l.length){box.innerHTML=rdcFil()+'<p class="pd-note">Nenhum RDO com esses filtros.</p>';return}
     const ck=(ok,t)=>`<span class="rdc-ck ${ok?'ok':'pd'}" title="${esc(t)}">${ok?'✓':'○'}</span>`;
     const cel=(e,p)=>{const a=(ASS[e.id]||{})[p],eng=(ASS[e.id]||{}).eng,ok=a&&a.status==='assinado',lib=p==='eng'||(eng&&eng.status==='assinado');
       if(!a)return `<td>${ck(false,'sem link')}<small>sem link</small></td>`;
@@ -7654,10 +7672,46 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       if(ok)return `<td>${ck(true,'assinado')}<small>${esc(a.assinado_nome||'')}<br>${new Date(a.assinado_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</small></td>`;
       return `<td>${ck(false,'pendente')}<small>${esc(a.nome||PAPEL[p])}${lib?'':' · aguarda o engenheiro'}</small>${can&&lib?(a.pessoa&&pesById(a.pessoa)?`<span class="rdc-ln"><button type="button" class="pd-b rd-v" data-pslk="${esc(a.pessoa)}" data-rdlk-p="${p}">Copiar endereço</button><a class="pd-b rd-v" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`RDO ${e.rel&&e.rel.numero||''} de ${brD(e.data)} (${e.equipe}) aguardando a sua assinatura (${PAPEL[p]}): ${pesUrl(a.pessoa)}`)}">WhatsApp</a></span>`
         :`<span class="rdc-ln"><button type="button" class="pd-b rd-v" data-rdlk="${esc(a.tok)}" data-p="${p}" data-e="${esc(e.id)}">Copiar link</button><a class="pd-b rd-v" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`RDO ${e.rel&&e.rel.numero||''} de ${brD(e.data)} (${e.equipe}) – assinatura do ${PAPEL[p]}: ${assUrl(a.tok)}`)}">WhatsApp</a></span>`):''}</td>`};
-    let last='';box.innerHTML=`<table class="cm-t rdc"><thead><tr><th>Data</th><th>Equipe</th><th>Nº</th><th>Gerado</th><th>Engenheiro</th><th>Encarregado</th><th>Fiscal</th><th>Produção</th><th></th></tr></thead><tbody>${l.map(e=>{const a=ASS[e.id]||{},eng=a.eng&&a.eng.status==='assinado';
+    let last='';box.innerHTML=rdcFil()+`<table class="cm-t rdc"><thead><tr><th>Data</th><th>Equipe</th><th>Nº</th><th>Gerado</th><th>Engenheiro</th><th>Encarregado</th><th>Fiscal</th><th>Produção</th><th></th></tr></thead><tbody>${l.map(e=>{const a=ASS[e.id]||{},eng=a.eng&&a.eng.status==='assinado';
       const d=e.data!==last?`<td rowspan="${l.filter(x=>x.data===e.data).length}"><b>${brD(e.data)}</b></td>`:'';last=e.data;
       return `<tr>${d}<td>${esc(EQ_CURTO(e.equipe||''))}<small>${esc(e.obra||'')}</small></td><td>${esc(e.rel&&e.rel.numero||'—')}</td><td>${ck(true,'gerado')}<small>${new Date(e.enviado_em||Date.now()).toLocaleDateString('pt-BR')}</small></td>${cel(e,'eng')}${cel(e,'enc')}${cel(e,'fis')}
-        <td>${e.status==='devolvido'?'<span class="pd-erro">devolvido</span>':eng||e.status==='validado'?'<b style="color:#1E7A4C">no banco ✓</b>':'aguarda o engenheiro'}</td><td><span class="rdc-ln"><button type="button" class="pd-b rd-v" data-rdpdf="${esc(e.id)}">PDF</button>${dia()?`<button type="button" class="pd-b rd-v" data-rddia="${esc(e.id)}" title="Abre o RDO compartilhado deste dia e equipe${rdAdm()?'':' (só o administrador altera)'}">RDO do dia</button>`:''}</span></td></tr>`}).join('')}</tbody></table>`}
+        <td>${e.status==='devolvido'?'<span class="pd-erro">devolvido</span>':eng||e.status==='validado'?'<b style="color:#1E7A4C">no banco ✓</b>':'aguarda o engenheiro'}</td><td><span class="rdc-ln"><button type="button" class="pd-b rd-v" data-rdpdf="${esc(e.id)}">PDF</button>${dia()?`<button type="button" class="pd-b rd-v" data-rdfoto="${esc(e.id)}" title="Relatório fotográfico (PDF) do RDO do dia">Relatório fotográfico</button>`:''}${dia()?`<button type="button" class="pd-b rd-v" data-rddia="${esc(e.id)}" title="Abre o RDO compartilhado deste dia e equipe${rdAdm()?'':' (só o administrador altera)'}">RDO do dia</button>`:''}</span></td></tr>`}).join('')}</tbody></table>`}
+  const rdcNome=e=>`${e.data}_${rdSlug(EQ_CURTO(e.equipe||''))}`;
+  // relatório fotográfico de um RDO da Central: dados do envio + fotos do RDO compartilhado do dia
+  async function rdcFoto(e,quiet){const D=dia();if(!D||!D.load)throw new Error('RDO compartilhado indisponível neste aparelho');
+    const data=await D.load(e.rid||rdRid(e.data,e.equipe));if(!data)return null;
+    const IT={};for(const x of data.itens){try{IT[x.id]={v:JSON.parse(x.v||'{}'),r:x.r?JSON.parse(x.r):null}}catch(_){}}
+    const drn=e.tipo==='dreno'||(e.drn||[]).length&&!(e.segs||[]).length,LN={1:'Faixa 1',2:'Faixa 2',3:'Faixa 3',4:'Acostamento'};
+    const items=drn?(e.drn||[]).map((d,k)=>({id:d.sid,rmpc:null,info:[`Dreno ${k+1} · ${DRN_NOME[d.tipo]||d.tipo||''} (prof. ${fmt(+d.prof||0,2)} m)`,`Estaca ${d.ini} a ${d.fim||''} · ${d.side==='D'?'Decrescente':'Crescente'} · ${fmt(+d.len||0,2)} m · ${(d.sai||[]).length} saída(s)`,`Serial: ${d.ser||'—'}${d.obs?' · Obs.: '+d.obs:''}`]}))
+      :(e.segs||[]).filter(sg=>!(e.excl||[]).includes(sg.sid)).map((sg,k)=>{const it=(IT[sg.sid]||{}).v||{},rr=(IT[sg.sid]||{}).r;
+        const rm=sg.rmp?[`RMP: ${[sg.rmp.esp?'espessura':'',sg.rmp.ext?'extensão (+'+fmt(sg.rmp.ext,2)+' m)':'',sg.rmp.add?'segmento adicional':''].filter(Boolean).join(' · ')}${rr&&rr.patologias&&rr.patologias.length?' · '+rr.patologias.join(', '):''}`]:[];
+        return {id:sg.sid,rmpc:rr||(it.rmpc||null),info:[`Pano ${k+1} · ${sg.sol||'—'}${sg.cls?' · '+sg.cls:''}`,`Estaca ${sg.ini}${sg.fim?' a '+sg.fim:''} · ${sg.side==='D'?'Decrescente':'Crescente'} · ${LN[sg.lane]||''}`,`${fmt(+sg.len||0,2)} m × ${fmt(+sg.w||0,2)} m × ${fmt((+sg.e||0)*100,1)} cm · ${fmt(+sg.t||0,2)} t · Serial: ${sg.ser||'—'}`,...rm]}});
+    if(!items.length)return null;
+    const {doc,n}=await fotoPdfBuild({sub:`${e.obra||''} · ${brD(e.data)} · ${EQ_CURTO(e.equipe||'')} · ${e.rel&&e.rel.numero||''}`,items,fotos:data.fotos,quiet});
+    return {doc,n,name:`Relatorio-fotografico_${rdcNome(e)}.pdf`}}
+  async function rdcFotoSave(id,b){const e=RDOS.find(x=>x.id===id);if(!e)return;if(b)b.disabled=true;
+    try{const r=await rdcFoto(e);if(!r){toast('Este RDO não tem RDO compartilhado com fotos (gerado antes dele ou por arquivo).',6000);return}r.doc.save(r.name);toast('Relatório fotográfico gerado.',4000)}
+    catch(x){toast('Não foi possível gerar o relatório fotográfico: '+(x.message||x),6000)}finally{if(b)b.disabled=false}}
+  // ZIP dos RDOs filtrados: uma pasta por dia e, dentro, uma por equipe, com o PDF do RDO e o relatório fotográfico
+  async function rdcZip(){const L=rdcList(),m=$('rdcZipMsg'),b=$('rdcZip');if(!L.length)return;
+    if(L.length>15&&!confirm(`Montar o ZIP com ${L.length} RDOs (e os relatórios fotográficos)? Pode levar alguns minutos.`))return;
+    b.disabled=true;try{await loadS('lib/jszip.min.js',()=>!!window.JSZip);const Z=new window.JSZip(),ds=L.map(e=>e.data).sort(),nome=`RDOs_${ds[0]}_a_${ds[ds.length-1]}${RDCF.ct?'_contrato_'+RDCF.ct:''}`,root=Z.folder(nome);let ok=0,sf=0,er=[];
+      for(let i=0;i<L.length;i++){const e=L[i];m.textContent=`Montando ${i+1} de ${L.length}: ${brD(e.data)} · ${EQ_CURTO(e.equipe||'')}…`;const pasta=root.folder(e.data).folder(rdSlug(EQ_CURTO(e.equipe||''))||'equipe');
+        try{const d=await rdoPdf(e,ASS[e.id]||{});pasta.file(`RDO_${(e.rel&&e.rel.numero||'').replace(/\W+/g,'-')}_${rdcNome(e)}.pdf`,d.output('blob'));ok++}catch(x){er.push(`${brD(e.data)} ${EQ_CURTO(e.equipe||'')}: RDO (${x.message||x})`)}
+        try{const r=await rdcFoto(e,true);if(r){pasta.file(r.name,r.doc.output('blob'));sf++}else er.push(`${brD(e.data)} ${EQ_CURTO(e.equipe||'')}: sem relatório fotográfico (RDO sem RDO compartilhado do dia)`)}catch(x){er.push(`${brD(e.data)} ${EQ_CURTO(e.equipe||'')}: fotos (${x.message||x})`)}}
+      if(er.length)root.file('LEIA-ME_pendencias.txt','Itens que não entraram no ZIP:\r\n'+er.join('\r\n'));
+      m.textContent='Compactando…';const blob=await Z.generateAsync({type:'blob'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome+'.zip';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+      m.textContent=`ZIP pronto: ${ok} RDO(s) e ${sf} relatório(s) fotográfico(s)${er.length?` · ${er.length} pendência(s) (ver LEIA-ME no ZIP)`:''}.`}
+    catch(x){m.textContent='Não foi possível montar o ZIP: '+(x.message||x)}finally{b.disabled=false}}
+  // relatório (Excel) dos RDOs filtrados: um RDO por linha, com produção e situação das assinaturas
+  async function rdcXls(){const L=rdcList();if(!L.length)return;try{await loadS('lib/xlsx.full.min.js',()=>!!window.XLSX)}catch(y){toast('Não foi possível carregar o Excel.');return}
+    const st=(e,p)=>{const a=(ASS[e.id]||{})[p];return !a?'sem link':a.status==='assinado'?`assinado · ${a.assinado_nome||''} · ${new Date(a.assinado_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}`:a.status==='devolvido'?'devolvido':'pendente'};
+    const rows=L.map(e=>{const dr=(e.drn||[]).length&&!(e.segs||[]).length,segs=(e.segs||[]).filter(sg=>!(e.excl||[]).includes(sg.sid));
+      return {'Data':brD(e.data),'Equipe':EQ_CURTO(e.equipe||''),'Obra':e.obra||'','Contrato':rdcCt(e),'Nº RDO':e.rel&&e.rel.numero||'','Serviço':dr?'Drenagem':'Pavimentação','Segmentos':dr?(e.drn||[]).length:segs.length,
+        'RMP':dr?(e.drn||[]).filter(d=>d.rmp).length:segs.filter(sg=>sg.rmp).length,'Massa (t)':dr?'':Math.round(segs.reduce((a,sg)=>a+(+sg.t||0),0)*100)/100,'Dreno (m)':dr&&e.m?e.m.total:'',
+        'Engenheiro':st(e,'eng'),'Encarregado':st(e,'enc'),'Fiscal':st(e,'fis'),'Produção':e.status==='devolvido'?'devolvido':((ASS[e.id]||{}).eng||{}).status==='assinado'||e.status==='validado'?'no banco':'aguarda o engenheiro'}});
+    const ws=window.XLSX.utils.json_to_sheet(rows);ws['!cols']=Object.keys(rows[0]).map(k=>({wch:Math.max(10,k.length+2,...rows.map(r=>String(r[k]).length+1).slice(0,200))}));ws['!autofilter']={ref:ws['!ref']};
+    const wb=window.XLSX.utils.book_new();window.XLSX.utils.book_append_sheet(wb,ws,'RDOs');const ds=L.map(e=>e.data).sort();window.XLSX.writeFile(wb,`Relatorio_RDOs_${ds[0]}_a_${ds[ds.length-1]}.xlsx`)}
   async function rdcPdf(id){const e=RDOS.find(x=>x.id===id);if(!e)return;try{const d=await rdoPdf(e,ASS[id]||{});d.save(`RDO_${e.rel&&e.rel.numero||''}_${e.data}_${EQ_CURTO(e.equipe||'').replace(/\W+/g,'_')}.pdf`)}catch(x){toast('Não foi possível gerar o PDF: '+(x.message||x))}}
   // envio do RDO de dreno: mesmo fluxo de assinaturas; drenos e saídas em metros (sem massa)
   async function drnSend(RL,msg){const ex=dnConta(CM.drn),nc=(CM.drn||[]).filter(d=>!d.envio&&d.naoCort).length;if(!ex.length){msg.textContent=nc?`Nenhum dreno cortado a enviar (${nc} marcado(s) como ainda não cortado).`:'Nenhum dreno a enviar.';return}
@@ -7687,7 +7741,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       ...(d.serial?{ser:String(d.serial).slice(0,40)}:{}),...(d.obs?{obs:String(d.obs).slice(0,300)}:{}),...(d.tag?{tag:d.tag}:{}),...(d.adic?{adic:true}:{}),...(d.classe?{cls:String(d.classe).slice(0,20)}:{}),...(dnRmp(d)?{rmp:true}:{}),...(d.prog?{prog:d.prog}:{}),
       sai:(d.sai||[]).map(x=>({est:String(x.est),comp:r2(x.comp),larg:dnLg(x.larg)}))}));
     const rel=relClean(RL,0);for(const k of ['usinado','aplicado','sobra','massa','usina','projeto','bota','fres_cam'])delete rel[k];rel.dest=[];if(!rel.numero)rel.numero=projDef(CM.job);
-    return {data:CM.date,obra:CM.job==='BR373'?'BR-373':'BR-277',equipe:CM.equipe,resp:String(CM.resp||'').slice(0,120),job:CM.job,origem:'app',tipo:'dreno',segs:[],drn,t:0,
+    return {data:CM.date,obra:CM.job==='BR373'?'BR-373':'BR-277',equipe:CM.equipe,resp:String(CM.resp||'').slice(0,120),job:CM.job,origem:'app',tipo:'dreno',segs:[],drn,t:0,...(CM.rid?{rid:CM.rid}:{}),
       m:{dr:r2(T.dr),dp:r2(T.dp),sai:r2(T.sm),nsai:T.ns,total:r2(T.dr+T.dp+T.sm)},rel}}
   // Excel do RDO de dreno
   async function drnXlsB64(sum){await loadS('lib/xlsx.full.min.js',()=>!!window.XLSX);const X=window.XLSX,r=sum.rel||{},m=sum.m||{};
@@ -7716,7 +7770,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     const raw=JSON.stringify(D0);const id='rdo-'+CM.date+'-'+hashStr(raw);if(await window.RdoDB.exists(id)){msg.textContent='Este RDO já foi enviado (sem alterações desde o envio).';return}
     const nr=ex.filter(f=>f.rmp).length;if(!confirm(`Gerar o RDO de ${brD(CM.date)} com ${ex.length} segmento(s) e enviar para assinatura?\n\n1º o Engenheiro de Produção (${RL.eng}) assina pelo link; com a assinatura dele a produção entra na base do app${nr?` (${nr} com RMP viram pendência no Controle de RMPs)`:''}.\n2º liberam os links do Encarregado e da Fiscalização.`))return;
     const segs=rdoSegs(D0),t=segs.reduce((a,s)=>a+s.t,0);
-    const sum={id,data:CM.date,obra:CM.job==='BR373'?'BR-373':'BR-277',equipe:CM.equipe,resp:String(CM.resp||'').slice(0,120),job:CM.job,densidade:CM.density,usinado:CM.usinado||0,origem:'app',
+    const sum={id,data:CM.date,obra:CM.job==='BR373'?'BR-373':'BR-277',equipe:CM.equipe,resp:String(CM.resp||'').slice(0,120),job:CM.job,densidade:CM.density,usinado:CM.usinado||0,origem:'app',...(CM.rid?{rid:CM.rid}:{}),
       segs:segs.map(s=>({sid:s.sid,ini:s.ini,side:s.side,lane:s.lane,len:Math.round(s.len*100)/100,w:Math.round(s.w*100)/100,e:Math.round(s.e*1000)/1000,t:Math.round(s.t*100)/100,alt:s.alt,extra:s.extra,...(s.obs?{obs:String(s.obs).slice(0,300)}:{}),
         ...(s.tag?{tag:s.tag}:{}),...(s.ser?{ser:s.ser}:{}),...(s.prog?{prog:s.prog}:{}),...(s.ep!=null?{ep:s.ep}:{}),...(s.sol?{sol:s.sol}:{}),...(s.rmp?{rmp:s.rmp}:{}),...(s.mot?{mot:s.mot}:{}),...(s.fim?{fim:s.fim}:{})})),
       t:Math.round(t*100)/100,arquivo:'controle de massa (app) · '+new Date().toLocaleString('pt-BR'),...(CM.progRef?{prog:{id:CM.progRef.id,data:CM.progRef.data,equipe:CM.progRef.equipe}}:{})};
