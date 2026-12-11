@@ -1,0 +1,14 @@
+{
+ "build": "20261211213429",
+ "url": "https://localizador-estacas.web.app/app-bundle/app-20261211213429.zip",
+ "sha256": "e29a29dc99decf30c617bb3b028e04ea11840b4ffbf3b8a47f5248a1e3dd6e1f",
+ "requires": [
+  "CapacitorUpdater",
+  "FirebaseAuthentication",
+  "Media",
+  "Share",
+  "Filesystem"
+ ],
+ "apk": "https://github.com/igorcesar07-png/localizador-de-estacas/releases/latest/download/Localizador-Estacas.apk",
+ "files": 31
+}

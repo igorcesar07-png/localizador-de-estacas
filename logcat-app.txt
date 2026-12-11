@@ -1,0 +1,364 @@
+12-11 21:41:46.264  3249  3249 D Capacitor: Starting BridgeActivity
+12-11 21:41:46.308  3249  3249 D Capacitor: Registering plugin instance: CapacitorCookies
+12-11 21:41:46.313  3249  3249 D Capacitor: Registering plugin instance: WebView
+12-11 21:41:46.318  3249  3249 D Capacitor: Registering plugin instance: CapacitorHttp
+12-11 21:41:46.333  3249  3249 D Capacitor: Registering plugin instance: SystemBars
+12-11 21:41:46.342  3249  3249 D Capacitor: Registering plugin instance: Media
+12-11 21:41:46.348  3249  3249 D Capacitor: Registering plugin instance: FirebaseAuthentication
+12-11 21:41:46.621  3249  3249 D Capacitor: Registering plugin instance: Filesystem
+12-11 21:41:46.628  3249  3249 D Capacitor: Registering plugin instance: Share
+12-11 21:41:46.789  3249  3249 D Capacitor: Registering plugin instance: CapacitorUpdater
+12-11 21:41:46.802  3249  3249 I CapgoUpdater: 🟢 WebView set successfully for logging
+12-11 21:41:46.840  3249  3249 I CapgoUpdater: 🟢 appId: br.com.neovia.localizadorestacas
+12-11 21:41:46.864  3249  3249 I CapgoUpdater: 🟢 init for device 2d27e51e-8d49-4dec-b049-16805e016294
+12-11 21:41:46.864  3249  3249 I CapgoUpdater: 🟢 version native 1.0.167
+12-11 21:41:46.875  3249  3608 I CapgoUpdater: 🟢 Cleanup complete
+12-11 21:41:46.876  3249  3249 I CapgoUpdater: 🟢 All delays canceled from checkCancelDelay
+12-11 21:41:46.876  3249  3249 I CapgoUpdater: 🟢 AppLifecycleObserver registered with ProcessLifecycleOwner
+12-11 21:41:46.876  3249  3249 I CapgoUpdater: 🟢 Using ProcessLifecycleOwner for foreground/background detection (Android 14+)
+12-11 21:41:46.877  3249  3249 I CapgoUpdater: 🟢 semaphoreUp
+12-11 21:41:46.994  3249  3249 W Capacitor: Unable to read file at path public/plugins
+12-11 21:41:46.998  3249  3249 D Capacitor: Loading app at https://localhost
+12-11 21:41:47.103  3249  3249 I CapgoUpdater: 🟢 handleOnStart: onActivityStarted br.com.neovia.localizadorestacas.MainActivity
+12-11 21:41:47.103  3249  3249 D Capacitor: App started
+12-11 21:41:47.108  3249  3249 I CapgoUpdater: 🟢 ProcessLifecycleOwner: App moved to foreground
+12-11 21:41:47.113  3249  3249 I CapgoUpdater: 🟢 All delays canceled from checkCancelDelay
+12-11 21:41:47.114  3249  3249 I CapgoUpdater: 🟢 Background timestamp unset
+12-11 21:41:47.124  3249  3249 I CapgoUpdater: 🟢 Auto update is disabled
+12-11 21:41:47.127  3249  3249 I CapgoUpdater: 🟢 sendReadyToJs: disabled
+12-11 21:41:47.136  3249  3249 D Capacitor: App resumed
+12-11 21:41:47.153  3249  3647 I CapgoUpdater: 🟢 Wait for 20000ms, then check for notifyAppReady
+12-11 21:41:47.189  3249  3468 D Capacitor: Handling local request: https://localhost/
+12-11 21:41:47.531  3249  3249 V Capacitor/FirebaseAuthenticationPlugin: Notifying listeners for event authStateChange
+12-11 21:41:47.533  3249  3249 D Capacitor/FirebaseAuthenticationPlugin: No listeners found for event authStateChange
+12-11 21:41:47.749  3249  3472 D Capacitor: Handling local request: https://localhost/lib/fonts.css
+12-11 21:41:47.771  3249  3485 D Capacitor: Handling local request: https://localhost/lib/leaflet.js
+12-11 21:41:47.777  3249  3490 D Capacitor: Handling local request: https://localhost/lib/leaflet-rotate-src.js
+12-11 21:41:47.797  3249  3471 D Capacitor: Handling local request: https://localhost/native.js?v=20261211213429
+12-11 21:41:47.801  3249  3467 D Capacitor: Handling local request: https://localhost/firebase-config.js?v=20261211213429
+12-11 21:41:47.826  2838  2985 I DialerSystemCallLogUpdater: com.android.dialer.calllog.refresh.impl.SystemCallLogUpdater.getCallTypeUpdates:182 There are no system call log mutations
+12-11 21:41:47.829  2838  2985 I DialerSystemCallLogUpdater: com.android.dialer.calllog.refresh.impl.SystemCallLogUpdater.updateSystemCallLog:209 updated 0 rows
+12-11 21:41:47.846  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 WebView set successfully for logging
+12-11 21:41:47.847  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 appId: br.com.neovia.localizadorestacas
+12-11 21:41:47.848  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 init for device 2d27e51e-8d49-4dec-b049-16805e016294
+12-11 21:41:47.849  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 version native 1.0.167
+12-11 21:41:47.978  3249  3485 D Capacitor: Handling local request: https://localhost/auth.js?v=20261211213429
+12-11 21:41:48.022  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 All delays canceled from checkCancelDelay
+12-11 21:41:48.022  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 AppLifecycleObserver registered with ProcessLifecycleOwner
+12-11 21:41:48.023  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Using ProcessLifecycleOwner for foreground/background detection (Android 14+)
+12-11 21:41:48.023  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreUp
+12-11 21:41:48.023  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Cleanup complete
+12-11 21:41:48.023  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 handleOnStart: onActivityStarted br.com.neovia.localizadorestacas.MainActivity
+12-11 21:41:48.023  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 ProcessLifecycleOwner: App moved to foreground
+12-11 21:41:48.023  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 All delays canceled from checkCancelDelay
+12-11 21:41:48.023  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Background timestamp unset
+12-11 21:41:48.024  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Auto update is disabled
+12-11 21:41:48.024  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 sendReadyToJs: disabled
+12-11 21:41:48.024  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Wait for 20000ms, then check for notifyAppReady
+12-11 21:41:48.038  3249  3249 E Capacitor/Console: File:  - Line 6 - Msg: Error injecting safe area CSS: TypeError: Cannot read properties of null (reading 'style')
+12-11 21:41:48.046  3249  3249 E Capacitor/Console: File:  - Line 6 - Msg: Error injecting safe area CSS: TypeError: Cannot read properties of null (reading 'style')
+12-11 21:41:48.054  3249  3249 E Capacitor/Console: File:  - Line 6 - Msg: Error injecting safe area CSS: TypeError: Cannot read properties of null (reading 'style')
+12-11 21:41:48.056  3249  3249 E Capacitor/Console: File:  - Line 6 - Msg: Error injecting safe area CSS: TypeError: Cannot read properties of null (reading 'style')
+12-11 21:41:48.357  3249  3467 D Capacitor: Handling local request: https://localhost/lib/barlow-latin-500-normal.woff2
+12-11 21:41:48.367  3249  3471 D Capacitor: Handling local request: https://localhost/lib/barlow-condensed-latin-700-normal.woff2
+12-11 21:41:48.372  3249  3472 D Capacitor: Handling local request: https://localhost/lib/barlow-latin-400-normal.woff2
+12-11 21:41:48.372  3249  3485 D Capacitor: Handling local request: https://localhost/lib/barlow-latin-700-normal.woff2
+12-11 21:41:48.374  3249  3471 D Capacitor: Handling local request: https://localhost/lib/barlow-latin-600-normal.woff2
+12-11 21:41:48.509  3249  3249 I Capacitor/Console: File: https://localhost/native.js?v=20261211213429 - Line 1 - Msg: NATIVE pronto: android build teste-antigo
+12-11 21:41:48.552  3249  3485 D Capacitor: Handling local request: https://localhost/logo_neovia.png
+12-11 21:41:48.554  3249  3490 D Capacitor: Handling local request: https://localhost/logo_via.png
+12-11 21:41:48.557  3249  3249 I Capacitor/Console: File:  - Line 349 - Msg: [object Object]
+12-11 21:41:48.571  3249  3249 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 55099416, pluginId: CapacitorUpdater, methodName: reportWebViewError
+12-11 21:41:48.574  3249  3249 V Capacitor: callback: 55099416, pluginId: CapacitorUpdater, methodName: reportWebViewError, methodData: {"type":"webview_dom_content_loaded","message":"WebView DOM content loaded","duration_ms":"703","page_started_at":"1797025307853","href":"https:\/\/localhost\/","user_agent":"Mozilla\/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build\/UE1A.230829.050; wv) AppleWebKit\/537.36 (KHTML, like Gecko) Version\/4.0 Chrome\/113.0.5672.136 Mobile Safari\/537.36","session_id":"1797025307852-2b2c2pbf63z"}
+12-11 21:41:48.743  3249  3471 D Capacitor: Handling local request: https://localhost/favicon.ico
+12-11 21:41:48.770  3249  3249 I Capacitor/Console: File:  - Line 333 - Msg: undefined
+12-11 21:41:50.449  3899  3899 D nativeloader: Configuring product-clns-6 for unbundled product apk /product/priv-app/ConfigUpdater/ConfigUpdater.apk. target_sdk_version=33, uses_libraries=, library_path=/product/priv-app/ConfigUpdater/lib/x86_64:/product/lib64:/system/product/lib64, permitted_path=/data:/mnt/expand:/data/user/0/com.google.android.configupdater:/product/lib64:/system/product/lib64
+12-11 21:41:50.622  3899  3899 E ConfigUpdater: ignoring update request
+12-11 21:41:50.663  3899  3899 E ConfigUpdater: ignoring update request
+12-11 21:41:50.673  3899  3899 E ConfigUpdater: ignoring update request
+12-11 21:41:50.683  3899  3899 E ConfigUpdater: ignoring update request
+12-11 21:41:50.704  3249  3249 I Capacitor/Console: File:  - Line 349 - Msg: [object Object]
+12-11 21:41:50.705  3249  3249 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 55099417, pluginId: CapacitorUpdater, methodName: notifyAppReady
+12-11 21:41:50.705  3249  3249 V Capacitor: callback: 55099417, pluginId: CapacitorUpdater, methodName: notifyAppReady, methodData: {}
+12-11 21:41:50.709  3249  3531 I CapgoUpdater: 🟢 Version successfully loaded: 1.0.167
+12-11 21:41:50.712  3899  3899 E ConfigUpdater: ignoring update request
+12-11 21:41:50.720  3249  3531 I CapgoUpdater: 🟢 Current bundle loaded successfully. ['notifyAppReady()' was called] {"id":"builtin","version":"1.0.167","downloaded":"1970-01-01T00:00:00.000Z","checksum":"","status":"success"}
+12-11 21:41:50.721  3249  3531 I CapgoUpdater: 🟢 semaphoreReady countDown
+12-11 21:41:50.721  3249  3531 I CapgoUpdater: 🟢 semaphoreDown
+12-11 21:41:50.721  3249  3531 I CapgoUpdater: 🟢 semaphoreDown count 0
+12-11 21:41:50.723  3249  3646 I CapgoUpdater: 🟢 semaphoreReady count 1
+12-11 21:41:50.723  3249  3646 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event appReady
+12-11 21:41:50.723  3249  3646 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event appReady
+12-11 21:41:50.726  3249  3531 I CapgoUpdater: 🟢 semaphoreReady countDown done
+12-11 21:41:50.733  3899  3899 E ConfigUpdater: ignoring update request
+12-11 21:41:50.740  3899  3899 E ConfigUpdater: ignoring update request
+12-11 21:41:50.746  3899  3899 E ConfigUpdater: ignoring update request
+12-11 21:41:50.747  3899  3899 E ConfigUpdater: ignoring update request
+12-11 21:41:50.748  3899  3899 E ConfigUpdater: ignoring update request
+12-11 21:41:50.765  3899  3899 E ConfigUpdater: ignoring update request
+12-11 21:41:50.766  3899  3899 E ConfigUpdater: ignoring update request
+12-11 21:41:50.856  1409  2331 I GCoreUlr: WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction android.location.PROVIDERS_CHANGED
+12-11 21:41:50.857  3249  3249 I Capacitor/Console: File:  - Line 333 - Msg: {"bundle":{"checksum":"","id":"builtin","version":"1.0.167","downloaded":"1970-01-01T00:00:00.000Z","status":"success"}}
+12-11 21:41:50.871  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Version successfully loaded: 1.0.167
+12-11 21:41:50.872  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Current bundle loaded successfully. ['notifyAppReady()' was called] {"id":"builtin","version":"1.0.167","downloaded":"1970-01-01T00:00:00.000Z","checksum":"","status":"success"}
+12-11 21:41:50.872  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady countDown
+12-11 21:41:50.872  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreDown
+12-11 21:41:50.872  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreDown count 0
+12-11 21:41:50.872  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady count 1
+12-11 21:41:50.873  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady countDown done
+12-11 21:41:51.490  1409  2331 I GCoreUlr: WorldUpdater:android.location.PROVIDERS_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-11 21:41:52.266  1409  3710 I GCoreUlr: WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction android.location.PROVIDERS_CHANGED
+12-11 21:41:52.283  1409  3710 I GCoreUlr: WorldUpdater:android.location.PROVIDERS_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-11 21:41:54.486  1409  3609 I GCoreUlr: WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction android.location.PROVIDERS_CHANGED
+12-11 21:41:54.487  1409  3609 I GCoreUlr: WorldUpdater:android.location.PROVIDERS_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-11 21:41:54.710  3249  3249 I Capacitor/Console: File:  - Line 349 - Msg: [object Object]
+12-11 21:41:54.710  3249  3249 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 55099418, pluginId: CapacitorUpdater, methodName: list
+12-11 21:41:54.710  3249  3249 V Capacitor: callback: 55099418, pluginId: CapacitorUpdater, methodName: list, methodData: {}
+12-11 21:41:54.711  3249  3531 I CapgoUpdater: 🟢 No versions available to list/data/user/0/br.com.neovia.localizadorestacas/files/versions
+12-11 21:41:54.713  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 No versions available to list/data/user/0/br.com.neovia.localizadorestacas/files/versions
+12-11 21:41:54.713  3249  3249 I Capacitor/Console: File:  - Line 333 - Msg: {"bundles":[]}
+12-11 21:41:54.714  3249  3249 I Capacitor/Console: File:  - Line 349 - Msg: [object Object]
+12-11 21:41:54.715  3249  3249 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 55099419, pluginId: CapacitorUpdater, methodName: download
+12-11 21:41:54.716  3249  3249 V Capacitor: callback: 55099419, pluginId: CapacitorUpdater, methodName: download, methodData: {"url":"https:\/\/localizador-estacas.web.app\/app-bundle\/app-20261211213429.zip","version":"20261211213429","checksum":"e29a29dc99decf30c617bb3b028e04ea11840b4ffbf3b8a47f5248a1e3dd6e1f"}
+12-11 21:41:54.716  3249  3531 I CapgoUpdater: 🟢 Downloading https://localizador-estacas.web.app/app-bundle/app-20261211213429.zip
+12-11 21:41:54.717  3249  4290 I CapgoUpdater: 🟢 No versions available to list/data/user/0/br.com.neovia.localizadorestacas/files/versions
+12-11 21:41:54.717  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Downloading https://localizador-estacas.web.app/app-bundle/app-20261211213429.zip
+12-11 21:41:54.718  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 No versions available to list/data/user/0/br.com.neovia.localizadorestacas/files/versions
+12-11 21:41:54.722  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:54.723  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:54.723  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:54.723  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:54.746  3249  4290 I CapgoUpdater: 🟢 Emulator detected - using lenient network constraints
+12-11 21:41:54.747  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Emulator detected - using lenient network constraints
+12-11 21:41:54.905  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:54.906  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.635  3249  3249 I CapgoUpdater: 🟢 Download succeeded: SUCCEEDED
+12-11 21:41:55.638  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.647  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.648  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Download succeeded: SUCCEEDED
+12-11 21:41:55.649  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.649  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.691  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.691  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.692  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.692  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.716  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.716  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.717  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.717  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.725  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.725  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.733  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.733  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.733  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.733  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.734  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.735  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.735  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.735  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.735  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.735  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.736  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.736  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.736  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.736  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.737  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.737  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.743  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.743  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.745  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.745  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.746  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.746  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.749  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.749  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.756  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.756  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.772  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.772  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.790  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.790  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.808  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.808  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.808  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.808  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.813  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event download
+12-11 21:41:55.813  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event download
+12-11 21:41:55.813  3249  4351 I CapgoUpdater: 🟢 updateAvailable: {bundle={"checksum":"e29a29dc99decf30c617bb3b028e04ea11840b4ffbf3b8a47f5248a1e3dd6e1f","id":"WIFI88d0hs","version":"20261211213429","downloaded":"2026-12-11T21:41:55.811+0000","status":"pending"}}
+12-11 21:41:55.813  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event downloadComplete
+12-11 21:41:55.813  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event downloadComplete
+12-11 21:41:55.813  3249  4351 I CapgoUpdater: 🟢 setNext: false
+12-11 21:41:55.814  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updateAvailable
+12-11 21:41:55.814  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updateAvailable
+12-11 21:41:55.814  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 updateAvailable: {bundle={"checksum":"e29a29dc99decf30c617bb3b028e04ea11840b4ffbf3b8a47f5248a1e3dd6e1f","id":"WIFI88d0hs","version":"20261211213429","downloaded":"2026-12-11T21:41:55.811+0000","status":"pending"}}
+12-11 21:41:55.815  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 setNext: false
+12-11 21:41:55.816  3249  3249 I Capacitor/Console: File:  - Line 333 - Msg: {"checksum":"e29a29dc99decf30c617bb3b028e04ea11840b4ffbf3b8a47f5248a1e3dd6e1f","id":"WIFI88d0hs","version":"20261211213429","downloaded":"2026-12-11T21:41:55.811+0000","status":"pending"}
+12-11 21:41:55.816  3249  3249 I Capacitor/Console: File:  - Line 349 - Msg: [object Object]
+12-11 21:41:55.817  3249  3249 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 55099420, pluginId: CapacitorUpdater, methodName: next
+12-11 21:41:55.817  3249  3249 V Capacitor: callback: 55099420, pluginId: CapacitorUpdater, methodName: next, methodData: {"id":"WIFI88d0hs"}
+12-11 21:41:55.817  3249  3531 I CapgoUpdater: 🟢 Setting next active id WIFI88d0hs
+12-11 21:41:55.818  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Setting next active id WIFI88d0hs
+12-11 21:41:55.825  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event setNext
+12-11 21:41:55.825  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event setNext
+12-11 21:41:55.826  3249  3249 I Capacitor/Console: File:  - Line 333 - Msg: {"checksum":"e29a29dc99decf30c617bb3b028e04ea11840b4ffbf3b8a47f5248a1e3dd6e1f","id":"WIFI88d0hs","version":"20261211213429","downloaded":"2026-12-11T21:41:55.811+0000","status":"pending"}
+12-11 21:41:57.645  1409  2314 I GCoreUlr: WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction com.google.android.location.internal.server.ACTION_RESTARTED
+12-11 21:41:57.650  1409  2314 I GCoreUlr: WorldUpdater:com.google.android.location.internal.server.ACTION_RESTARTED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-11 21:41:59.972  1409  3710 I GCoreUlr: WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction com.google.gservices.intent.action.GSERVICES_CHANGED
+12-11 21:42:00.212  1409  3710 I GCoreUlr: WorldUpdater:com.google.gservices.intent.action.GSERVICES_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-11 21:42:01.385  1409  4069 I GCoreUlr: WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction com.google.gservices.intent.action.GSERVICES_CHANGED
+12-11 21:42:01.573  1409  4069 I GCoreUlr: WorldUpdater:com.google.gservices.intent.action.GSERVICES_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-11 21:42:07.223  3249  3647 I CapgoUpdater: 🟢 Built-in bundle is active. We skip the check for notifyAppReady.
+12-11 21:42:07.224  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Built-in bundle is active. We skip the check for notifyAppReady.
+12-11 21:42:08.514  4391  4490 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: updateAvailabilityAsync: scheduling updateRcsAvailability call, hint: NO_HINT, enableWelcomePopupWithoutGoogleTos: false, reshowSuccessPopup: false
+12-11 21:42:08.686  4391  4519 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: RcsAvailability configuration availability and enabled status: simId: redacted-pii:sim_id[chars:0,last3:], SipConnectionType: DUAL_REG, isConfigurationAvailableAndEnabled: false
+12-11 21:42:08.686  4391  4519 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: updateRcsAvailability, currentAvailability: 1, newAvailability: 9, hint: NO_HINT
+12-11 21:42:08.715  4391  4501 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: RcsAvailability configuration availability and enabled status: simId: redacted-pii:sim_id[chars:0,last3:], SipConnectionType: DUAL_REG, isConfigurationAvailableAndEnabled: false
+12-11 21:42:08.716  4391  4501 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: updateRcsAvailability, currentAvailability: 1, newAvailability: 9, hint: NO_HINT
+12-11 21:42:10.020  1409  2314 I GCoreUlr: WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction init
+12-11 21:42:10.212  1409  2314 I GCoreUlr: WorldUpdater:init: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-11 21:42:13.437  4391  4501 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: updateAvailabilityAsync: scheduling updateRcsAvailability call, hint: NO_HINT, enableWelcomePopupWithoutGoogleTos: false, reshowSuccessPopup: false
+12-11 21:42:13.634  4391  4497 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: RcsAvailability configuration availability and enabled status: simId: redacted-pii:sim_id[chars:20,last3:897], SipConnectionType: DUAL_REG, isConfigurationAvailableAndEnabled: false
+12-11 21:42:13.659  4391  4497 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: updateRcsAvailability, currentAvailability: 1, newAvailability: 2, hint: NO_HINT
+12-11 21:42:13.712  4391  4500 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: updateAvailabilityAsync: scheduling updateRcsAvailability call, hint: NO_HINT, enableWelcomePopupWithoutGoogleTos: false, reshowSuccessPopup: false
+12-11 21:42:13.816  4391  4490 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: RcsAvailability configuration availability and enabled status: simId: redacted-pii:sim_id[chars:20,last3:897], SipConnectionType: DUAL_REG, isConfigurationAvailableAndEnabled: false
+12-11 21:42:13.819  4391  4490 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: updateRcsAvailability, currentAvailability: 2, newAvailability: 2, hint: NO_HINT
+12-11 21:42:17.632  4391  4958 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: updateAvailabilityAsync: scheduling updateRcsAvailability call, hint: SIM_SWAP, enableWelcomePopupWithoutGoogleTos: false, reshowSuccessPopup: false
+12-11 21:42:17.641  4391  4489 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: RcsAvailability configuration availability and enabled status: simId: redacted-pii:sim_id[chars:20,last3:897], SipConnectionType: DUAL_REG, isConfigurationAvailableAndEnabled: false
+12-11 21:42:17.645  4391  4489 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: updateRcsAvailability, currentAvailability: 2, newAvailability: 2, hint: SIM_SWAP
+12-11 21:42:20.442  3899  4854 I ConfigUpdater: Update started
+12-11 21:42:20.824  3899  4854 I ConfigUpdater: Update started
+12-11 21:42:21.044  3899  4854 I ConfigUpdater: Update started
+12-11 21:42:21.101  3899  4854 I ConfigUpdater: Update started
+12-11 21:42:21.188  3899  4854 I ConfigUpdater: Update started
+12-11 21:42:23.116  4391  4490 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: updateAvailabilityAsync: scheduling updateRcsAvailability call, hint: SIM_SWAP, enableWelcomePopupWithoutGoogleTos: false, reshowSuccessPopup: false
+12-11 21:42:23.124  4391  4957 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: RcsAvailability configuration availability and enabled status: simId: redacted-pii:sim_id[chars:20,last3:897], SipConnectionType: DUAL_REG, isConfigurationAvailableAndEnabled: false
+12-11 21:42:23.124  4391  4957 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: updateRcsAvailability, currentAvailability: 2, newAvailability: 2, hint: SIM_SWAP
+12-11 21:42:23.894  4391  4491 I Bugle   : RcsAvailabilityUtilForProvisioningEngineV2: swapAvailabilityUpdater, provisioningTaskInBugle: true, activeRcsAvailabilityUpdater: awuh
+12-11 21:42:23.895  4391  4491 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: updateAvailabilityAsync: scheduling updateRcsAvailability call, hint: CSLIB_PHENOTYPE_UPDATE, enableWelcomePopupWithoutGoogleTos: false, reshowSuccessPopup: false
+12-11 21:42:23.900  4391  4500 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: RcsAvailability configuration availability and enabled status: simId: redacted-pii:sim_id[chars:20,last3:897], SipConnectionType: DUAL_REG, isConfigurationAvailableAndEnabled: false
+12-11 21:42:23.901  4391  4500 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: RcsAvailability subscription{id:1}, simId: redacted-pii:sim_id[chars:20,last3:897], sipConnectionType: DUAL_REG, isRcsAvailable: false
+12-11 21:42:23.901  4391  4500 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: updateRcsAvailability, currentAvailability: 2, newAvailability: 10, hint: CSLIB_PHENOTYPE_UPDATE
+12-11 21:42:24.358  4391  4391 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: RcsAvailability configuration availability and enabled status: simId: redacted-pii:sim_id[chars:20,last3:897], SipConnectionType: DUAL_REG, isConfigurationAvailableAndEnabled: false
+12-11 21:42:24.363  4391  4391 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: RcsAvailability subscription{id:1}, simId: redacted-pii:sim_id[chars:20,last3:897], sipConnectionType: DUAL_REG, isRcsAvailable: false
+12-11 21:42:24.371  4391  4391 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: updateRcsAvailability, currentAvailability: 10, newAvailability: 10, hint: NO_HINT
+12-11 21:42:24.615  3899  4854 I ConfigUpdater: Update downloaded, starting installation
+12-11 21:42:24.860  3899  4854 I ConfigUpdater: doneInstall
+12-11 21:42:25.165  3899  4854 I ConfigUpdater: Update downloaded, starting installation
+12-11 21:42:25.166  3899  4854 I ConfigUpdater: doneInstall
+12-11 21:42:25.300  3899  4854 I ConfigUpdater: Update downloaded, starting installation
+12-11 21:42:25.304  3899  4854 I ConfigUpdater: doneInstall
+12-11 21:42:25.370  3899  4854 I ConfigUpdater: Update downloaded, starting installation
+12-11 21:42:25.381  3899  4854 I ConfigUpdater: doneInstall
+12-11 21:42:25.471  3899  4854 I ConfigUpdater: Update downloaded, starting installation
+12-11 21:42:25.499  3899  4854 I ConfigUpdater: doneInstall
+12-11 21:42:27.204  5498  5568 I GCoreUlr: WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction android.location.PROVIDERS_CHANGED
+12-11 21:42:27.231  5498  5568 I GCoreUlr: WorldUpdater:android.location.PROVIDERS_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-11 21:42:27.243  5498  5568 I GCoreUlr: WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction com.google.android.location.internal.server.ACTION_RESTARTED
+12-11 21:42:27.244  5498  5568 I GCoreUlr: WorldUpdater:com.google.android.location.internal.server.ACTION_RESTARTED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-11 21:42:27.259  5498  5568 I GCoreUlr: WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction android.location.PROVIDERS_CHANGED
+12-11 21:42:27.260  5498  5568 I GCoreUlr: WorldUpdater:android.location.PROVIDERS_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-11 21:42:28.824  3249  3249 D Capacitor: App paused
+12-11 21:42:30.377  3249  3249 I CapgoUpdater: 🟢 ProcessLifecycleOwner: App moved to background
+12-11 21:42:30.387  3249  3249 I CapgoUpdater: 🟢 Checking for pending update
+12-11 21:42:30.402  3249  3249 I CapgoUpdater: 🟢 Background timestamp set
+12-11 21:42:30.403  3249  3249 I CapgoUpdater: 🟢 All delays canceled from checkCancelDelay
+12-11 21:42:30.414  3249  3249 I CapgoUpdater: 🟢 handleOnStop: onActivityStopped
+12-11 21:42:30.415  3249  3249 D Capacitor: App stopped
+12-11 21:42:30.423  3249  5845 I CapgoUpdater: 🟢 Setting next active bundle: WIFI88d0hs
+12-11 21:42:30.424  3249  5845 I CapgoUpdater: 🟢 Current bundle set to: /data/data/br.com.neovia.localizadorestacas/files/versions/WIFI88d0hs
+12-11 21:42:30.428  3249  3249 D Capacitor: Saving instance state!
+12-11 21:42:30.436  3249  5845 I CapgoUpdater: 🟢 semaphoreUp
+12-11 21:42:30.436  3249  5845 I CapgoUpdater: 🟢 Reloading: /data/data/br.com.neovia.localizadorestacas/files/versions/WIFI88d0hs
+12-11 21:42:30.437  3249  5845 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event appReloaded
+12-11 21:42:30.437  3249  5845 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event appReloaded
+12-11 21:42:30.438  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 ProcessLifecycleOwner: App moved to background
+12-11 21:42:30.439  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Checking for pending update
+12-11 21:42:30.439  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Background timestamp set
+12-11 21:42:30.439  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 All delays canceled from checkCancelDelay
+12-11 21:42:30.439  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 handleOnStop: onActivityStopped
+12-11 21:42:30.439  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Setting next active bundle: WIFI88d0hs
+12-11 21:42:30.449  3249  5846 I CapgoUpdater: 🟢 Wait for 30000ms, then check for notifyAppReady
+12-11 21:42:30.462  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Current bundle set to: /data/data/br.com.neovia.localizadorestacas/files/versions/WIFI88d0hs
+12-11 21:42:30.463  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreUp
+12-11 21:42:30.493  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Reloading: /data/data/br.com.neovia.localizadorestacas/files/versions/WIFI88d0hs
+12-11 21:42:30.510  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Wait for 30000ms, then check for notifyAppReady
+12-11 21:42:30.511  3249  3467 D Capacitor: Handling local request: https://localhost/
+12-11 21:42:30.546  3249  3472 D Capacitor: Handling local request: https://localhost/lib/fonts.css
+12-11 21:42:30.546  3249  3472 D Capacitor: Handling local request: https://localhost/lib/leaflet.js
+12-11 21:42:30.547  3249  3472 D Capacitor: Handling local request: https://localhost/lib/leaflet-rotate-src.js
+12-11 21:42:30.616  3249  3468 D Capacitor: Handling local request: https://localhost/native.js?v=20261211213429
+12-11 21:42:30.628  3249  3467 D Capacitor: Handling local request: https://localhost/firebase-config.js?v=20261211213429
+12-11 21:42:30.638  3249  3468 D Capacitor: Handling local request: https://localhost/auth.js?v=20261211213429
+12-11 21:42:30.642  3249  3249 I Capacitor/Console: File: https://localhost/native.js?v=20261211213429 - Line 1 - Msg: NATIVE pronto: android build 20261211213429
+12-11 21:42:30.691  3249  3467 D Capacitor: Handling local request: https://localhost/logo_neovia.png
+12-11 21:42:30.692  3249  3249 I Capacitor/Console: File:  - Line 349 - Msg: [object Object]
+12-11 21:42:30.693  3249  3249 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 28623826, pluginId: CapacitorUpdater, methodName: reportWebViewError
+12-11 21:42:30.693  3249  3249 V Capacitor: callback: 28623826, pluginId: CapacitorUpdater, methodName: reportWebViewError, methodData: {"type":"webview_dom_content_loaded","message":"WebView DOM content loaded","duration_ms":"142","page_started_at":"1797025350547","href":"https:\/\/localhost\/","user_agent":"Mozilla\/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build\/UE1A.230829.050; wv) AppleWebKit\/537.36 (KHTML, like Gecko) Version\/4.0 Chrome\/113.0.5672.136 Mobile Safari\/537.36","session_id":"1797025350547-4dn2nbqeu8t"}
+12-11 21:42:30.700  3249  3467 D Capacitor: Handling local request: https://localhost/lib/barlow-latin-500-normal.woff2
+12-11 21:42:30.701  3249  3468 D Capacitor: Handling local request: https://localhost/logo_via.png
+12-11 21:42:30.742  3249  3468 D Capacitor: Handling local request: https://localhost/lib/barlow-condensed-latin-700-normal.woff2
+12-11 21:42:30.743  3249  3467 D Capacitor: Handling local request: https://localhost/lib/barlow-latin-400-normal.woff2
+12-11 21:42:30.760  3249  3467 D Capacitor: Handling local request: https://localhost/lib/barlow-latin-700-normal.woff2
+12-11 21:42:30.787  3249  3249 I Capacitor/Console: File:  - Line 333 - Msg: undefined
+12-11 21:42:30.792  3249  3468 D Capacitor: Handling local request: https://localhost/lib/barlow-latin-600-normal.woff2
+12-11 21:42:31.916  3249  3249 I Capacitor/Console: File:  - Line 349 - Msg: [object Object]
+12-11 21:42:31.917  3249  3249 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 28623827, pluginId: CapacitorUpdater, methodName: notifyAppReady
+12-11 21:42:31.917  3249  3249 V Capacitor: callback: 28623827, pluginId: CapacitorUpdater, methodName: notifyAppReady, methodData: {"loadGeneration":1}
+12-11 21:42:31.920  3249  3531 I CapgoUpdater: 🟢 Version successfully loaded: 20261211213429
+12-11 21:42:31.924  3249  3531 I CapgoUpdater: 🟢 Current bundle loaded successfully. ['notifyAppReady()' was called] {"id":"WIFI88d0hs","version":"20261211213429","downloaded":"2026-12-11T21:41:55.811+0000","checksum":"e29a29dc99decf30c617bb3b028e04ea11840b4ffbf3b8a47f5248a1e3dd6e1f","status":"pending"}
+12-11 21:42:31.924  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Version successfully loaded: 20261211213429
+12-11 21:42:31.924  3249  3531 I CapgoUpdater: 🟢 semaphoreReady countDown
+12-11 21:42:31.925  3249  3531 I CapgoUpdater: 🟢 semaphoreDown
+12-11 21:42:31.925  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Current bundle loaded successfully. ['notifyAppReady()' was called] {"id":"WIFI88d0hs","version":"20261211213429","downloaded":"2026-12-11T21:41:55.811+0000","checksum":"e29a29dc99decf30c617bb3b028e04ea11840b4ffbf3b8a47f5248a1e3dd6e1f","status":"pending"}
+12-11 21:42:31.925  3249  3531 I CapgoUpdater: 🟢 semaphoreDown count 1
+12-11 21:42:31.925  3249  3531 I CapgoUpdater: 🟢 semaphoreReady countDown done
+12-11 21:42:31.925  3249  5845 I CapgoUpdater: 🟢 semaphoreReady count 2
+12-11 21:42:31.926  3249  5845 I CapgoUpdater: 🟢 Updated to bundle: 20261211213429
+12-11 21:42:31.926  3249  5845 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event set
+12-11 21:42:31.926  3249  5845 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event set
+12-11 21:42:31.927  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady countDown
+12-11 21:42:31.927  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreDown
+12-11 21:42:31.928  3249  3249 I Capacitor/Console: File:  - Line 333 - Msg: {"bundle":{"checksum":"e29a29dc99decf30c617bb3b028e04ea11840b4ffbf3b8a47f5248a1e3dd6e1f","id":"WIFI88d0hs","version":"20261211213429","downloaded":"2026-12-11T21:41:55.811+0000","status":"pending"}}
+12-11 21:42:31.929  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreDown count 1
+12-11 21:42:31.929  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady countDown done
+12-11 21:42:31.930  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady count 2
+12-11 21:42:31.931  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Updated to bundle: 20261211213429
+12-11 21:42:36.872  3249  3249 D Capacitor: App restarted
+12-11 21:42:36.873  3249  3249 I CapgoUpdater: 🟢 handleOnStart: onActivityStarted br.com.neovia.localizadorestacas.MainActivity
+12-11 21:42:36.873  3249  3249 D Capacitor: App started
+12-11 21:42:36.874  3249  3249 I CapgoUpdater: 🟢 ProcessLifecycleOwner: App moved to foreground
+12-11 21:42:36.875  3249  3249 I CapgoUpdater: 🟢 All delays canceled from checkCancelDelay
+12-11 21:42:36.882  3249  3249 I CapgoUpdater: 🟢 Background timestamp unset
+12-11 21:42:36.884  3249  3249 I CapgoUpdater: 🟢 Auto update is disabled
+12-11 21:42:36.884  3249  3249 I CapgoUpdater: 🟢 sendReadyToJs: disabled
+12-11 21:42:36.884  3249  3249 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event appReady
+12-11 21:42:36.885  3249  3249 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event appReady
+12-11 21:42:36.885  3249  5887 I CapgoUpdater: 🟢 Wait for 20000ms, then check for notifyAppReady
+12-11 21:42:36.886  3249  3249 D Capacitor: App resumed
+12-11 21:42:36.889  3249  5846 I CapgoUpdater: 🟢 ee.forgr.capacitor_updater.CapacitorUpdaterPlugin$DeferredNotifyAppReadyCheck was interrupted.
+12-11 21:42:36.941  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 handleOnStart: onActivityStarted br.com.neovia.localizadorestacas.MainActivity
+12-11 21:42:36.941  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 ProcessLifecycleOwner: App moved to foreground
+12-11 21:42:36.945  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 All delays canceled from checkCancelDelay
+12-11 21:42:36.946  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Background timestamp unset
+12-11 21:42:36.946  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Auto update is disabled
+12-11 21:42:36.946  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 sendReadyToJs: disabled
+12-11 21:42:36.947  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Wait for 20000ms, then check for notifyAppReady
+12-11 21:42:37.223  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 ee.forgr.capacitor_updater.CapacitorUpdaterPlugin$DeferredNotifyAppReadyCheck was interrupted.
+12-11 21:42:41.999  5498  5568 I GCoreUlr: WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction init
+12-11 21:42:42.017  5498  5568 I GCoreUlr: WorldUpdater:init: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-11 21:42:46.323  4391  4481 I Bugle   : RcsAvailabilityUtilForProvisioningEngineV2: swapAvailabilityUpdater, provisioningTaskInBugle: true, activeRcsAvailabilityUpdater: awuh
+12-11 21:42:46.323  4391  4481 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: updateAvailabilityAsync: scheduling updateRcsAvailability call, hint: CSLIB_PHENOTYPE_UPDATE, enableWelcomePopupWithoutGoogleTos: false, reshowSuccessPopup: false
+12-11 21:42:46.356  4391  4956 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: RcsAvailability configuration availability and enabled status: simId: redacted-pii:sim_id[chars:20,last3:897], SipConnectionType: DUAL_REG, isConfigurationAvailableAndEnabled: false
+12-11 21:42:46.356  4391  4956 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: RcsAvailability subscription{id:1}, simId: redacted-pii:sim_id[chars:20,last3:897], sipConnectionType: DUAL_REG, isRcsAvailable: false
+12-11 21:42:46.361  4391  4956 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: updateRcsAvailability, currentAvailability: 10, newAvailability: 10, hint: CSLIB_PHENOTYPE_UPDATE
+12-11 21:42:47.324  5498  5665 I GCoreUlr: WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction com.google.gservices.intent.action.GSERVICES_CHANGED
+12-11 21:42:47.334  5498  5665 I GCoreUlr: WorldUpdater:com.google.gservices.intent.action.GSERVICES_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
+12-11 21:42:55.128  4391  4486 I Bugle   : RcsAvailabilityUtilForProvisioningEngineV2: swapAvailabilityUpdater, provisioningTaskInBugle: true, activeRcsAvailabilityUpdater: awuh
+12-11 21:42:55.129  4391  4486 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: updateAvailabilityAsync: scheduling updateRcsAvailability call, hint: CSLIB_PHENOTYPE_UPDATE, enableWelcomePopupWithoutGoogleTos: false, reshowSuccessPopup: false
+12-11 21:42:55.133  4391  4489 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: RcsAvailability configuration availability and enabled status: simId: redacted-pii:sim_id[chars:20,last3:897], SipConnectionType: DUAL_REG, isConfigurationAvailableAndEnabled: false
+12-11 21:42:55.135  4391  4489 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: RcsAvailability subscription{id:1}, simId: redacted-pii:sim_id[chars:20,last3:897], sipConnectionType: DUAL_REG, isRcsAvailable: false
+12-11 21:42:55.135  4391  4489 I BugleRcsProvisioning: RcsAvailabilityUpdaterLocal: updateRcsAvailability, currentAvailability: 10, newAvailability: 10, hint: CSLIB_PHENOTYPE_UPDATE
+12-11 21:42:56.886  3249  5887 I CapgoUpdater: 🟢 notifyAppReady was called. This is fine: WIFI88d0hs
+12-11 21:42:56.888  3249  3249 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 notifyAppReady was called. This is fine: WIFI88d0hs
+12-11 21:43:01.621  5498  5923 I GCoreUlr: WorldUpdater received intent Intent { act=com.google.android.location.reporting.ACTION_UPDATE_WORLD cmp=com.google.android.gms/com.google.android.location.reporting.service.DispatchingService (has extras) } with receiverAction com.google.gservices.intent.action.GSERVICES_CHANGED
+12-11 21:43:01.622  5498  5923 I GCoreUlr: WorldUpdater:com.google.gservices.intent.action.GSERVICES_CHANGED: Ensuring that reporting is stopped because of reasons: (no Google accounts)
