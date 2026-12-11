@@ -1,6 +1,6 @@
 // Testes das regras do Firestore (rodam no emulador, no GitHub Actions)
 import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';
-import {writeBatch,doc,getDoc,setDoc,updateDoc,getDocs,collection,deleteDoc} from 'firebase/firestore';
+import {writeBatch,doc,getDoc,setDoc,updateDoc,getDocs,collection,deleteDoc,query,where} from 'firebase/firestore';
 import {readFileSync,writeFileSync} from 'node:fs';
 
 const ADMIN='igordalmolin.eng@gmail.com';
@@ -319,7 +319,20 @@ await t('RDO: configuração só o administrador grava',()=>assertFails(setDoc(d
   await t('Equipes do RDO: outro usuário com "Criar" não altera segmentos da equipe',async()=>{await assertFails(setDoc(doc(A2,'rdo_dia',RID,'itens','p4'),{id:'p4',k:'pav',ord:3,v:'{}'}));await assertFails(deleteDoc(doc(A2,'rdo_dia',RID,'itens','p3')));await assertFails(setDoc(doc(A2,'rdo_dia',RID),{id:RID,h:{x:'1'}},{merge:true}))});
   await t('Equipes do RDO: o não escolhido ainda adiciona foto e comenta',async()=>{await assertSucceeds(setDoc(doc(A2,'rdo_dia',RID,'fotos','f9'),{id:'f9',seg:'p3',cls:'antes',th:'x',por:'apt2@x.com'}));await assertSucceeds(setDoc(doc(A2,'rdo_dia',RID,'msgs','m9'),{id:'m9',txt:'ok',por:'apt2@x.com',em:1}))});
   await t('Equipes do RDO: equipe sem ninguém escolhido segue o perfil',()=>assertSucceeds(setDoc(doc(A2,'rdo_dia','2026-12-07__Equipe_Y','itens','p1'),{id:'p1',k:'pav',ord:0,v:'{}'})));
-  await t('Equipes do RDO: só o administrador altera a lista',()=>assertFails(setDoc(doc(A,'rdo_config','equipes'),{id:'equipes',m:{Equipe_X:['apt@x.com','apt2@x.com']}})))}
+  await t('Equipes do RDO: só o administrador altera a lista',()=>assertFails(setDoc(doc(A,'rdo_config','equipes'),{id:'equipes',m:{Equipe_X:['apt@x.com','apt2@x.com']}})));
+  await t('RDO: foto grande no Storage (url + path) é aceita',()=>assertSucceeds(setDoc(doc(Q,'rdo_fotos','fs1'),{id:'fs1',rid:RID,url:'https://x/y.jpg',path:'rdo/'+RID+'/fs1.jpg',por:'qual@x.com',em:1})));
+  await t('RDO: usuário comum não troca a foto grande depois de gravada',()=>assertFails(updateDoc(doc(Q,'rdo_fotos','fs1'),{url:'https://x/z.jpg'})))}
+// Histórico de fotos (fotos_geo): grava quem tira fotos, vê quem tem "Histórico de fotos"
+{await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
+    await setDoc(doc(d,'users','fgcam'),{email:'cam@x.com',name:'Cam',profile:null,custom:true,perms:{foto:{view:true,create:true}},active:true,invited:true});
+    await setDoc(doc(d,'users','fgver'),{email:'ver@x.com',name:'Ver',profile:null,custom:true,perms:{fotohist:{view:true}},active:true,invited:true});
+    await setDoc(doc(d,'users','fgdel'),{email:'del@x.com',name:'Del',profile:null,custom:true,perms:{fotohist:{view:true,delete:true}},active:true,invited:true})});
+  const C=ctx('fgcam','cam@x.com'),V=ctx('fgver','ver@x.com'),X=ctx('fgdel','del@x.com'),F=id=>({id,uid:'fgcam',por:'cam@x.com',t:1765400000000,th:'data:x',url:'https://x/a.jpg',path:'fotogeo/fgcam/a.jpg',stake:'234+900'});
+  await t('Histórico de fotos: quem tira fotos grava a própria foto',()=>assertSucceeds(setDoc(doc(C,'fotos_geo','fgcam_1'),F('fgcam_1'))));
+  await t('Histórico de fotos: não grava em nome de outro usuário',()=>assertFails(setDoc(doc(V,'fotos_geo','fgver_1'),{...F('fgver_1'),uid:'fgver',por:'ver@x.com'})));
+  await t('Histórico de fotos: quem tem a página vê as fotos de todos',async()=>{await assertSucceeds(getDoc(doc(V,'fotos_geo','fgcam_1')));await assertSucceeds(getDocs(query(collection(V,'fotos_geo'),where('t','>=',0))))});
+  await t('Histórico de fotos: sem a página não lista as fotos dos outros',()=>assertFails(getDocs(query(collection(C,'fotos_geo'),where('t','>=',0)))));
+  await t('Histórico de fotos: só "excluir" (ou o autor) apaga',async()=>{await assertFails(deleteDoc(doc(V,'fotos_geo','fgcam_1')));await assertSucceeds(deleteDoc(doc(X,'fotos_geo','fgcam_1')))})}
 await env.cleanup();
 const ok=results.filter(r=>r[0]==='OK').length;
 const txt=`Regras do Firestore: ${ok}/${results.length} testes OK\n\n`+results.map(r=>r.join('  ')).join('\n')+'\n';

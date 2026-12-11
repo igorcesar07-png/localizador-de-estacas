@@ -211,10 +211,26 @@ service cloud.firestore {
     }
     match /rdo_fotos/{fid} {
       allow read: if rdoRead();
-      allow create: if featOk('rdo', 'foto') && request.resource.data.por == request.auth.token.email && request.resource.data.img is string
-                    && request.resource.data.img.size() < 1000000 && request.resource.data.id == fid;
-      allow update: if false;
+      // foto grande no próprio documento (img) ou, desde 11/12/2026, no Cloud Storage (url + path)
+      allow create: if featOk('rdo', 'foto') && request.resource.data.por == request.auth.token.email && request.resource.data.id == fid
+                    && ((request.resource.data.img is string && request.resource.data.img.size() < 1000000)
+                        || (request.resource.data.url is string && request.resource.data.url.size() < 2000 && request.resource.data.path is string && request.resource.data.path.size() < 300));
+      // mudança da foto para o Storage (administrador): troca img por url + path
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['img', 'url', 'path', 'mig'])
+                    && request.resource.data.url is string && !('img' in request.resource.data);
       allow delete: if (canDo('rdo', 'create') && featOk('rdo', 'seg')) || resource.data.por == request.auth.token.email;
+    }
+    // Histórico de fotos (página Foto georreferenciada): dados + miniatura; a foto grande fica no Cloud Storage (fotogeo/{uid}/…).
+    // Grava quem tira fotos, em nome próprio; vê quem tem "Histórico de fotos" (e cada um as próprias); exclui quem tem "excluir" ou o autor.
+    match /fotos_geo/{id} {
+      allow read: if isAdmin() || (hasMe() && me().active == true && (canView(permsOf(me()), 'fotohist') || resource.data.uid == request.auth.uid));
+      allow create: if canDo('foto', 'create') && id.size() <= 120 && request.resource.data.id == id && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.por == request.auth.token.email && request.resource.data.t is int
+                    && request.resource.data.th is string && request.resource.data.th.size() < 120000
+                    && request.resource.data.url is string && request.resource.data.url.size() < 2000 && request.resource.data.path is string;
+      allow update: if resource.data.uid == request.auth.uid && request.resource.data.uid == resource.data.uid && request.resource.data.id == id
+                    && request.resource.data.por == resource.data.por && request.resource.data.path == resource.data.path;
+      allow delete: if canDo('fotohist', 'delete') || resource.data.uid == request.auth.uid;
     }
     // RDO de massa: cada envio é imutável (correção = novo envio); o arquivo original fica guardado para rastreabilidade
     match /rdo_envios/{id} {

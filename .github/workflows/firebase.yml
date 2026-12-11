@@ -62,4 +62,6 @@ jobs:
           node scripts/write-config.mjs "$PJ"
           node scripts/bundle.mjs
           npx firebase deploy --only hosting,firestore:rules --project "$PJ" --non-interactive
+          # regras do Cloud Storage: só depois que o Storage for ativado no console (sem ele, só avisa)
+          npx firebase deploy --only storage --project "$PJ" --non-interactive || echo "::warning::Regras do Cloud Storage não publicadas (Storage ainda não ativado no console?)"
           echo "### Publicado em https://$PJ.web.app" >> $GITHUB_STEP_SUMMARY

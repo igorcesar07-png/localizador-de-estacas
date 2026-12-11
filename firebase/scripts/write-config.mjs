@@ -19,5 +19,6 @@ else{
 }
 if(!cfg||!cfg.apiKey||!cfg.projectId)throw new Error('não foi possível obter a configuração web do Firebase');
 cfg.authDomain=cfg.authDomain||`${cfg.projectId}.firebaseapp.com`;
+cfg.storageBucket=cfg.storageBucket||`${cfg.projectId}.firebasestorage.app`; // Cloud Storage (fotos grandes)
 writeFileSync(out,'window.FIREBASE_CONFIG='+JSON.stringify(cfg)+';\n');
 console.log('config gravada para',cfg.projectId);

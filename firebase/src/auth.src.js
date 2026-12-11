@@ -5,7 +5,8 @@ import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWith
   createUserWithEmailAndPassword,sendPasswordResetEmail,sendEmailVerification,signOut,connectAuthEmulator,updateProfile,
   setPersistence,indexedDBLocalPersistence,browserLocalPersistence} from 'firebase/auth';
 import {initializeFirestore,persistentLocalCache,persistentSingleTabManager,memoryLocalCache,doc,getDoc,getDocFromServer,setDoc,collection,getDocs,
-  updateDoc,deleteDoc,arrayUnion,runTransaction,serverTimestamp,connectFirestoreEmulator,onSnapshot,query,where,orderBy,limit,writeBatch,getDocFromCache,waitForPendingWrites,enableNetwork,setLogLevel} from 'firebase/firestore';
+  updateDoc,deleteDoc,arrayUnion,runTransaction,serverTimestamp,connectFirestoreEmulator,onSnapshot,query,where,orderBy,limit,writeBatch,getDocFromCache,waitForPendingWrites,enableNetwork,setLogLevel,startAfter,deleteField} from 'firebase/firestore';
+import {getStorage,ref as sRef,uploadBytes,getDownloadURL,deleteObject} from 'firebase/storage';
 
 const doSignOut=()=>{try{window.NATIVE&&NATIVE.googleSignOut&&NATIVE.googleSignOut()}catch(e){}return signOut(auth)};
 const ADMIN='igordalmolin.eng@gmail.com';
@@ -25,7 +26,8 @@ export const PAGES=[
   {k:'marcos',t:'Marcos do trecho',acts:['view','create','edit','delete'],help:{view:'Ver o mapa com bota-esperas, rotatórias, perímetros urbanos, entradas, água outorgada e observações',create:'Adicionar e importar marcos',edit:'Editar e reposicionar marcos',delete:'Excluir marcos'}},
   {k:'levbe',t:'Levantamento de Bota-Espera',acts:['view','create','edit','delete'],help:{view:'Ver a página, a lista de registros e exportar Excel/CSV',create:'Registrar bota-esperas (e complementar ou desfazer os próprios registros)',edit:'Corrigir e complementar registros de qualquer usuário',delete:'Excluir registros de qualquer usuário (exclusão lógica)'}},
   {k:'levpat',t:'Levantamento de Patologias',acts:['view','create','edit','delete'],help:{view:'Ver a página, a lista de ocorrências e exportar Excel/CSV',create:'Registrar panelas (e complementar ou desfazer as próprias ocorrências)',edit:'Corrigir e complementar ocorrências de qualquer usuário',delete:'Excluir ocorrências de qualquer usuário (exclusão lógica)'}},
-  {k:'foto',t:'Foto georreferenciada',acts:['view','create','delete'],help:{view:'Abrir a câmera e a galeria',create:'Tirar e gravar fotos',delete:'Excluir fotos'}},
+  {k:'foto',t:'Foto georreferenciada',acts:['view','create','delete'],help:{view:'Abrir a câmera e a galeria',create:'Tirar e gravar fotos (as fotos também vão para o Histórico de fotos)',delete:'Excluir fotos'}},
+  {k:'fotohist',t:'Histórico de fotos',acts:['view','delete'],help:{view:'Ver as fotos georreferenciadas de todos os usuários, por dia, equipe, km ou usuário',delete:'Excluir fotos do histórico (de qualquer usuário)'}},
   {k:'producao',t:'Produção executada',acts:['view','create'],help:{view:'Ver os segmentos executados importados da planilha de produção, as pendências e o histórico de importações',create:'Vincular a pasta da planilha (monitoramento automático) e importar o arquivo manualmente'},
     feats:[{k:'mapalink',t:'Botão "ver no mapa" em cada segmento'}]},
   {k:'rmp',t:'Controle de RMPs',acts:['view','create'],help:{view:'Ver os RMPs da produção executada, o que falta em cada um e exportar o relatório de pendências',create:'Registrar o motivo e as fotos dos RMPs (RMP assinado, patologia e espessura)'}},
@@ -99,6 +101,13 @@ let db;
 try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentSingleTabManager(),cacheSizeBytes:300*1024*1024})})}catch(e){db=initializeFirestore(app,{localCache:memoryLocalCache()})}
 if(emu&&/[?&]fsdebug=1/.test(location.search))setLogLevel('debug'); // só nos testes (emulador)
 if(emu){connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});connectFirestoreEmulator(db,'127.0.0.1',8080)}
+// Cloud Storage (fotos grandes): só fora do emulador e com o bucket na configuração; sem ele as fotos seguem no Firestore como antes
+let stg=null;try{if(!emu&&cfg.storageBucket)stg=getStorage(app)}catch(e){stg=null}
+const b64Blob=u=>{const [h,d]=String(u).split(',');const mime=(h.match(/data:([^;]+)/)||[])[1]||'image/jpeg',bin=atob(d||''),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:mime})};
+const blobB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b)});
+const stUp=async(path,blob,meta)=>{const r=sRef(stg,path);await uploadBytes(r,blob,{contentType:blob.type||'image/jpeg',customMetadata:meta||{}});return getDownloadURL(r)};
+// foto do Storage como dataURL (PDF e relatórios); exige CORS no bucket — sem ele devolve a própria URL (só exibição)
+const stGet=async url=>{try{const r=await fetch(url);if(!r.ok)throw new Error(r.status);return await blobB64(await r.blob())}catch(e){return null}};
 setPersistence(auth,indexedDBLocalPersistence).catch(()=>setPersistence(auth,browserLocalPersistence).catch(()=>{}));
 
 /* ---------------- telas de login ---------------- */
@@ -292,6 +301,17 @@ onAuthStateChanged(auth,async user=>{
         save:r=>track(setDoc(doc(db,C,r.id),r)),
         saveMedia:m=>track(setDoc(doc(db,CM,m.id),{...m,criado_por:user.email})),
         getMedia:async id=>{const s=await getDoc(doc(db,CM,id));return s.exists()?s.data():null}}}
+    // Histórico de fotos: cada foto da página Foto georreferenciada vai para o Storage (fotogeo/{uid}/…) e os dados + miniatura para fotos_geo
+    {const pf=window.ACL.perms.foto||{},ph=window.ACL.perms.fotohist||{},nome=(ud&&ud.name)||user.displayName||user.email;
+      if(stg&&(isAdm||pf.create||ph.view))window.FotoDB={ok:true,envia:isAdm||!!pf.create,ver:isAdm||!!ph.view,exclui:isAdm||!!ph.delete,me:{uid:user.uid,email:user.email,nome},
+        up:async(blob,meta,th)=>{const id=`${user.uid}_${meta.t}_${meta.lid}`.slice(0,120),path=`fotogeo/${user.uid}/${meta.t}_${meta.lid}.jpg`;
+          const url=await stUp(path,blob,{por:user.email});const o={};for(const [k,v] of Object.entries(meta))if(v!==undefined)o[k]=v;
+          await setDoc(doc(db,'fotos_geo',id),{...o,id,uid:user.uid,por:user.email,nome,path,url,th,bytes:blob.size,em:Date.now()});return id},
+        sub:(cb,de,ate)=>onSnapshot(query(collection(db,'fotos_geo'),where('t','>=',de),where('t','<',ate)),s=>cb(s.docs.map(d=>({...d.data(),id:d.id}))),e=>cb(null,e)),
+        del:async f=>{if(f.path)try{await deleteObject(sRef(stg,f.path))}catch(e){}await deleteDoc(doc(db,'fotos_geo',f.id))},
+        img:stGet,
+        // fotos grandes do RDO ainda no Firestore (para o botão do administrador)
+        migrarRdo:()=>isAdm&&window.RdoDB&&window.RdoDB.dia?window.RdoDB.dia.migrar:null}}
     // histórico de programações: resumo (lista) + dados completos (lidos ao abrir), gravados juntos
     const hpp=window.ACL.perms.histprog||{};
     if(isAdm||hpp.view){const C='programacoes',CD='programacoes_dados';
@@ -410,11 +430,21 @@ onAuthStateChanged(auth,async user=>{
               for(let i=0;i<L.length;i+=400){const b=writeBatch(db);L.slice(i,i+400).forEach(f=>f(b));track(b.commit())}},
             // camada do RMP (patologia e fotos) de cada pano: quem pode adicionar fotos grava só este campo
             rmpSet:(rid,list)=>{if(!canSeg&&!canFoto)return;const r=R(rid);for(let i=0;i<list.length;i+=400){const b=writeBatch(db);list.slice(i,i+400).forEach(it=>b.update(doc(r,'itens',it.id),{r:it.r,upd:Date.now(),por:user.email}));track(b.commit())}},
-            foto:(rid,meta,img)=>{if(!canFoto)return Promise.reject(new Error('sem permissão para adicionar fotos'));const b=writeBatch(db),em=Date.now();
-              b.set(doc(R(rid),'fotos',meta.id),{...meta,por:user.email,nome,em});b.set(doc(db,'rdo_fotos',meta.id),{id:meta.id,rid,img,por:user.email,em});return track(b.commit())},
+            // foto grande: no Cloud Storage (rdo/{rid}/{id}.jpg) e, no Firestore, só o endereço; sem internet (ou sem Storage) fica no Firestore e é movida depois
+            foto:async(rid,meta,img)=>{if(!canFoto)throw new Error('sem permissão para adicionar fotos');const em=Date.now();let big={img};
+              if(stg&&navigator.onLine!==false){try{const path=`rdo/${rid}/${meta.id}.jpg`,url=await Promise.race([stUp(path,b64Blob(img),{por:user.email}),new Promise((_,rj)=>setTimeout(()=>rj(new Error('tempo')),45000))]);big={url,path}}catch(e){big={img}}}
+              const b=writeBatch(db);b.set(doc(R(rid),'fotos',meta.id),{...meta,por:user.email,nome,em});b.set(doc(db,'rdo_fotos',meta.id),{id:meta.id,rid,...big,por:user.email,em});return track(b.commit())},
             fotoUpd:(rid,id,o)=>track(updateDoc(doc(R(rid),'fotos',id),o)),
-            fotoGet:async id=>{const r=doc(db,'rdo_fotos',id);let s;try{s=await getDoc(r)}catch(e){try{s=await getDocFromCache(r)}catch(_){throw e}}return s.exists()?s.data():null},
-            fotoDel:(rid,id)=>{const b=writeBatch(db);b.delete(doc(R(rid),'fotos',id));b.delete(doc(db,'rdo_fotos',id));return track(b.commit())},
+            fotoGet:async id=>{const r=doc(db,'rdo_fotos',id);let s;try{s=await getDoc(r)}catch(e){try{s=await getDocFromCache(r)}catch(_){throw e}}if(!s.exists())return null;const d=s.data();
+              if(!d.img&&d.url){const u=await stGet(d.url);d.img=u||d.url;d.semCors=!u}return d},
+            fotoDel:async(rid,id)=>{let p=null;try{const s=await getDoc(doc(db,'rdo_fotos',id));p=s.exists()?s.data().path:null}catch(e){}
+              const b=writeBatch(db);b.delete(doc(R(rid),'fotos',id));b.delete(doc(db,'rdo_fotos',id));const r=track(b.commit());if(p&&stg)deleteObject(sRef(stg,p)).catch(()=>{});return r},
+            // administrador: move para o Storage as fotos grandes que ainda estão no Firestore (em lotes; pode ser retomado)
+            migrar:async(prog)=>{if(!isAdm||!stg)throw new Error(stg?'só o administrador':'Cloud Storage não ativado');let last=null,n=0,ok=0,er=0;
+              for(;;){const q=last?query(collection(db,'rdo_fotos'),orderBy('em'),startAfter(last),limit(15)):query(collection(db,'rdo_fotos'),orderBy('em'),limit(15));const s=await getDocs(q);if(s.empty)break;
+                for(const d of s.docs){n++;const x=d.data();if(x.img&&!x.url){try{const path=`rdo/${x.rid||'sem-rdo'}/${d.id}.jpg`,url=await stUp(path,b64Blob(x.img),{por:x.por||''});
+                  await updateDoc(d.ref,{url,path,img:deleteField(),mig:Date.now()});ok++}catch(e){er++}}prog&&prog({n,ok,er})}
+                last=s.docs[s.docs.length-1]}return {n,ok,er}},
             msg:(rid,m)=>{if(!canMsg)return Promise.reject(new Error('sem permissão para comentar'));return track(setDoc(doc(R(rid),'msgs',m.id),{...m,por:user.email,nome,em:Date.now()}))},
             msgDel:(rid,id)=>track(deleteDoc(doc(R(rid),'msgs',id))),
             // mudança de data da programação: o RDO continua no mesmo documento; o da nova data vira um atalho (ali) para ele
