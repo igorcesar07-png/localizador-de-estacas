@@ -7017,16 +7017,22 @@ const PROD=(function(){
     const T=(t,x,yy,o={})=>{doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.s||9);doc.setTextColor(...(o.c||[20,20,20]));doc.text(String(t),x,yy,{align:o.a||'left',maxWidth:o.w})};
     const head=()=>{doc.setFillColor(200,16,26);doc.rect(0,0,W,3,'F');T('Relatório fotográfico · RDO',M,M+3,{b:true,s:13});T(sub,M,M+8,{s:9,c:[90,90,90]});T(`Página ${pg}`,W-M,M+3,{a:'right',s:8,c:[120,120,120]});y=M+14};
     const need=h=>{if(y+h>H-M){doc.addPage();pg++;head()}};head();
-    const img=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r({src,w:i.naturalWidth,h:i.naturalHeight});i.onerror=()=>r(null);i.src=src});
+    // foto reduzida para o PDF (mais leve e mais rápido); a original fica no banco/Storage
+    const img=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>{try{const k=Math.min(1,1000/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));
+      c.getContext('2d').drawImage(i,0,0,c.width,c.height);r({src:c.toDataURL('image/jpeg',0.6),w:c.width,h:c.height})}catch(e){r({src,w:i.naturalWidth,h:i.naturalHeight})}};i.onerror=()=>r(null);i.src=src});
     let done=0;const total=items.reduce((a,it)=>a+fotos.filter(x=>x.seg===String(it.id)).length+((it.rmpc&&it.rmpc.fotos)?(it.rmpc.fotos.patologia||[]).length+(it.rmpc.fotos.espessura||[]).length:0),0);
-    const big=async(load,th)=>{done++;if(!quiet)toast(`Montando o relatório: foto ${done} de ${total}…`,8000);let s=null;try{s=await load()}catch(e){}return img(s||th)};
+    const big0=async(load,th)=>{let s=null;try{s=await load()}catch(e){}const r=await img(s||th);done++;if(!quiet)toast(`Montando o relatório: foto ${done} de ${total}…`,8000);return r};
+    // baixa as fotos de 4 em 4 antes de desenhar (o desenho segue a ordem)
+    const Q=[];let act=0;const slot=()=>new Promise(r=>{if(act<4){act++;r()}else Q.push(r)}),free=()=>{const n=Q.shift();if(n)n();else act--};
+    const big=(load,th)=>slot().then(()=>big0(load,th)).finally(free);
     for(const it of items){const id=String(it.id),info=it.info;
       need(8+info.length*4.6);doc.setFillColor(242,242,242);doc.rect(M,y,CW,4+info.length*4.6,'F');info.forEach((t,i)=>T(t,M+2,y+4+i*4.6,{b:i===0,s:i===0?10:8.6,w:CW-4}));y+=6+info.length*4.6;
       const groups=PH_CLS.map(([c,t])=>[t,fotos.filter(f=>f.seg===id&&f.cls===c).sort((a,b)=>(PH_SUB.indexOf(a.sub)-PH_SUB.indexOf(b.sub))||((a.em||0)-(b.em||0))).map(f=>({cap:`${t}${f.sub?' · '+f.sub:''} · ${f.nome||f.por||''} · ${hm(f.em)}`,load:()=>D.fotoGet(f.id).then(m=>m&&!m.semCors?m.img:null),th:f.th}))]);
       if(it.rmpc&&it.rmpc.fotos){const R0=it.rmpc,th=R0.th||{},L=[];for(const [kk,t] of [['patologia','RMP · patologia'],['espessura','RMP · espessura']])for(const fid of (R0.fotos[kk]||[]))L.push({cap:t,load:()=>window.RdoDB.rmpGet(fid).then(m=>m&&m.data),th:th[fid]});if(L.length)groups.push(['RMP',L])}
       if(!groups.some(g=>g[1].length)){T('Sem fotos neste segmento.',M+2,y+3,{s:8.5,c:[120,120,120]});y+=8;continue}
+      const PRE=new Map();for(const [,L] of groups)for(const p of L)PRE.set(p,big(p.load,p.th));
       for(const [gt,L] of groups){if(!L.length)continue;need(8);T(gt,M,y+3.5,{b:true,s:9.5});y+=6;
-        for(let i=0;i<L.length;i+=2){const row=await Promise.all(L.slice(i,i+2).map(p=>big(p.load,p.th)));
+        for(let i=0;i<L.length;i+=2){const row=await Promise.all(L.slice(i,i+2).map(p=>PRE.get(p)));
           const hs=row.map(im=>im?Math.min(MAXH,cw*im.h/im.w):20),rh=Math.max(...hs)+7;need(rh);
           row.forEach((im,j)=>{const x=M+j*(cw+GAP);if(im){const w=Math.min(cw,hs[j]*im.w/im.h);try{doc.addImage(im.src,'JPEG',x+(cw-w)/2,y,w,hs[j])}catch(e){}}else{doc.setDrawColor(200);doc.rect(x,y,cw,20);T('foto indisponível',x+cw/2,y+11,{a:'center',s:8,c:[150,150,150]})}
             T(L[i+j].cap,x,y+hs[j]+4,{s:7.4,c:[70,70,70],w:cw})});y+=rh+2}}
@@ -7658,10 +7664,10 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     return `<div class="rdc-fil"><div class="fld"><label for="rdcDe">De</label><input type="date" id="rdcDe" value="${esc(RDCF.de)}"></div><div class="fld"><label for="rdcAte">Até</label><input type="date" id="rdcAte" value="${esc(RDCF.ate)}"></div>
       <div class="fld"><label for="rdcEq">Equipe</label><select id="rdcEq"><option value="">Todas</option>${eqs.map(q=>`<option value="${esc(q)}"${q===RDCF.eq?' selected':''}>${esc(EQ_CURTO(q))}</option>`).join('')}</select></div>
       <div class="fld"><label for="rdcCt">Contrato</label><select id="rdcCt"><option value="">Todos</option>${cts.map(c=>`<option value="${c}"${c===RDCF.ct?' selected':''}>${c}</option>`).join('')}</select></div>
-      <div class="rdc-fa"><button type="button" class="pd-b" id="rdcLimpa">Limpar</button><button type="button" class="pd-b" id="rdcXls"${n?'':' disabled'}>Relatório (Excel)</button><button type="button" class="pd-b pri" id="rdcZip"${n?'':' disabled'}>Baixar ZIP · ${n} RDO${n===1?'':'s'}</button></div></div><p class="pd-note" id="rdcZipMsg" aria-live="polite"></p>`}
+      <div class="rdc-fa"><button type="button" class="pd-b" id="rdcLimpa">Limpar</button><button type="button" class="pd-b" id="rdcXls"${n?'':' disabled'}>Relatório (Excel)</button><button type="button" class="pd-b" id="rdcFz"${n?'':' disabled'} title="Fotos originais (máxima definição) dos RDOs filtrados, em pastas por dia e equipe">Fotos em alta definição (ZIP)</button><button type="button" class="pd-b pri" id="rdcZip"${n?'':' disabled'}>Baixar ZIP · ${n} RDO${n===1?'':'s'}</button></div></div><p class="pd-note" id="rdcZipMsg" aria-live="polite"></p>`}
   function rdcRender(){const box=$('rdCentral');if(!box)return;const can=canRdo()||!!(window.RdoDB&&window.RdoDB.val);
     if(!box.__f){box.__f=1;box.addEventListener('change',e=>{const t=e.target,k={rdcDe:'de',rdcAte:'ate',rdcEq:'eq',rdcCt:'ct'}[t.id];if(!k)return;RDCF[k]=t.value;store.set('rdcF',RDCF);rdcRender()});
-      box.addEventListener('click',e=>{const b=e.target.closest('#rdcLimpa,#rdcZip,#rdcXls,[data-rdfoto]');if(!b)return;if(b.id==='rdcLimpa'){Object.assign(RDCF,{de:'',ate:'',eq:'',ct:''});store.set('rdcF',RDCF);rdcRender()}else if(b.id==='rdcZip')rdcZip();else if(b.id==='rdcXls')rdcXls();else rdcFotoSave(b.dataset.rdfoto,b)})}
+      box.addEventListener('click',e=>{const b=e.target.closest('#rdcLimpa,#rdcZip,#rdcXls,#rdcFz,[data-rdfoto]');if(!b)return;if(b.id==='rdcFz'){rdcFotosZip();return}if(b.id==='rdcLimpa'){Object.assign(RDCF,{de:'',ate:'',eq:'',ct:''});store.set('rdcF',RDCF);rdcRender()}else if(b.id==='rdcZip')rdcZip();else if(b.id==='rdcXls')rdcXls();else rdcFotoSave(b.dataset.rdfoto,b)})}
     const l=rdcList();
     if(!rdcAll().length){box.innerHTML='<p class="pd-note">Nenhum RDO gerado com assinatura ainda. Use <b>Gerar RDO e enviar para assinatura</b> no Controle de massa.</p>';return}
     if(!l.length){box.innerHTML=rdcFil()+'<p class="pd-note">Nenhum RDO com esses filtros.</p>';return}
@@ -7703,6 +7709,26 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       m.textContent='Compactando…';const blob=await Z.generateAsync({type:'blob'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome+'.zip';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
       m.textContent=`ZIP pronto: ${ok} RDO(s) e ${sf} relatório(s) fotográfico(s)${er.length?` · ${er.length} pendência(s) (ver LEIA-ME no ZIP)`:''}.`}
     catch(x){m.textContent='Não foi possível montar o ZIP: '+(x.message||x)}finally{b.disabled=false}}
+  // fotos originais (máxima definição) dos RDOs filtrados: pasta por dia › equipe; nome com segmento, estaca, classe, autor e hora
+  async function rdcFotosZip(){const L=rdcList(),m=$('rdcZipMsg'),b=$('rdcFz'),D=dia();if(!L.length)return;if(!D||!D.load){toast('RDO compartilhado indisponível neste aparelho.');return}
+    if(!confirm(`Baixar as fotos em máxima definição de ${L.length} RDO(s)? Pode levar alguns minutos e gerar um arquivo grande.`))return;
+    const p2=x=>String(x).padStart(2,'0'),hhmm=t=>{const d=new Date(t||0);return p2(d.getHours())+p2(d.getMinutes())},cl=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w+-]+/g,'_').replace(/^_+|_+$/g,'');
+    const raw=async v=>{if(!v)return null;if(/^data:/.test(v)){const r=await fetch(v);return r.blob()}const r=await fetch(v);if(!r.ok)throw new Error('HTTP '+r.status);return r.blob()};
+    b.disabled=true;try{await loadS('lib/jszip.min.js',()=>!!window.JSZip);const Z=new window.JSZip(),ds=L.map(e=>e.data).sort(),nome=`Fotos_RDOs_${ds[0]}_a_${ds[ds.length-1]}${RDCF.ct?'_contrato_'+RDCF.ct:''}`,root=Z.folder(nome);let nf=0,er=[];
+      for(let i=0;i<L.length;i++){const e=L[i],tag=`${brD(e.data)} ${EQ_CURTO(e.equipe||'')}`;m.textContent=`RDO ${i+1} de ${L.length} (${tag}): lendo as fotos…`;
+        let data=null;try{data=await D.load(e.rid||rdRid(e.data,e.equipe))}catch(x){er.push(`${tag}: ${x.message||x}`);continue}
+        if(!data){er.push(`${tag}: sem RDO compartilhado (sem fotos no app)`);continue}
+        const pasta=root.folder(e.data).folder(rdSlug(EQ_CURTO(e.equipe||''))||'equipe'),drn=(e.drn||[]).length&&!(e.segs||[]).length,SG=drn?(e.drn||[]):(e.segs||[]),pos={};SG.forEach((x,k)=>pos[x.sid]={k:k+1,ini:x.ini});
+        const tarefas=[],USED=new Set();
+        for(const f of data.fotos){const s0=pos[f.seg]||{k:0,ini:''};tarefas.push({nm:`${drn?'Dreno':'Pano'}${p2(s0.k)}_${cl(s0.ini)}_${cl(f.cls)}${f.sub?'-'+cl(f.sub):''}_${cl(f.nome||f.por)}_${hhmm(f.em)}_${f.id.slice(-4)}.jpg`,get:async()=>{const g=await D.fotoGet(f.id);return g&&(g.img&&/^data:/.test(g.img)?g.img:g.url||g.img)}})}
+        for(const it of data.itens){let rr=null;try{rr=it.r?JSON.parse(it.r):null}catch(_){}if(!rr||!rr.fotos)continue;const s0=pos[it.id]||{k:0,ini:''};
+          for(const kk of ['patologia','espessura'])for(const fid of rr.fotos[kk]||[])tarefas.push({nm:`${drn?'Dreno':'Pano'}${p2(s0.k)}_${cl(s0.ini)}_RMP-${kk}_${String(fid).slice(-4)}.jpg`,get:async()=>{const g=await window.RdoDB.rmpGet(fid);return g&&(g.url||g.data)}})}
+        let j=0;for(const t of tarefas){j++;m.textContent=`RDO ${i+1} de ${L.length} (${tag}): foto ${j} de ${tarefas.length}…`;try{const bl=await raw(await t.get());if(bl){let nm=t.nm,q=2;while(USED.has(nm))nm=t.nm.replace(/\.jpg$/,`_${q++}.jpg`);USED.add(nm);pasta.file(nm,bl);nf++}else er.push(`${tag}: ${t.nm} indisponível`)}catch(x){er.push(`${tag}: ${t.nm} (${x.message||x})`)}}
+        if(!tarefas.length)er.push(`${tag}: nenhuma foto no RDO`)}
+      if(er.length)root.file('LEIA-ME_pendencias.txt','Itens que não entraram no ZIP:\r\n'+er.join('\r\n'));
+      m.textContent='Compactando…';const blob=await Z.generateAsync({type:'blob'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome+'.zip';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+      m.textContent=`ZIP pronto: ${nf} foto(s) em máxima definição${er.length?` · ${er.length} pendência(s) (ver LEIA-ME no ZIP)`:''}.`}
+    catch(x){m.textContent='Não foi possível montar o ZIP de fotos: '+(x.message||x)}finally{b.disabled=false}}
   // relatório (Excel) dos RDOs filtrados: um RDO por linha, com produção e situação das assinaturas
   async function rdcXls(){const L=rdcList();if(!L.length)return;try{await loadS('lib/xlsx.full.min.js',()=>!!window.XLSX)}catch(y){toast('Não foi possível carregar o Excel.');return}
     const st=(e,p)=>{const a=(ASS[e.id]||{})[p];return !a?'sem link':a.status==='assinado'?`assinado · ${a.assinado_nome||''} · ${new Date(a.assinado_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}`:a.status==='devolvido'?'devolvido':'pendente'};
