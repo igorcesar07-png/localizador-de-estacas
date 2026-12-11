@@ -374,6 +374,10 @@ onAuthStateChanged(auth,async user=>{
         pesCreate:p=>track(setDoc(doc(db,'assinantes',p.id),{id:p.id,nome:String(p.nome||'').slice(0,120),funcao:String(p.funcao||'').slice(0,80),papel:p.papel,ativo:true,docs:[],criado_por:user.email,criado_em:Date.now()})),
         pesUpd:(id,o)=>track(updateDoc(doc(db,'assinantes',id),o)),
         pesDel:id=>track(deleteDoc(doc(db,'assinantes',id))),
+        // quem altera os segmentos do RDO compartilhado de cada equipe (apontador e engenheiro); os demais só fotos, RMP e comentários
+        eqSubscribe:cb=>onSnapshot(doc(db,'rdo_config','equipes'),s=>cb(s.exists()?(s.data().m||{}):{}),e=>cb(null,e)),
+        setEq:m=>isAdm?track(setDoc(doc(db,'rdo_config','equipes'),{id:'equipes',m,by:user.email,em:Date.now()})):Promise.reject(new Error('só o administrador')),
+        usuarios:async()=>{if(!isAdm)return [];const s=await getDocs(collection(db,'users'));return s.docs.map(d=>d.data()).filter(u=>u&&u.email).map(u=>({email:normEmail(u.email),nome:u.name||u.email,ativo:u.active===true}))},
         // projetos de massa e densidades (cadastro comum do RDO)
         massSubscribe:cb=>onSnapshot(doc(db,'rdo_config','massas'),s=>cb(s.exists()?(s.data().lista||[]):[]),e=>cb(null,e)),
         setMassas:l=>track(setDoc(doc(db,'rdo_config','massas'),{lista:l.slice(0,30).map(m=>({p:String(m.p||'').slice(0,80),d:m.d>0?+m.d:null})),by:user.email,em:Date.now()})),

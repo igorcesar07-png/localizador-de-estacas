@@ -1392,7 +1392,7 @@ table.an-t td small{color:var(--muted)}table.an-t tr.an-on td{background:color-m
 .kc-t{display:inline-block;font:700 11.5px/1.2 var(--body);padding:3px 8px;border-radius:999px;border:1px solid}.kc-tro{background:#E6F4F1;border-color:#5FA89A;color:#1F5F54}.kc-mon{background:#F1ECFA;border-color:#9B84CC;color:#4B347A}.cm-sh .kc-t{margin-left:6px}
 .dn-card.cm-drag{z-index:5;transition:none;box-shadow:0 14px 34px rgba(0,0,0,.35);border-color:var(--accent)}.dn-list.cm-dragging{user-select:none;-webkit-user-select:none}.dn-list.cm-dragging .dn-card:not(.cm-drag){opacity:.85}.dn-tag{font:700 11.5px/1.2 var(--body);padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
 .dn-x{margin-left:auto;width:36px;height:36px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font-size:16px}
-.dn-x[data-dn="cut"]+.dn-x{margin-left:6px}.dn-w3{grid-column:1/-1}.dn-g3{align-items:start}
+.dn-x[data-dn="cut"]+.dn-x{margin-left:6px}.rdeq-r{display:grid;grid-template-columns:minmax(160px,220px) 1fr minmax(180px,260px);gap:8px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.rdeq-ch{display:flex;flex-wrap:wrap;gap:6px}.rdeq-c{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px}.rdeq-c button{border:0;background:transparent;cursor:pointer;color:inherit;width:22px;height:22px}@media(max-width:700px){.rdeq-r{grid-template-columns:1fr}}.dn-w3{grid-column:1/-1}.dn-g3{align-items:start}
 @media(max-width:520px){.dn-tps{order:5;flex:1 1 100%}}.dn-x .cmi{width:18px;height:18px;vertical-align:middle}.dn-alt{font-weight:600;color:#9A5B00;font-size:11px}
 .dn-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.dn-card label{display:grid;gap:4px;font:600 12px/1.2 var(--body);color:var(--muted)}
 .dn-card select{padding-right:4px!important;font-size:14px!important}.dn-card input,.dn-card select{width:100%;min-width:0;box-sizing:border-box;padding:9px 10px;border:1px solid var(--line);border-radius:10px;font:600 15px/1.2 var(--body);background:var(--surface);color:var(--ink)}
@@ -1992,7 +1992,7 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
     </div></section>
     <p class="nnone" id="navNone" hidden>Nenhuma página encontrada.</p>
   </div>
-  <div class="dfoot">Versão 10/12/2026 14:57 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
+  <div class="dfoot">Versão 11/12/2026 08:52 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
 </nav>
 <template id="menuIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></template>
 
@@ -2354,6 +2354,9 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
     <div class="card pd-c" id="rdPesCard" hidden><h2>Responsáveis pelas assinaturas</h2>
       <p class="pd-note">Cadastre quem assina os documentos (Engenheiro de Produção, Encarregado, Fiscal…). Cada pessoa recebe um <b>endereço próprio</b> — a página de assinaturas dela — onde, no primeiro acesso, confirma o <b>nome completo</b>, a <b>função</b> e desenha a <b>assinatura padrão</b>. Depois, todo RDO enviado para ela aparece lá como pendente; o mesmo endereço servirá para outros documentos (ex.: RMP para o fiscal).</p>
       <div id="rdPes"></div></div>
+    <div class="card pd-c" id="rdEqCard" hidden><h2>Quem altera os segmentos do RDO</h2>
+      <p class="pd-note">Em cada equipe, escolha quem pode <b>adicionar, excluir, cortar, reorganizar e editar os segmentos</b> e as informações gerais do RDO compartilhado (ex.: o apontador da fresagem e o engenheiro de produção). Os demais usuários com acesso ao RDO ficam com <b>fotos dos segmentos, RMP (fotos, tipo e descrição) e comentários</b>. Equipe sem ninguém escolhido segue as permissões do perfil.</p>
+      <div id="rdEqs"></div></div>
     <div class="card pd-c"><h2>Envios e conferência com a planilha de produção</h2>
       <p class="pd-note">Cada segmento do RDO é procurado na planilha de produção importada (mesma data, sentido, faixa e estacas). "Não lançado" = ainda não aparece na planilha.</p>
       <div class="pd-acts"><button type="button" class="pd-b pri" id="rdXls">Exportar planilha do RDO (Excel)</button><span class="pd-note" id="rdMsg" aria-live="polite"></span></div>
@@ -2729,10 +2732,10 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
 
 <script src="lib/leaflet.js"></script>
 <script src="lib/leaflet-rotate-src.js"></script>
-<script>window.APP_BUILD="20261210175712";</script>
-<script src="native.js?v=20261210175712"></script>
-<script src="firebase-config.js?v=20261210175712"></script>
-<script src="auth.js?v=20261210175712"></script>
+<script>window.APP_BUILD="20261211115223";</script>
+<script src="native.js?v=20261211115223"></script>
+<script src="firebase-config.js?v=20261211115223"></script>
+<script src="auth.js?v=20261211115223"></script>
 
 </body>
 </html>

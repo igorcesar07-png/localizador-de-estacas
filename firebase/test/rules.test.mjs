@@ -310,7 +310,16 @@ await t('RDO: configuração só o administrador grava',()=>assertFails(setDoc(d
   await t('RDO compartilhado: foto em nome de outra pessoa é recusada',()=>assertFails(setDoc(doc(Q,'rdo_dia',RID,'fotos','f4'),{id:'f4',seg:'p1',cls:'antes',th:'x',por:'apt@x.com'})));
   await t('RDO compartilhado: qualidade comenta; sem "coment" não comenta',async()=>{await assertSucceeds(setDoc(doc(Q,'rdo_dia',RID,'msgs','m1'),{id:'m1',txt:'ok',por:'qual@x.com',em:1}));await assertFails(setDoc(doc(SF,'rdo_dia',RID,'msgs','m2'),{id:'m2',txt:'ok',por:'sf@x.com',em:1}))});
   await t('RDO compartilhado: apontador exclui foto de outra pessoa',async()=>{await assertSucceeds(deleteDoc(doc(A,'rdo_dia',RID,'fotos','f1')));await assertSucceeds(deleteDoc(doc(A,'rdo_fotos','f1')))});
-  await t('RDO compartilhado: sem permissão do RDO não lê',()=>assertFails(getDoc(doc(ctx('outracoisa','oc@x.com'),'rdo_dia',RID))))}
+  await t('RDO compartilhado: sem permissão do RDO não lê',()=>assertFails(getDoc(doc(ctx('outracoisa','oc@x.com'),'rdo_dia',RID))));
+  // quem altera os segmentos por equipe (rdo_config/equipes): só os escolhidos; os demais seguem com fotos, RMP e comentários
+  await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();await setDoc(doc(d,'users','rdapt2'),{email:'apt2@x.com',name:'Apt2',profile:null,custom:true,perms:{rdo:{view:true,create:true}},active:true,invited:true});
+    await setDoc(doc(d,'rdo_config','equipes'),{id:'equipes',m:{Equipe_X:['apt@x.com'],Equipe_Y:[]}})});
+  const A2=ctx('rdapt2','apt2@x.com');
+  await t('Equipes do RDO: apontador escolhido para a equipe altera segmentos',()=>assertSucceeds(setDoc(doc(A,'rdo_dia',RID,'itens','p3'),{id:'p3',k:'pav',ord:2,v:'{}'})));
+  await t('Equipes do RDO: outro usuário com "Criar" não altera segmentos da equipe',async()=>{await assertFails(setDoc(doc(A2,'rdo_dia',RID,'itens','p4'),{id:'p4',k:'pav',ord:3,v:'{}'}));await assertFails(deleteDoc(doc(A2,'rdo_dia',RID,'itens','p3')));await assertFails(setDoc(doc(A2,'rdo_dia',RID),{id:RID,h:{x:'1'}},{merge:true}))});
+  await t('Equipes do RDO: o não escolhido ainda adiciona foto e comenta',async()=>{await assertSucceeds(setDoc(doc(A2,'rdo_dia',RID,'fotos','f9'),{id:'f9',seg:'p3',cls:'antes',th:'x',por:'apt2@x.com'}));await assertSucceeds(setDoc(doc(A2,'rdo_dia',RID,'msgs','m9'),{id:'m9',txt:'ok',por:'apt2@x.com',em:1}))});
+  await t('Equipes do RDO: equipe sem ninguém escolhido segue o perfil',()=>assertSucceeds(setDoc(doc(A2,'rdo_dia','2026-12-07__Equipe_Y','itens','p1'),{id:'p1',k:'pav',ord:0,v:'{}'})));
+  await t('Equipes do RDO: só o administrador altera a lista',()=>assertFails(setDoc(doc(A,'rdo_config','equipes'),{id:'equipes',m:{Equipe_X:['apt@x.com','apt2@x.com']}})))}
 await env.cleanup();
 const ok=results.filter(r=>r[0]==='OK').length;
 const txt=`Regras do Firestore: ${ok}/${results.length} testes OK\n\n`+results.map(r=>r.join('  ')).join('\n')+'\n';

@@ -5153,7 +5153,8 @@ const PROD=(function(){
   if(window.RdoDB){window.RdoDB.subscribe(l=>{if(!l)return;RDRAW=l;rdOnList()});if(window.RdoDB.assSubscribe)window.RdoDB.assSubscribe(l=>{if(!l)return;ASSL=l;ASS=assGroup(l);rdOnList()});
     if(window.RdoDB.massSubscribe)window.RdoDB.massSubscribe(l=>{if(!l)return;MASSAS=l;window.__massasL=l;masRender();cmRenderKeep();window.dispatchEvent(new Event('massas'))});
     if(window.RdoDB.val&&window.RdoDB.convSubscribe)window.RdoDB.convSubscribe(l=>{if(!l)return;CONV=l;pesRender()});
-    if(window.RdoDB.pesSubscribe)window.RdoDB.pesSubscribe(l=>{if(!l)return;PES=l;pesRender();cmRenderKeep();try{rmRender()}catch(e){}})}
+    if(window.RdoDB.pesSubscribe)window.RdoDB.pesSubscribe(l=>{if(!l)return;PES=l;pesRender();cmRenderKeep();try{rmRender()}catch(e){}});
+    if(window.RdoDB.eqSubscribe)window.RdoDB.eqSubscribe(m=>{if(!m)return;window.__EQC=m;try{rdEqRender()}catch(e){}cmRenderKeep()})}
   function rdOnList(){const l=rdoEff(RDRAW);RDOS=l;window.__RDOS=l;
     // situação dos segmentos enviados (aguardando, validado ou devolvido) volta para o RDO do aparelho
     try{let ch=false;for(const f of CM.fres){if(!f.envio)continue;const e=l.find(x=>x.id===f.envio.id);if(!e){if(RDSEEN.has(f.envio.id)){f.devolvido='RDO excluído pelo validador: lance de novo se foi executado';f.envio=null;ch=true}continue}const st=e.status||'aguardando';
@@ -5304,12 +5305,15 @@ const PROD=(function(){
   const rdPid=(sum,r)=>('p'+String(sum.id||'').slice(-24)+'_'+(r.ord??'')+'_'+(r.tag||'')).replace(/[^\w-]/g,'_').slice(0,110);
   const rdAdm=()=>!!(window.RdoDB&&window.RdoDB.admin);
   // aberto pela Central de RDOs: só o administrador altera
-  const rdRO=()=>!!(CM&&CM.rid&&dia()&&(!dia().canSeg||(CM.vis&&!rdAdm())));
+  // quem altera os segmentos: perfil com "Criar" + "Alterar segmentos" e, se o administrador escolheu pessoas para a equipe (Cadastros e assinaturas), só elas
+  const rdEqL=()=>{const m=window.__EQC||{},k=CM&&CM.rid?String(CM.rid).split('__')[1]:'';return k&&Array.isArray(m[k])?m[k]:[]};
+  const rdSegOk=()=>{const D=dia();if(!D||!D.canSeg)return false;if(rdAdm())return true;const l=rdEqL();return !l.length||l.includes(String(D.me&&D.me.email||'').toLowerCase())};
+  const rdRO=()=>!!(CM&&CM.rid&&dia()&&(!rdSegOk()||(CM.vis&&!rdAdm())));
   const RS_SKIP=new Set(['fres','drn','rdo','rid','vis','ridA']);
   const rdItems=()=>[...(CM.fres||[]).map((f,i)=>{const {rmpc,...o}=f;return {id:String(f.id),k:'pav',ord:i,v:JSON.stringify({...o,__rdo:(CM.rdo&&CM.rdo[f.id])||null}),r:rmpc?JSON.stringify(rmpc):''}}),...(CM.drn||[]).map((d,i)=>({id:String(d.id),k:'drn',ord:i,v:JSON.stringify(d),r:''}))];
   const rdSig=it=>it.ord+'|'+it.v+'|'+(it.r||'');
   // camada do RMP (patologia e fotos): quem tem "Adicionar fotos" também edita, mesmo sem poder alterar os segmentos
-  const rdRmpOk=()=>!CM.rid||!dia()||((!CM.vis||rdAdm())&&(dia().canSeg||dia().canFoto));
+  const rdRmpOk=()=>!CM.rid||!dia()||((!CM.vis||rdAdm())&&(rdSegOk()||dia().canFoto));
   // informações gerais do dia (CM.rel) vão campo a campo (rel.obs, rel.hor.<atividade>.i…): duas pessoas mexendo em campos diferentes não se sobrescrevem
   const relFlat=(o,p,out)=>{for(const [k,v] of Object.entries(o||{})){if(v===undefined||!k)continue;const key=p+'.'+k;if(v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length)relFlat(v,key,out);else out[key]=JSON.stringify(v)}return out};
   const rdHdr=()=>{const o={};for(const [k,v] of Object.entries(CM)){if(RS_SKIP.has(k)||v===undefined)continue;if(k==='rel'&&v&&typeof v==='object'){relFlat(v,'rel',o);continue}o[k]=JSON.stringify(v)}return o};
@@ -5317,7 +5321,7 @@ const PROD=(function(){
   function rdSyncSoon(){if(!RS||!CM)return;if((CM.rid||null)!==RS.rid){rdSyncStart();return}if(!RS.rid||RS.first)return;clearTimeout(RS.tm);RS.tm=setTimeout(rdFlush,1500)}
   function rdFlush(){if(RS)RS.tm=0;const D=dia();if(!RS||!D||!RS.rid||CM.rid!==RS.rid||RS.first)return;
     if(CM.vis&&!rdAdm())return;
-    if(!D.canSeg){if(!D.canFoto||!D.rmpSet)return;const L=rdItems().filter(it=>it.k==='pav'&&RS.bi[it.id]!==undefined&&(it.r||'')!==(RS.br[it.id]||''));if(!L.length)return;for(const it of L)RS.br[it.id]=it.r||'';D.rmpSet(RS.rid,L.map(it=>({id:it.id,r:it.r||''})));return}
+    if(!rdSegOk()){if(!D.canFoto||!D.rmpSet)return;const L=rdItems().filter(it=>it.k==='pav'&&RS.bi[it.id]!==undefined&&(it.r||'')!==(RS.br[it.id]||''));if(!L.length)return;for(const it of L)RS.br[it.id]=it.r||'';D.rmpSet(RS.rid,L.map(it=>({id:it.id,r:it.r||''})));return}
     const H=rdHdr(),hc={};for(const k in H)if(H[k]!==RS.bh[k]){hc[k]=H[k];RS.bh[k]=H[k]}
     const I=rdItems(),set=[],del=[],seen=new Set();for(const it of I){seen.add(it.id);if(RS.bi[it.id]!==rdSig(it)){set.push(it);RS.bi[it.id]=rdSig(it);RS.br[it.id]=it.r||''}}
     for(const id of Object.keys(RS.bi))if(!seen.has(id)){del.push(id);delete RS.bi[id]}
@@ -5385,7 +5389,7 @@ const PROD=(function(){
     if(a&&root&&root.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){RS.defer=true;return}try{cmRender()}catch(e){}}
   // ----- barra do RDO compartilhado: situação, mensagens e relatório fotográfico -----
   function rdBar(){if(!CM.rid||!dia())return '';const D=dia(),on=navigator.onLine!==false;
-    return `<div class="rd-shr"><span class="rd-shs${on?'':' off'}${RS&&RS.err?' err':''}" title="${on?'As alterações de todos chegam na hora.':'Sem internet: as alterações ficam guardadas no aparelho e seguem quando a conexão voltar.'}"><i></i>${RS&&RS.err?'RDO compartilhado · sem sincronizar ('+esc(RS.err)+')':on?'RDO compartilhado · ao vivo':'RDO compartilhado · sem internet'}${CM.vis?(rdAdm()?' · aberto pela Central (administrador)':' · aberto pela Central · só o administrador altera'):rdRO()?' · somente fotos e comentários':''}</span>
+    return `<div class="rd-shr"><span class="rd-shs${on?'':' off'}${RS&&RS.err?' err':''}" title="${on?'As alterações de todos chegam na hora.':'Sem internet: as alterações ficam guardadas no aparelho e seguem quando a conexão voltar.'}"><i></i>${RS&&RS.err?'RDO compartilhado · sem sincronizar ('+esc(RS.err)+')':on?'RDO compartilhado · ao vivo':'RDO compartilhado · sem internet'}${CM.vis?(rdAdm()?' · aberto pela Central (administrador)':' · aberto pela Central · só o administrador altera'):rdRO()?(dia()&&dia().canSeg&&rdEqL().length?' · fotos, RMP e comentários (segmentos: só o apontador e o engenheiro da equipe)':' · somente fotos, RMP e comentários'):''}</span>
       <button type="button" class="pd-b" data-cm="msgs" data-ro-ok>💬 Mensagens <b id="rdMsgN"></b></button><button type="button" class="pd-b" data-cm="fotopdf" data-ro-ok>📄 Relatório fotográfico</button></div>`}
   function rdBarUpd(){const el=document.querySelector('#cmRoot .rd-shr');if(!el)return;const t=document.createElement('div');t.innerHTML=rdBar();if(t.firstElementChild)el.replaceWith(t.firstElementChild)}
   function rdPhCounts(){document.querySelectorAll('[data-phn]').forEach(el=>{const n=phAll().filter(f=>f.seg===el.dataset.phn).length;el.textContent=n?`(${n})`:''})}
@@ -5484,7 +5488,7 @@ const PROD=(function(){
         for(const g of gs){const u=URLS.get(gKey(g));if(u){URL.revokeObjectURL(u);URLS.delete(gKey(g))}}sel.clear();appL=(await galList(true)).filter(g=>g.blob).slice(0,200);rdGalScan();draw();toast(`${gs.length} foto${gs.length>1?'s':''} excluída${gs.length>1?'s':''}.`,4000);return}
       if(b.dataset.app){sel.clear();appL=(await galList(true)).filter(g=>g.blob).slice(0,200);step='app';draw();d.querySelector('.ph-dlg').scrollTop=0;return}
       if(b.dataset.pv){const f=phAll().find(x=>x.id===b.dataset.pv);if(!f)return;
-        phView({th:f.th,tit:`${PH_CLS.find(x=>x[0]===f.cls)[1]}${f.sub?' · '+f.sub:''}`,sub:`${f.nome||f.por||''} · ${hm(f.em)}${f.est?' · estaca '+f.est:''}`,load:()=>D.fotoGet(f.id).then(m=>m&&m.img),canDel:D.canSeg||f.por===D.me.email,onDel:()=>{RS.loc=RS.loc.filter(x=>x.id!==f.id);RS.ft=RS.ft.filter(x=>x.id!==f.id);draw();rdPhCounts();rdGalScan();return D.fotoDel(CM.rid,f.id)}});return}
+        phView({th:f.th,tit:`${PH_CLS.find(x=>x[0]===f.cls)[1]}${f.sub?' · '+f.sub:''}`,sub:`${f.nome||f.por||''} · ${hm(f.em)}${f.est?' · estaca '+f.est:''}`,load:()=>D.fotoGet(f.id).then(m=>m&&m.img),canDel:rdSegOk()||f.por===D.me.email,onDel:()=>{RS.loc=RS.loc.filter(x=>x.id!==f.id);RS.ft=RS.ft.filter(x=>x.id!==f.id);draw();rdPhCounts();rdGalScan();return D.fotoDel(CM.rid,f.id)}});return}
       if(b.dataset.cam){if(!window.FotoGeo){alert('A câmera do app não está disponível.');return}
         try{const blob=await window.FotoGeo.tirar({rotulo:segLbl(seg),voltar:'#rdo',esconder:d,semEstaca:true});setTimeout(()=>toCls([{blob,u:URL.createObjectURL(blob)}]),400)}
         catch(x){if(!/cancelado/.test(x&&x.message||''))toast('Não foi possível usar a câmera: '+(x.message||x),6000)}return}
@@ -6065,6 +6069,16 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
   const pesAt=()=>PES.filter(x=>x.ativo!==false).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR'));
   const pesById=id=>PES.find(x=>x.id===id&&x.ativo!==false)||null;
   // ----- cadastro dos responsáveis pelas assinaturas -----
+  let EQU=null;
+  async function rdEqRender(){const card=$('rdEqCard'),box=$('rdEqs');if(!card||!box)return;const D=window.RdoDB;if(!D||!D.eqSubscribe){card.hidden=true;return}card.hidden=false;
+    const adm=!!D.admin,m=window.__EQC||{};if(adm&&!EQU){EQU=[];D.usuarios().then(l=>{EQU=(l||[]).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR'));rdEqRender()}).catch(()=>{})}
+    const nm=e=>{const u=(EQU||[]).find(x=>x.email===e);return u?u.nome:e};
+    box.innerHTML=EQUIPES.map(eq=>{const k=rdSlug(eq),l=Array.isArray(m[k])?m[k]:[],op=(EQU||[]).filter(u=>u.ativo&&!l.includes(u.email));
+      return `<div class="rdeq-r"><b>${esc(eq)}</b><div class="rdeq-ch">${l.length?l.map(e=>`<span class="rdeq-c">${esc(nm(e))}${adm?`<button type="button" data-eqdel="${esc(k)}" data-em="${esc(e)}" aria-label="Retirar ${esc(nm(e))}">✕</button>`:''}</span>`).join(''):'<span class="pd-note">ninguém escolhido · vale o perfil</span>'}</div>
+        ${adm?`<select data-eqadd="${esc(k)}" aria-label="Adicionar pessoa à ${esc(eq)}"><option value="">+ Adicionar pessoa…</option>${op.map(u=>`<option value="${esc(u.email)}">${esc(u.nome)} · ${esc(u.email)}</option>`).join('')}</select>`:''}</div>`}).join('')+(adm?'':'<p class="pd-note">Só o administrador altera esta lista.</p>');
+    if(adm&&!box.__b){box.__b=1;const save=async mm=>{try{await window.RdoDB.setEq(mm);toast('Lista salva: vale na hora para todos os aparelhos.')}catch(e){toast('Não foi possível salvar: '+(e.message||e),6000)}};
+      box.addEventListener('change',e=>{const s=e.target.closest('[data-eqadd]');if(!s||!s.value)return;const mm=JSON.parse(JSON.stringify(window.__EQC||{})),k=s.dataset.eqadd;mm[k]=[...new Set([...(mm[k]||[]),s.value.toLowerCase()])];save(mm)});
+      box.addEventListener('click',e=>{const b=e.target.closest('[data-eqdel]');if(!b)return;const mm=JSON.parse(JSON.stringify(window.__EQC||{})),k=b.dataset.eqdel;mm[k]=(mm[k]||[]).filter(x=>x!==b.dataset.em);save(mm)})}}
   function pesRender(){const card=$('rdPesCard'),box=$('rdPes');if(!card||!box)return;const D=window.RdoDB;if(!D||!D.pesSubscribe){card.hidden=true;return}card.hidden=false;const val=!!D.val;
     const libA=a=>!a.dep||(ASSL.find(x=>x.tok===a.dep)||{}).status==='assinado';
     const pend=id=>{const l=ASSL.filter(a=>a.pessoa===id&&a.status==='pendente'),n=l.filter(libA).length,w=l.length-n;return n||w?`<b>${n}</b>${w?` <small>(+${w} aguardando o engenheiro)</small>`:''}`:'0'};
@@ -6184,7 +6198,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       ['Dreno raso (m)',m.dr],['Dreno profundo (m)',m.dp],['Saídas (m)',m.sai],['Nº de saídas',m.nsai],['Total (m)',m.total],['Observações',r.obs||''],['ID do envio',sum.id]];
     const ws=X.utils.aoa_to_sheet([...info,[],H,...rows]);ws['!cols']=H.map((h,i)=>({wch:i===1?20:/Observação/.test(h)?40:14}));
     const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'RDO dreno');return X.write(wb,{bookType:'xlsx',type:'base64'})}
-  async function cmSend(){const msg=$('cmMsg');if(!canRdo())return;CM.date=$('cmDt').value;CM.job=$('cmJob').value;CM.equipe=$('cmEq').value;CM.resp=$('cmResp').value.trim();cmStore();
+  async function cmSend(){const msg=$('cmMsg');if(!canRdo())return;if(CM.rid&&dia()&&!rdSegOk()){msg.textContent='Só quem altera os segmentos desta equipe (apontador e engenheiro, em Cadastros e assinaturas) envia o RDO para assinatura. Você pode adicionar fotos, RMP e comentários.';toast('Envio só pelo apontador ou engenheiro da equipe.',5000);return}CM.date=$('cmDt').value;CM.job=$('cmJob').value;CM.equipe=$('cmEq').value;CM.resp=$('cmResp').value.trim();cmStore();
     if(!CM.equipe){msg.textContent='Escolha a equipe.';return}cmRmp();const RL=REL();if(!RL.numero)RL.numero=relNum();
     if(pesAt().length){for(const p of ['eng','enc','fis']){const x=pesById(RL[p+'P']);if(RL[p+'P']&&!x)RL[p+'P']='';if(x)RL[p==='enc'?'encarregado':p]=x.nome}
       if(!RL.engP){msg.textContent='Escolha o Engenheiro de Produção (primeira assinatura).';return}}
@@ -6946,7 +6960,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='10/12/2026 14:57';
+  const CUR_VER='11/12/2026 08:52';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';

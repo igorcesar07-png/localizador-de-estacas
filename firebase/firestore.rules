@@ -32,6 +32,13 @@ service cloud.firestore {
           && d.criado_em is int && d.criado_por is string && d.excluido is bool && d.obs is string && d.obs.size() <= 2000
           && d.fotos is list && d.fotos.size() <= 30 && d.audios is list && d.audios.size() <= 30;
     }
+    // RDO compartilhado: se o administrador definiu quem altera os segmentos da equipe (rdo_config/equipes, campo m.<equipe>), só essas pessoas
+    function eqOk(rid) {
+      let cfg = /databases/$(database)/documents/rdo_config/equipes;
+      let eq = rid.split('__')[1];
+      return isAdmin() || !exists(cfg) || !(eq in get(cfg).data.get('m', {})) || get(cfg).data.m[eq].size() == 0
+          || request.auth.token.email.lower() in get(cfg).data.m[eq];
+    }
     // Histórico de programações
     function hpRead() { return isAdmin() || (hasMe() && me().active == true && canView(permsOf(me()), 'histprog')); }
     function hpOk(d, id) {
@@ -179,11 +186,11 @@ service cloud.firestore {
     // fotos = funcionalidade "foto" (quem tirou ou quem altera segmentos pode excluir); mensagens = funcionalidade "coment".
     match /rdo_dia/{rid} {
       allow read: if rdoRead();
-      allow create, update: if canDo('rdo', 'create') && featOk('rdo', 'seg') && rid.size() <= 140 && request.resource.data.id == rid;
+      allow create, update: if canDo('rdo', 'create') && featOk('rdo', 'seg') && rid.size() <= 140 && request.resource.data.id == rid && eqOk(rid);
       match /itens/{iid} {
         allow read: if rdoRead();
-        allow create, update: if canDo('rdo', 'create') && featOk('rdo', 'seg') && request.resource.data.v is string && request.resource.data.v.size() < 300000 && iid.size() <= 120;
-        allow delete: if canDo('rdo', 'create') && featOk('rdo', 'seg');
+        allow create, update: if canDo('rdo', 'create') && featOk('rdo', 'seg') && request.resource.data.v is string && request.resource.data.v.size() < 300000 && iid.size() <= 120 && eqOk(rid);
+        allow delete: if canDo('rdo', 'create') && featOk('rdo', 'seg') && eqOk(rid);
         // camada do RMP (campo r): também quem pode adicionar fotos, sem mexer no resto do segmento
         allow update: if featOk('rdo', 'foto') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['r', 'upd', 'por'])
                       && request.resource.data.r is string && request.resource.data.r.size() < 300000 && request.resource.data.por == request.auth.token.email;
