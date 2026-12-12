@@ -5239,11 +5239,16 @@ const PROD=(function(){
     if(window.RdoDB.val&&window.RdoDB.convSubscribe)window.RdoDB.convSubscribe(l=>{if(!l)return;CONV=l;pesRender()});
     if(window.RdoDB.pesSubscribe)window.RdoDB.pesSubscribe(l=>{if(!l)return;PES=l;pesRender();cmRenderKeep();try{rmRender()}catch(e){}});
     if(window.RdoDB.eqSubscribe)window.RdoDB.eqSubscribe(m=>{if(!m)return;window.__EQC=m;try{rdEqRender()}catch(e){}cmRenderKeep()})}
+  const devMot=e=>{const a=ASS[e.id]||{};for(const p of ['eng','enc','fis']){const x=a[p];if(x&&x.status==='devolvido')return `devolvido por ${x.devolvido_nome||PAPEL[p]}${x.devolvido_motivo?': '+x.devolvido_motivo:''}`}return ''};
   function rdOnList(){const l=rdoEff(RDRAW);RDOS=l;window.__RDOS=l;
     // situação dos segmentos enviados (aguardando, validado ou devolvido) volta para o RDO do aparelho
     try{let ch=false;for(const f of CM.fres){if(!f.envio)continue;const e=l.find(x=>x.id===f.envio.id);if(!e){if(RDSEEN.has(f.envio.id)){f.devolvido='RDO excluído pelo validador: lance de novo se foi executado';f.envio=null;ch=true}continue}const st=e.status||'aguardando';
       if(Array.isArray(e.segs)&&!e.segs.some(x=>x.sid===String(f.id))){f.devolvido='excluído do RDO enviado: lance de novo se foi executado';f.envio=null;ch=true;continue}
-        if(st==='devolvido'){f.devolvido=e.validacao_obs||'devolvido para correção';f.envio=null;f.campo=true;ch=true}else if(f.envio.st!==st){f.envio.st=st;ch=true}}if(ch)cmStore()}catch(e){}
+        if(st==='devolvido'){f.devolvido=e.validacao_obs||devMot(e)||'devolvido para correção';f.envio=null;f.campo=true;ch=true}else if(f.envio.st!==st){f.envio.st=st;ch=true}}
+      // drenos: o RDO devolvido (pelo validador ou por quem assina) libera os cards para correção e novo envio
+      for(const d of CM.drn||[]){if(!d.envio)continue;const e=l.find(x=>x.id===d.envio.id);if(!e)continue;const st=e.status||'aguardando';
+        if(st==='devolvido'){d.devolvido=e.validacao_obs||devMot(e)||'devolvido para correção';d.envio=null;ch=true}else if(d.envio.st!==st){d.envio.st=st;ch=true}}
+      if(ch)cmStore()}catch(e){}
     l.forEach(x=>RDSEEN.add(x.id));RES=null;rdRender();render();cmRender();rdcRender();pesRender();emit('prod',1)}
   // atualiza o formulário do RDO quando o cadastro de responsáveis muda, sem perder o foco de quem está digitando
   function cmRenderKeep(){const a=document.activeElement;if(a&&$('cmRoot')&&$('cmRoot').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;try{cmRender()}catch(e){}}
@@ -5735,6 +5740,7 @@ function drnCard(d,i){const lock=!!d.envio,dis=lock?' disabled':'',sm=drnTot([d]
       <div class="dn-tps" role="group" aria-label="Tipo do dreno ${i+1}">${tb('DR','Dreno raso','0,60 m')}${tb('DP','Dreno profundo','1,40 m')}</div>
       ${lock?'<span class="dn-tag">enviado</span>':`<button type="button" class="dn-x" data-dn="cut" data-i="${i}" aria-label="Cortar o dreno ${i+1} em dois segmentos" title="Cortar em dois segmentos (ex.: profundidades diferentes)">${IC.cut}</button><button type="button" class="dn-x" data-dn="del" data-i="${i}" aria-label="Excluir o dreno ${i+1}">✕</button>`}</div>
     <div class="dn-st">${phBtn(d.id)}${lock?'':`<button type="button" class="cm-fz${off?' off':''}" data-dn="ncort" data-i="${i}" aria-pressed="${!off}" title="${off?'Ainda não cortado: fora das contas. Toque quando for cortado.':'Cortado: entra nas contas. Toque para tirar da conta (ainda não cortado).'}">${off?'○ Ainda não cortado':'✓ Cortado'}</button>`}${rm?'<span class="dn-k-rmp">RMP · dreno fora do projeto</span>':''}${kcTag(d.classe)}${d.adic&&!rm&&!kcTag(d.classe)?`<span class="dn-tag">${d.prog?'fora do projeto':'fora da programação'}</span>`:''}</div>
+    ${d.devolvido&&!lock?`<p class="cm-dev" role="status">↩ ${esc(d.devolvido)}</p>`:''}
     <div class="dn-g3"><label>Estaca inicial<input data-dx="ini" data-i="${i}" inputmode="decimal" value="${esc(d.start||'')}"${dis}></label><label>Estaca final<input data-dx="fim" data-i="${i}" inputmode="decimal" value="${esc(dnFim(d))}"${dis}></label><label>Comprimento (m)<input data-dx="len" data-i="${i}" type="number" step="0.01" inputmode="decimal" value="${d.length??''}"${dis}></label></div>
     <div class="dn-g3"><label>Sentido<select data-dnf="direction" data-i="${i}"${dis}><option${d.direction!=='Decrescente'?' selected':''}>Crescente</option><option${d.direction==='Decrescente'?' selected':''}>Decrescente</option></select></label><label>Prof. corte (m)<input data-dnf="prof" data-i="${i}" type="number" step="0.01" min="0" inputmode="decimal" value="${dnProf(d)}"${dis}>${dnProfAlt(d)?`<small class="dn-alt">alterada · padrão ${fmt(DRN_PROF[tp],2)} m</small>`:''}</label><label>Larg. corte (m)<input data-dnf="larg" data-i="${i}" type="number" step="0.01" inputmode="decimal" value="${d.larg??''}" placeholder="${ph}"${dis}></label></div>
     <div class="dn-g3"><label class="dn-w3">Serial<input data-dnf="serial" data-i="${i}" value="${esc(d.serial||'')}" maxlength="40"${dis}></label></div>
@@ -6276,7 +6282,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
         :`<span class="rdc-ln"><button type="button" class="pd-b rd-v" data-rdlk="${esc(a.tok)}" data-p="${p}" data-e="${esc(e.id)}">Copiar link</button><a class="pd-b rd-v" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`RDO ${e.rel&&e.rel.numero||''} de ${brD(e.data)} (${e.equipe}) – assinatura do ${PAPEL[p]}: ${assUrl(a.tok)}`)}">WhatsApp</a></span>`):''}</td>`};
     let last='';box.innerHTML=rdcFil()+`<table class="cm-t rdc"><thead><tr><th>Equipe</th><th>Nº</th><th>Gerado</th><th>Engenheiro</th><th>Encarregado</th><th>Fiscal</th><th>Produção</th><th></th></tr></thead><tbody>${l.map(e=>{const a=ASS[e.id]||{},eng=a.eng&&a.eng.status==='assinado';
       const nD=l.filter(x=>x.data===e.data).length,DS=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
-      const d=e.data!==last?`<tr class="rdc-dia"><td colspan="8">📅 ${brD(e.data)}<span>${DS[new Date(e.data+'T12:00').getDay()]} · ${nD} RDO${nD>1?'s':''}</span></td></tr>`:'';last=e.data;
+      const d=e.data!==last?`<tr class="rdc-dia"><td colspan="8"><div class="rdc-dl">📅 ${brD(e.data)}<span>${DS[new Date(e.data+'T12:00').getDay()]} · ${nD} RDO${nD>1?'s':''}</span></div></td></tr>`:'';last=e.data;
       return `${d}<tr class="rdc-r"><td>${esc(EQ_CURTO(e.equipe||''))}<small>${esc(e.obra||'')}</small></td><td>${esc(e.rel&&e.rel.numero||'—')}</td><td>${ck(true,'gerado')}<small>${new Date(e.enviado_em||Date.now()).toLocaleDateString('pt-BR')}</small></td>${cel(e,'eng')}${cel(e,'enc')}${cel(e,'fis')}
         <td>${e.status==='devolvido'?'<span class="pd-erro">devolvido</span>':eng||e.status==='validado'?'<b style="color:#1E7A4C">no banco ✓</b>':'aguarda o engenheiro'}</td><td><span class="rdc-ln"><button type="button" class="pd-b rd-v" data-rdpdf="${esc(e.id)}">PDF</button>${dia()?`<button type="button" class="pd-b rd-v" data-rdfoto="${esc(e.id)}" title="Relatório fotográfico (PDF) do RDO do dia">Relatório fotográfico</button>`:''}${dia()?`<button type="button" class="pd-b rd-v" data-rddia="${esc(e.id)}" title="Abre o RDO compartilhado deste dia e equipe${rdAdm()?'':' (só o administrador altera)'}">RDO do dia</button>`:''}</span></td></tr>`}).join('')}</tbody></table>`}
   const rdcNome=e=>`${e.data}_${rdSlug(EQ_CURTO(e.equipe||''))}`;
@@ -6355,7 +6361,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       if(window.RdoDB.assCreate)await window.RdoDB.assCreate([{tok:tk.eng,papel:'eng',nome:sum.rel.eng,dep:null},{tok:tk.enc,papel:'enc',nome:sum.rel.encarregado,dep:tk.eng},{tok:tk.fis,papel:'fis',nome:sum.rel.fis,dep:tk.eng}]
         .map(o=>{const x=pesById(RL[o.papel+'P']);return {...o,...(x?{pessoa:x.id,nome:x.nome}:{}),tipo:'RDO',envio:id,pdf:tp,resumo,grupo:{eng:tk.eng,enc:tk.enc,fis:tk.fis}}}),{tok:tp,data:pdf,envio:id,lay:2},arq);
       store.set('rdoResp',Object.assign({},store.get('rdoResp',{})||{},{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||''}));
-      relSnap();for(const d of ex)d.envio={id,st:'aguardando'};CM.rel=Object.assign(relNew(),{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||''});cmStore();cmRender();
+      relSnap();for(const d of ex){d.envio={id,st:'aguardando'};delete d.devolvido}CM.rel=Object.assign(relNew(),{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||''});cmStore();cmRender();
       const m2=$('cmMsg');if(m2)m2.textContent=`RDO de dreno enviado: ${ex.length} dreno(s), ${fmt(T.dr+T.dp+T.sm,2)} m. Os links de assinatura estão na Central de assinaturas.`}
     catch(e){msg.textContent='Não foi possível enviar: '+(e.message||e)}}
   // envio do RDO de dreno (sem id): o mesmo para a prévia e para o envio
@@ -7138,7 +7144,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='12/12/2026 16:39';
+  const CUR_VER='12/12/2026 17:39';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
