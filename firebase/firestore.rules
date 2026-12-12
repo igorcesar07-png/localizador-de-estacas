@@ -235,7 +235,7 @@ service cloud.firestore {
     // contagem de fotos por aparelho (Fotos do app × enviadas ao banco): cada usuário grava só os próprios aparelhos; vê quem tem "Histórico de fotos"
     match /fotos_stats/{id} {
       allow read: if isAdmin() || (hasMe() && me().active == true && canView(permsOf(me()), 'fotohist'));
-      allow create, update: if hasMe() && me().active == true && id.size() <= 120 && id.matches(request.auth.uid + '_.*')
+      allow create, update: if (isAdmin() || (hasMe() && me().active == true)) && id.size() <= 120 && id.matches(request.auth.uid + '_.*')
                     && request.resource.data.uid == request.auth.uid && request.resource.data.por == request.auth.token.email
                     && request.resource.data.total is int && request.resource.data.nuvem is int && request.resource.data.total >= 0 && request.resource.data.nuvem >= 0;
       allow delete: if isAdmin();

@@ -2884,7 +2884,7 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
     const pc=(n,t)=>t?Math.floor(n/t*1000)/10:100,bar=(n,t)=>{const p=pc(n,t);return `<div class="fhu-bar ${p<50?'lo':p<90?'md':''}" role="img" aria-label="${p.toLocaleString('pt-BR')}% enviadas"><i><b style="width:${p}%"></b></i><span>${p.toLocaleString('pt-BR')}%</span></div>`};
     const qd=t=>{if(!t)return '—';const m=Math.round((Date.now()-t)/60000);return m<60?`há ${Math.max(1,m)} min`:m<1440?`há ${Math.round(m/60)} h`:`há ${Math.round(m/1440)} dia(s)`};
     $('fhUsrN').textContent=`${L.length} usuário(s) · ${T[0]} foto(s) · ${pc(T[1],T[0]).toLocaleString('pt-BR')}% enviadas`;
-    $('fhUsrT').innerHTML=L.length?`<ul class="fhu">${L.map(u=>`<li><div class="fhu-h"><b>${esc(u.nome)}</b><span>${u.nuvem} de ${u.total} enviadas${u.total-u.nuvem?` · <b class="fhu-f">faltam ${u.total-u.nuvem}</b>`:''}</span></div>${bar(u.nuvem,u.total)}<small>${u.dev.length>1?esc(u.dev.map(d=>`${d.disp||'aparelho'}: ${d.nuvem}/${d.total}`).join(' · ')):esc(u.dev[0].disp||'aparelho')} · atualizado ${qd(u.em)}</small></li>`).join('')}</ul>`
+    $('fhUsrT').innerHTML=L.length?`<ul class="fhu">${L.map(u=>`<li><div class="fhu-h"><b>${esc(u.nome)}</b><span>${u.total?`${u.nuvem} de ${u.total} enviadas${u.total-u.nuvem?` · <b class="fhu-f">faltam ${u.total-u.nuvem}</b>`:''}`:'sem fotos no app'}</span></div>${u.total?bar(u.nuvem,u.total):''}<small>${u.dev.length>1?esc(u.dev.map(d=>`${d.disp||'aparelho'}: ${d.nuvem}/${d.total}`).join(' · ')):esc(u.dev[0].disp||'aparelho')} · atualizado ${qd(u.em)}</small></li>`).join('')}</ul>`
       :'<p class="pd-note">Nenhum aparelho enviou a contagem ainda. Ela aparece quando cada usuário abrir o app (com internet) depois desta versão.</p>'}
   function init(){const h=new Date(),d=new Date(h.getTime()-6*864e5);$('fhDe').value=iso(d);$('fhAte').value=iso(h);
     ['fhDe','fhAte'].forEach(id=>$(id).addEventListener('change',sub));['fhEq','fhUs','fhRod','fhKa','fhKb','fhQ'].forEach(id=>$(id).addEventListener('input',render));
@@ -7210,7 +7210,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='12/12/2026 19:40';
+  const CUR_VER='12/12/2026 19:54';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
