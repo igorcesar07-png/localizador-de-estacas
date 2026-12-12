@@ -6656,14 +6656,21 @@ const PROD=(function(){
     if(window.RdoDB.pesSubscribe)window.RdoDB.pesSubscribe(l=>{if(!l)return;PES=l;pesRender();cmRenderKeep();try{rmRender()}catch(e){}});
     if(window.RdoDB.eqSubscribe)window.RdoDB.eqSubscribe(m=>{if(!m)return;window.__EQC=m;try{rdEqRender()}catch(e){}cmRenderKeep()})}
   const devMot=e=>{const a=ASS[e.id]||{};for(const p of ['eng','enc','fis']){const x=a[p];if(x&&x.status==='devolvido')return `devolvido por ${x.devolvido_nome||PAPEL[p]}${x.devolvido_motivo?': '+x.devolvido_motivo:''}`}return ''};
+  function relVolta(e){const o=e&&e.rel;if(!o)return false;const r=REL(),vz=v=>v==null||v===''||(Array.isArray(v)&&!v.length)||(typeof v==='object'&&!Array.isArray(v)&&!Object.keys(v).length);let m=false;
+    for(const k of Object.keys(relNew())){if(k==='hor'||k==='dest'||vz(o[k]))continue;if(vz(r[k])){r[k]=JSON.parse(JSON.stringify(o[k]));m=true}}
+    for(const [k,h] of Object.entries(o.hor||{}))if(h&&(h.i||h.f||h.o)){const c=r.hor[k];if(!c||!(c.i||c.f||c.o)){r.hor[k]={i:h.i||'',f:h.f||'',o:h.o||''};m=true}}
+    const dv=(o.dest||[]).filter(x=>x&&(x.l||x.c));if(dv.length&&!(r.dest||[]).some(x=>x&&(x.l||x.c))){r.dest=[0,1,2].map(i=>dv[i]?{l:dv[i].l||'',c:dv[i].c||''}:{l:'',c:''});m=true}
+    return m}
   function rdOnList(){const l=rdoEff(RDRAW);RDOS=l;window.__RDOS=l;
     // situação dos segmentos enviados (aguardando, validado ou devolvido) volta para o RDO do aparelho
-    try{let ch=false;for(const f of CM.fres){if(!f.envio)continue;const e=l.find(x=>x.id===f.envio.id);if(!e){if(RDSEEN.has(f.envio.id)){f.devolvido='RDO excluído pelo validador: lance de novo se foi executado';f.envio=null;ch=true}continue}const st=e.status||'aguardando';
+    try{let ch=false;const DEV=new Set();for(const f of CM.fres){if(!f.envio)continue;const e=l.find(x=>x.id===f.envio.id);if(!e){if(RDSEEN.has(f.envio.id)){f.devolvido='RDO excluído pelo validador: lance de novo se foi executado';f.envio=null;ch=true}continue}const st=e.status||'aguardando';
       if(Array.isArray(e.segs)&&!e.segs.some(x=>x.sid===String(f.id))){f.devolvido='excluído do RDO enviado: lance de novo se foi executado';f.envio=null;ch=true;continue}
-        if(st==='devolvido'){f.devolvido=e.validacao_obs||devMot(e)||'devolvido para correção';f.envio=null;f.campo=true;ch=true}else if(f.envio.st!==st){f.envio.st=st;ch=true}}
+        if(st==='devolvido'){f.devolvido=e.validacao_obs||devMot(e)||'devolvido para correção';f.envio=null;f.campo=true;ch=true;DEV.add(e)}else if(f.envio.st!==st){f.envio.st=st;ch=true}}
       // drenos: o RDO devolvido (pelo validador ou por quem assina) libera os cards para correção e novo envio
       for(const d of CM.drn||[]){if(!d.envio)continue;const e=l.find(x=>x.id===d.envio.id);if(!e)continue;const st=e.status||'aguardando';
-        if(st==='devolvido'){d.devolvido=e.validacao_obs||devMot(e)||'devolvido para correção';d.envio=null;ch=true}else if(d.envio.st!==st){d.envio.st=st;ch=true}}
+        if(st==='devolvido'){d.devolvido=e.validacao_obs||devMot(e)||'devolvido para correção';d.envio=null;ch=true;DEV.add(e)}else if(d.envio.st!==st){d.envio.st=st;ch=true}}
+      // informações gerais do RDO devolvido (horários, chuva, encarregado, observações, destinos…) voltam para o RDO, sem apagar o que já foi preenchido de novo
+      for(const e of DEV)if(relVolta(e))ch=true;
       if(ch)cmStore()}catch(e){}
     l.forEach(x=>RDSEEN.add(x.id));RES=null;rdRender();render();cmRender();rdcRender();pesRender();emit('prod',1)}
   // atualiza o formulário do RDO quando o cadastro de responsáveis muda, sem perder o foco de quem está digitando

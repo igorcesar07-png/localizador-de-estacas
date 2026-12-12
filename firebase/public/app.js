@@ -5240,14 +5240,21 @@ const PROD=(function(){
     if(window.RdoDB.pesSubscribe)window.RdoDB.pesSubscribe(l=>{if(!l)return;PES=l;pesRender();cmRenderKeep();try{rmRender()}catch(e){}});
     if(window.RdoDB.eqSubscribe)window.RdoDB.eqSubscribe(m=>{if(!m)return;window.__EQC=m;try{rdEqRender()}catch(e){}cmRenderKeep()})}
   const devMot=e=>{const a=ASS[e.id]||{};for(const p of ['eng','enc','fis']){const x=a[p];if(x&&x.status==='devolvido')return `devolvido por ${x.devolvido_nome||PAPEL[p]}${x.devolvido_motivo?': '+x.devolvido_motivo:''}`}return ''};
+  function relVolta(e){const o=e&&e.rel;if(!o)return false;const r=REL(),vz=v=>v==null||v===''||(Array.isArray(v)&&!v.length)||(typeof v==='object'&&!Array.isArray(v)&&!Object.keys(v).length);let m=false;
+    for(const k of Object.keys(relNew())){if(k==='hor'||k==='dest'||vz(o[k]))continue;if(vz(r[k])){r[k]=JSON.parse(JSON.stringify(o[k]));m=true}}
+    for(const [k,h] of Object.entries(o.hor||{}))if(h&&(h.i||h.f||h.o)){const c=r.hor[k];if(!c||!(c.i||c.f||c.o)){r.hor[k]={i:h.i||'',f:h.f||'',o:h.o||''};m=true}}
+    const dv=(o.dest||[]).filter(x=>x&&(x.l||x.c));if(dv.length&&!(r.dest||[]).some(x=>x&&(x.l||x.c))){r.dest=[0,1,2].map(i=>dv[i]?{l:dv[i].l||'',c:dv[i].c||''}:{l:'',c:''});m=true}
+    return m}
   function rdOnList(){const l=rdoEff(RDRAW);RDOS=l;window.__RDOS=l;
     // situação dos segmentos enviados (aguardando, validado ou devolvido) volta para o RDO do aparelho
-    try{let ch=false;for(const f of CM.fres){if(!f.envio)continue;const e=l.find(x=>x.id===f.envio.id);if(!e){if(RDSEEN.has(f.envio.id)){f.devolvido='RDO excluído pelo validador: lance de novo se foi executado';f.envio=null;ch=true}continue}const st=e.status||'aguardando';
+    try{let ch=false;const DEV=new Set();for(const f of CM.fres){if(!f.envio)continue;const e=l.find(x=>x.id===f.envio.id);if(!e){if(RDSEEN.has(f.envio.id)){f.devolvido='RDO excluído pelo validador: lance de novo se foi executado';f.envio=null;ch=true}continue}const st=e.status||'aguardando';
       if(Array.isArray(e.segs)&&!e.segs.some(x=>x.sid===String(f.id))){f.devolvido='excluído do RDO enviado: lance de novo se foi executado';f.envio=null;ch=true;continue}
-        if(st==='devolvido'){f.devolvido=e.validacao_obs||devMot(e)||'devolvido para correção';f.envio=null;f.campo=true;ch=true}else if(f.envio.st!==st){f.envio.st=st;ch=true}}
+        if(st==='devolvido'){f.devolvido=e.validacao_obs||devMot(e)||'devolvido para correção';f.envio=null;f.campo=true;ch=true;DEV.add(e)}else if(f.envio.st!==st){f.envio.st=st;ch=true}}
       // drenos: o RDO devolvido (pelo validador ou por quem assina) libera os cards para correção e novo envio
       for(const d of CM.drn||[]){if(!d.envio)continue;const e=l.find(x=>x.id===d.envio.id);if(!e)continue;const st=e.status||'aguardando';
-        if(st==='devolvido'){d.devolvido=e.validacao_obs||devMot(e)||'devolvido para correção';d.envio=null;ch=true}else if(d.envio.st!==st){d.envio.st=st;ch=true}}
+        if(st==='devolvido'){d.devolvido=e.validacao_obs||devMot(e)||'devolvido para correção';d.envio=null;ch=true;DEV.add(e)}else if(d.envio.st!==st){d.envio.st=st;ch=true}}
+      // informações gerais do RDO devolvido (horários, chuva, encarregado, observações, destinos…) voltam para o RDO, sem apagar o que já foi preenchido de novo
+      for(const e of DEV)if(relVolta(e))ch=true;
       if(ch)cmStore()}catch(e){}
     l.forEach(x=>RDSEEN.add(x.id));RES=null;rdRender();render();cmRender();rdcRender();pesRender();emit('prod',1)}
   // atualiza o formulário do RDO quando o cadastro de responsáveis muda, sem perder o foco de quem está digitando
@@ -7144,7 +7151,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='12/12/2026 17:39';
+  const CUR_VER='12/12/2026 17:43';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
