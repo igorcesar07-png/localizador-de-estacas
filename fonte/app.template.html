@@ -7038,12 +7038,17 @@ const PROD=(function(){
             T(L[i+j].cap,x,y+hs[j]+4,{s:7.4,c:[70,70,70],w:cw})});y+=rh+2}}
       y+=3}
     return {doc,n:done}}
+  // RDO e relatório fotográfico: no celular, compartilha o PDF com uma legenda curta (sem o endereço blob: que o WhatsApp mostrava)
+  window.__pdfOut=async(doc,name,texto)=>{const blob=doc.output('blob'),file=new File([blob],name,{type:'application/pdf'});
+    if(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:texto});return}catch(e){if(e&&e.name==='AbortError')return}}
+    doc.save(name)};
+  window.__pdfLeg=(tipo,data,eq)=>`${tipo} - Data ${(data||'').split('-').reverse().join('/')} - Equipe ${eq||''}`.trim();
   async function rdFotoPdf(){const D=dia();if(!D||!CM.rid){toast('O relatório fotográfico é do RDO compartilhado (aberto pelo Histórico de programações).',5000);return}
     const drn=isDrn(),items=drn?(CM.drn||[]):CM.fres;if(!items.length){toast('Sem segmentos no RDO.',4000);return}
     const L=items.map((it,k)=>({id:it.id,rmpc:!drn?it.rmpc:null,info:drn?[`Dreno ${k+1} · ${DRN_NOME[it.tipo]||''} (prof. ${fmt(dnProf(it),2)} m)`,`Estaca ${it.start} a ${dnFim(it)} · ${it.direction} · ${fmt(+it.length||0,2)} m · ${(it.sai||[]).length} saída(s)`,`Serial: ${it.serial||'—'}${it.obs?' · Obs.: '+it.obs:''}`]
         :[`Pano ${k+1} · ${it.solucao||'—'}${it.classe?' · '+it.classe:''}`,`Estaca ${cmXI(it)} a ${cmXF(it)} · ${it.direction} · ${LANE_N[it.lane]||''}`,`${fmt(it.length||0,2)} m × ${fmt(it.width||0,2)} m × ${fmt((it.thickness||0)*100,1)} cm · ${fmt(mas(it),2)} t · Serial: ${serOf(it)||'—'}`,...(it.rmp?[rmpTx(it)]:[]),...(CM.rdo&&CM.rdo[it.id]&&CM.rdo[it.id].obs?['Obs.: '+CM.rdo[it.id].obs]:[])]}));
     const {doc}=await fotoPdfBuild({sub:`${CM.job==='BR373'?'BR-373 · Bloco 04':'BR-277 · Blocos 02 e 03'} · ${brD(CM.date)} · ${EQ_CURTO(CM.equipe||'')}`,items:L,fotos:phAll()});
-    doc.save(`Relatorio-fotografico_${CM.date}_${rdSlug(EQ_CURTO(CM.equipe||''))}.pdf`);toast('Relatório fotográfico gerado.',4000)}
+    await window.__pdfOut(doc,`Relatorio-fotografico_${CM.date}_${rdSlug(EQ_CURTO(CM.equipe||''))}.pdf`,window.__pdfLeg('RF',CM.date,EQ_CURTO(CM.equipe||'')));toast('Relatório fotográfico gerado.',4000)}
   // campo digitado: salva e atualiza só saldo, indicadores e decisão (sem refazer a tela, para não perder o toque no próximo botão)
   function cmSoft(){cmStore();const root=$('cmRoot');if(!root)return;const tmp=document.createElement('div');tmp.innerHTML=cmAlert()+(CMTAB==='fres'?cmFresHtml():CMTAB==='rdo'?cmRdoHtml():cmAcoHtml());
     for(const sel of ['.cm-al','.cm-kpi','.cm-dec']){const a=[...root.querySelectorAll(sel)],b=[...tmp.querySelectorAll(sel)];a.forEach((el,i)=>{if(b[i]&&!el.contains(document.activeElement)){el.className=b[i].className;el.innerHTML=b[i].innerHTML}})}}
@@ -7557,7 +7562,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
   async function relPrev(){let d=$('rdPrevDlg');if(!d){d=document.createElement('div');d.id='rdPrevDlg';d.className='pd-dlg';document.body.appendChild(d)}
     d.innerHTML=`<div class="pd-dbox rd-prev" role="dialog" aria-modal="true" aria-labelledby="rdPrevT"><div class="rd-prev-h"><h3 id="rdPrevT">Prévia do RDO</h3><span class="pd-note">é assim que o RDO vai para assinatura</span><button type="button" class="pd-b" id="rdPrevDl">Baixar PDF</button><button type="button" class="pd-b pri" id="rdPrevX">Fechar</button></div><div id="rdPrevV" class="rd-prev-v"><p class="pd-note">Gerando a prévia…</p></div></div>`;
     d.hidden=false;const close=()=>{d.hidden=true;d.innerHTML=''};$('rdPrevX').onclick=close;d.onclick=e=>{if(e.target===d)close()};
-    try{const e=isDrn()?drnEnvio():relEnvio(null),doc=await rdoPdf(e,{});$('rdPrevDl').onclick=()=>doc.save(`RDO_${e.data}_${EQ_CURTO(e.equipe||'').replace(/\W+/g,'_')}_previa.pdf`);
+    try{const e=isDrn()?drnEnvio():relEnvio(null),doc=await rdoPdf(e,{});$('rdPrevDl').onclick=()=>window.__pdfOut(doc,`RDO_${e.data}_${EQ_CURTO(e.equipe||'').replace(/\W+/g,'_')}_previa.pdf`,window.__pdfLeg('RDO',e.data,EQ_CURTO(e.equipe||'')));
       const v=$('rdPrevV');await loadS('lib/pdf.min.js',()=>!!window.pdfjsLib);window.pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';
       const pdf=await window.pdfjsLib.getDocument({data:new Uint8Array(doc.output('arraybuffer'))}).promise;v.innerHTML='';
       for(let n=1;n<=pdf.numPages;n++){const pg=await pdf.getPage(n),vp0=pg.getViewport({scale:1}),w=Math.min(2000,(v.clientWidth||900)*2),vp=pg.getViewport({scale:w/vp0.width});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.className='rd-prev-pg';c.setAttribute('aria-label','Página '+n+' do RDO');v.appendChild(c);await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}}
@@ -7696,7 +7701,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     const {doc,n}=await fotoPdfBuild({sub:`${e.obra||''} · ${brD(e.data)} · ${EQ_CURTO(e.equipe||'')} · ${e.rel&&e.rel.numero||''}`,items,fotos:data.fotos,quiet});
     return {doc,n,name:`Relatorio-fotografico_${rdcNome(e)}.pdf`}}
   async function rdcFotoSave(id,b){const e=RDOS.find(x=>x.id===id);if(!e)return;if(b)b.disabled=true;
-    try{const r=await rdcFoto(e);if(!r){toast('Este RDO não tem RDO compartilhado com fotos (gerado antes dele ou por arquivo).',6000);return}r.doc.save(r.name);toast('Relatório fotográfico gerado.',4000)}
+    try{const r=await rdcFoto(e);if(!r){toast('Este RDO não tem RDO compartilhado com fotos (gerado antes dele ou por arquivo).',6000);return}await window.__pdfOut(r.doc,r.name,window.__pdfLeg('RF',e.data,EQ_CURTO(e.equipe||'')));toast('Relatório fotográfico gerado.',4000)}
     catch(x){toast('Não foi possível gerar o relatório fotográfico: '+(x.message||x),6000)}finally{if(b)b.disabled=false}}
   // ZIP dos RDOs filtrados: uma pasta por dia e, dentro, uma por equipe, com o PDF do RDO e o relatório fotográfico
   async function rdcZip(){const L=rdcList(),m=$('rdcZipMsg'),b=$('rdcZip');if(!L.length)return;
@@ -7738,7 +7743,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
         'Engenheiro':st(e,'eng'),'Encarregado':st(e,'enc'),'Fiscal':st(e,'fis'),'Produção':e.status==='devolvido'?'devolvido':((ASS[e.id]||{}).eng||{}).status==='assinado'||e.status==='validado'?'no banco':'aguarda o engenheiro'}});
     const ws=window.XLSX.utils.json_to_sheet(rows);ws['!cols']=Object.keys(rows[0]).map(k=>({wch:Math.max(10,k.length+2,...rows.map(r=>String(r[k]).length+1).slice(0,200))}));ws['!autofilter']={ref:ws['!ref']};
     const wb=window.XLSX.utils.book_new();window.XLSX.utils.book_append_sheet(wb,ws,'RDOs');const ds=L.map(e=>e.data).sort();window.XLSX.writeFile(wb,`Relatorio_RDOs_${ds[0]}_a_${ds[ds.length-1]}.xlsx`)}
-  async function rdcPdf(id){const e=RDOS.find(x=>x.id===id);if(!e)return;try{const d=await rdoPdf(e,ASS[id]||{});d.save(`RDO_${e.rel&&e.rel.numero||''}_${e.data}_${EQ_CURTO(e.equipe||'').replace(/\W+/g,'_')}.pdf`)}catch(x){toast('Não foi possível gerar o PDF: '+(x.message||x))}}
+  async function rdcPdf(id){const e=RDOS.find(x=>x.id===id);if(!e)return;try{const d=await rdoPdf(e,ASS[id]||{});await window.__pdfOut(d,`RDO_${e.rel&&e.rel.numero||''}_${e.data}_${EQ_CURTO(e.equipe||'').replace(/\W+/g,'_')}.pdf`,window.__pdfLeg('RDO',e.data,EQ_CURTO(e.equipe||'')))}catch(x){toast('Não foi possível gerar o PDF: '+(x.message||x))}}
   // envio do RDO de dreno: mesmo fluxo de assinaturas; drenos e saídas em metros (sem massa)
   async function drnSend(RL,msg){const ex=dnConta(CM.drn),nc=(CM.drn||[]).filter(d=>!d.envio&&d.naoCort).length;if(!ex.length){msg.textContent=nc?`Nenhum dreno cortado a enviar (${nc} marcado(s) como ainda não cortado).`:'Nenhum dreno a enviar.';return}
     const bad=ex.find(d=>!(d.length>0)||cmPos(d.start)==null);if(bad){msg.textContent=`Confira a estaca inicial e o comprimento do dreno ${bad.start||''}.`;return}
