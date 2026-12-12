@@ -2732,7 +2732,13 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
   // API única: qualquer página que precise de foto (Controle de RMPs, Levantamentos de bota-espera e de patologias) usa esta tela,
   // com o mesmo GPS, estaca, layout e marcas-d'água; o que mudar aqui vale para todas
   window.FotoGeo={tirar:({rotulo,voltar,esconder,semEstaca})=>new Promise((res,rej)=>{const hid=esconder&&!esconder.hidden?esconder:null;if(hid)hid.hidden=true;const show=()=>{if(hid)setTimeout(()=>{hid.hidden=false},350)};
-    window.__fotoAlvo={rotulo:rotulo||'Foto',semEstaca:!!semEstaca,cb:async b=>{location.hash=voltar;show();res(b)},cancel:()=>{location.hash=voltar;show();rej(new Error('cancelado'))},abort:()=>{show();rej(new Error('cancelado'))}};location.hash='#foto'})};
+    window.__fotoAlvo={rotulo:rotulo||'Foto',semEstaca:!!semEstaca,cb:async b=>{location.hash=voltar;show();res(b)},cancel:()=>{location.hash=voltar;show();rej(new Error('cancelado'))},abort:()=>{show();rej(new Error('cancelado'))}};location.hash='#foto'}),
+    // foto escolhida da galeria do celular em outra tela (RDO, RMP): guarda também em Fotos do app e sobe para o banco geral de fotos (Histórico de fotos)
+    guardar:async(blob,o)=>{o=o||{};if(!blob)return;try{const nm=String(o.name||blob.name||'foto.jpg'),sz=blob.size||0;
+      if((await DB.all()).some(r=>r.name===nm&&r.blob&&r.blob.size===sz))return;
+      let W=0,H=0;try{const bm=await createImageBitmap(blob);W=bm.width;H=bm.height;bm.close&&bm.close()}catch(e){}
+      await DB.add({name:nm,blob,t:o.t||blob.lastModified||Date.now(),saved:true,stake:o.stake||null,rod:o.rod||null,lote:o.lote||null,sent:o.sent||'',faixa:o.faixa||'',note:o.note||'',w:W,h:H});
+      setTimeout(()=>{try{fgSync()}catch(e){}},1500);try{galCount()}catch(e){}}catch(e){}}};
   function shoot(){if(!can('foto','create')&&!window.__fotoAlvo){msg('warn','Sem permissão.',' Seu usuário pode ver a câmera, mas não gravar fotos.');return}const now=Date.now();if(busy||now-lastShot<700||!video.videoWidth||!stream)return;lastShot=now;
     const date=new Date(),W=video.videoWidth,H=video.videoHeight;const frame=document.createElement('canvas');frame.width=W;frame.height=H;frame.getContext('2d').drawImage(video,0,0,W,H);
     const fl=$('fFlash');fl.classList.add('go');requestAnimationFrame(()=>requestAnimationFrame(()=>fl.classList.remove('go')));
@@ -5592,7 +5598,10 @@ const PROD=(function(){
         try{const blob=await window.FotoGeo.tirar({rotulo:segLbl(seg),voltar:'#rdo',esconder:d,semEstaca:true});setTimeout(()=>toCls([{blob,u:URL.createObjectURL(blob)}]),400)}
         catch(x){if(!/cancelado/.test(x&&x.message||''))toast('Não foi possível usar a câmera: '+(x.message||x),6000)}return}
       if(b.dataset.gal){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.multiple=true;inp.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';document.body.appendChild(inp);
-        inp.onchange=()=>{const fs=[...inp.files];inp.remove();if(fs.length)toCls(fs.map(f=>({blob:f,u:URL.createObjectURL(f)})))};inp.click()}}}
+        inp.onchange=()=>{const fs=[...inp.files];inp.remove();if(fs.length){toCls(fs.map(f=>({blob:f,u:URL.createObjectURL(f)})));rdGuardaGal(fs,seg)}};inp.click()}}}
+  // fotos da galeria do celular usadas no RDO: também vão para Fotos do app e para o banco geral de fotos
+  function rdGuardaGal(fs,seg,rot){if(!window.FotoGeo||!window.FotoGeo.guardar)return;const f=CM.fres.find(x=>String(x.id)===String(seg))||(CM.drn||[]).find(x=>String(x.id)===String(seg));
+    for(const b of fs)window.FotoGeo.guardar(b,{stake:f&&f.start||null,sent:f?(f.direction==='Decrescente'?'Decrescente':'Crescente'):'',faixa:f&&f.lane?(LANE_N[f.lane]||''):'',note:`RDO ${brD(CM.date)} · ${EQ_CURTO(CM.equipe||'')}${rot?' · '+rot:''}`})}
   // mensagens e comentários do RDO (geral ou de um segmento)
   function msgDlg(){const D=dia();if(!D||!CM.rid)return;let d=$('cmMsgDlg');if(!d){d=document.createElement('div');d.id='cmMsgDlg';d.className='pd-dlg';document.body.appendChild(d)}
     let segSel='';const segs=[...CM.fres.map(f=>String(f.id)),...(CM.drn||[]).map(x=>String(x.id))];
@@ -5916,7 +5925,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       if(b.dataset.app){const k=b.dataset.app;if(!window.__rmPickApp||!window.FotoGeo){alert('As fotos do app não estão disponíveis neste aparelho.');return}
         window.__rmPickApp(`RMP · ${k==='espessura'?'foto da espessura (linha)':'foto da patologia'}`,l=>{const bl=l.map(x=>x.blob).filter(Boolean);if(bl.length)addBlobs(k,bl)});return}
       if(b.dataset.gal){const k=b.dataset.gal,inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.multiple=true;inp.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';document.body.appendChild(inp);
-        inp.onchange=()=>{const fs=[...(inp.files||[])];setTimeout(()=>inp.remove(),1000);if(fs.length)addBlobs(k,fs)};inp.click()}};
+        inp.onchange=()=>{const fs=[...(inp.files||[])];setTimeout(()=>inp.remove(),1000);if(fs.length){addBlobs(k,fs);rdGuardaGal(fs,fid,'RMP '+k)}};inp.click()}};
     draw()}
   function cmCut(i){const f0=CM.fres[i];const grp=f0.origem?CM.fres.filter(x=>x.origem&&x.origem.id===f0.origem.id):[f0];const o=f0.origem||{id:cmId(),start:f0.start,length:f0.length,thickness:f0.espProjeto!=null?f0.espProjeto:f0.thickness,solucao:f0.solucao||'',acr:'final'};
     const segs=grp.map(x=>({xi:cmPos(cmXI(x)),length:x.length,thickness:x.thickness,width:x.width,id:x.id}));
@@ -7174,7 +7183,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='12/12/2026 18:52';
+  const CUR_VER='12/12/2026 18:56';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
