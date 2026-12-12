@@ -332,7 +332,11 @@ await t('RDO: configuração só o administrador grava',()=>assertFails(setDoc(d
   await t('Histórico de fotos: não grava em nome de outro usuário',()=>assertFails(setDoc(doc(V,'fotos_geo','fgver_1'),{...F('fgver_1'),uid:'fgver',por:'ver@x.com'})));
   await t('Histórico de fotos: quem tem a página vê as fotos de todos',async()=>{await assertSucceeds(getDoc(doc(V,'fotos_geo','fgcam_1')));await assertSucceeds(getDocs(query(collection(V,'fotos_geo'),where('t','>=',0))))});
   await t('Histórico de fotos: sem a página não lista as fotos dos outros',()=>assertFails(getDocs(query(collection(C,'fotos_geo'),where('t','>=',0)))));
-  await t('Histórico de fotos: só "excluir" (ou o autor) apaga',async()=>{await assertFails(deleteDoc(doc(V,'fotos_geo','fgcam_1')));await assertSucceeds(deleteDoc(doc(X,'fotos_geo','fgcam_1')))})}
+  await t('Histórico de fotos: só "excluir" (ou o autor) apaga',async()=>{await assertFails(deleteDoc(doc(V,'fotos_geo','fgcam_1')));await assertSucceeds(deleteDoc(doc(X,'fotos_geo','fgcam_1')))});
+  const S=o=>({uid:'fgcam',por:'cam@x.com',nome:'Cam',dev:'d1',disp:'iPhone',total:10,nuvem:7,em:1,...o});
+  await t('Fotos por usuário: o aparelho grava a própria contagem',()=>assertSucceeds(setDoc(doc(C,'fotos_stats','fgcam_d1'),S({}))));
+  await t('Fotos por usuário: não grava a contagem de outro usuário',()=>assertFails(setDoc(doc(V,'fotos_stats','fgcam_d2'),S({}))));
+  await t('Fotos por usuário: quem tem "Histórico de fotos" lê; quem não tem, não',async()=>{await assertSucceeds(getDocs(collection(V,'fotos_stats')));await assertFails(getDocs(collection(C,'fotos_stats')))})}
 await env.cleanup();
 const ok=results.filter(r=>r[0]==='OK').length;
 const txt=`Regras do Firestore: ${ok}/${results.length} testes OK\n\n`+results.map(r=>r.join('  ')).join('\n')+'\n';

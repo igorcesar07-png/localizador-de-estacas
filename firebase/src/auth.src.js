@@ -310,6 +310,9 @@ onAuthStateChanged(auth,async user=>{
         sub:(cb,de,ate)=>onSnapshot(query(collection(db,'fotos_geo'),where('t','>=',de),where('t','<',ate)),s=>cb(s.docs.map(d=>({...d.data(),id:d.id}))),e=>cb(null,e)),
         del:async f=>{if(f.path)try{await deleteObject(sRef(stg,f.path))}catch(e){}await deleteDoc(doc(db,'fotos_geo',f.id))},
         img:stGet,
+        // contagem por aparelho: fotos em "Fotos do app" e quantas já subiram para o banco geral
+        stat:o=>setDoc(doc(db,'fotos_stats',`${user.uid}_${String(o.dev).slice(0,40)}`),{uid:user.uid,por:user.email,nome,dev:String(o.dev).slice(0,40),disp:String(o.disp||'').slice(0,120),total:Math.max(0,Math.round(o.total)),nuvem:Math.max(0,Math.round(o.nuvem)),ult:o.ult||null,em:Date.now()}),
+        stats:cb=>onSnapshot(collection(db,'fotos_stats'),s=>cb(s.docs.map(d=>({...d.data(),id:d.id}))),e=>cb(null,e)),
         // fotos grandes do RDO ainda no Firestore (para o botão do administrador)
         migrarRdo:()=>isAdm&&window.RdoDB&&window.RdoDB.dia?window.RdoDB.dia.migrar:null}}
     // histórico de programações: resumo (lista) + dados completos (lidos ao abrir), gravados juntos
