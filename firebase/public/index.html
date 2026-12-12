@@ -1287,6 +1287,26 @@ table.an-t td small{color:var(--muted)}table.an-t tr.an-on td{background:color-m
 @media (max-width:900px){#pRel .vgrid{grid-template-columns:1fr}}
 #pRel .rprodsum{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;padding:8px 16px;font-size:13px;background:var(--surface);border-bottom:1px solid var(--line)}#pRel .rprodsum .bad{color:#B42318}
 #pProd,#pRmp,#pRdo,#pRdc{display:flex;flex-direction:column;background:var(--ground);color:var(--ink)}#pProd .topbar,#pRmp .topbar,#pRdo .topbar,#pRdc .topbar{background:var(--plate);color:var(--plate-ink)}#pProd .cwrap,#pRmp .cwrap,#pRdo .cwrap,#pRdc .cwrap{max-width:1280px}
+#pPano{display:flex;flex-direction:column;background:var(--ground);color:var(--ink)}#pPano .topbar{background:var(--plate);color:var(--plate-ink)}#pPano .cwrap{max-width:1100px}
+.rdd .rdd-f>.fld{flex:1 1 180px}.rdd-open{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface-2);margin-bottom:6px}.rdd-open small{color:var(--muted);font-size:12.5px}
+.rdd-ok{color:var(--ok,#15803D)}.rdd-w{color:var(--warn,#B45309)}.rdd-e{color:var(--bad,#B91C1C)}
+.rdd-res{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px;margin-top:6px}.rdd-res>div{display:flex;flex-direction:column;gap:2px}.rdd-res small{color:var(--muted);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.rdd-res ul,.rdd-arql{list-style:none;margin:0;padding:0;display:grid;gap:6px}.rdd-res li,.rdd-arql li{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.rdd-arql li span:first-child{display:flex;flex-direction:column}.rdd-arql small{color:var(--muted);font-size:12.5px}
+.rdd-ab{display:flex;gap:6px}.rdd-aqui{margin:0;font-weight:700}.rdd-arq{margin-top:10px}.rdd-arq summary{cursor:pointer;font-weight:700;padding:6px 0}
+.pr-here{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}.pr-here b{font:700 28px var(--cond)}.pr-here span{color:var(--muted);font-size:13.5px;flex:1 1 200px}
+.pr-plist{display:grid;gap:8px;margin-top:10px}.pr-pb{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:10px;padding:8px 10px;cursor:pointer;min-height:52px;font:500 14px var(--body)}
+.pr-pb span{display:flex;flex-direction:column;flex:1;min-width:0}.pr-pb small{color:var(--muted);font-size:12.5px}.pr-pb em{font-style:normal;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.pr-sol{display:inline-block;font:700 13px var(--body);border-radius:6px;padding:3px 8px;min-width:44px;text-align:center}
+.pr-dh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.pr-dh h2{margin:0 0 6px}.pr-dsub{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px}
+.pr-dinfo{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px;margin:12px 0 4px}.pr-dinfo div{display:flex;flex-direction:column}.pr-dinfo small{color:var(--muted);font-size:12px}.pr-dinfo p{grid-column:1/-1}
+.pr-rec{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:6px}.pr-rec.exc{opacity:.55}.pr-rec p{margin:0;font-size:14px;white-space:normal}
+.pr-rh{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.pr-tp{font:700 12px var(--body);border-radius:999px;padding:2px 9px;background:var(--surface-2);border:1px solid var(--line)}.pr-pend{color:var(--warn,#B45309);font-weight:600}
+.pr-lk{border:0;background:none;color:inherit;text-decoration:underline;font:600 13px var(--body);cursor:pointer;padding:4px 0}
+.pr-fts{display:flex;flex-wrap:wrap;gap:6px}.pr-th{position:relative;display:inline-block;border:1px solid var(--line);border-radius:8px;overflow:hidden;padding:0;background:var(--surface-2);cursor:pointer;width:72px;height:72px}
+.pr-th img{width:100%;height:100%;object-fit:cover;display:block}.pr-th button{position:absolute;top:2px;right:2px;border:0;border-radius:999px;width:24px;height:24px;background:rgba(0,0,0,.65);color:#fff;cursor:pointer}
+.pr-chk{display:inline-flex;align-items:center;gap:6px;font-size:13.5px}.pr-del{color:var(--bad);border-color:var(--bad)}
+.pr-imgbox{width:min(1000px,96vw)}.pr-imgbox img{max-width:100%;max-height:72vh;object-fit:contain;align-self:center}
+#prEd textarea{min-height:90px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font:500 15px var(--body);padding:8px 10px}
 .rd-extb{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--plate-ink) 35%,transparent);background:transparent;color:var(--plate-ink);font:700 12.5px var(--body);cursor:pointer;white-space:nowrap}.rd-extb:hover{background:color-mix(in srgb,var(--plate-ink) 12%,transparent)}
 #rdExtDlg .rd-ext{max-width:760px;width:calc(100vw - 24px);max-height:calc(100vh - 40px);overflow:auto}.rd-ext-h{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:6px}.rd-ext-h h3{margin:0}#rdExtDlg .card{box-shadow:none;margin:10px 0}
 .pd-c{padding:14px 16px}.pd-c h2{margin:0 0 10px;font:800 13px/1 var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
@@ -1978,6 +1998,7 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
       <a href="#localizacao" data-page="localizacao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Localização estaca<small>Estaca atual pelo GPS</small></span></a>
       <a href="#mapa" data-page="@map" data-k="estacas br-277 br-373 b2 b3 b4 bloco"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Mapa de soluções<small>BR-277 B2+B3 · BR-373 B4</small></span></a>
       <a href="#foto" data-page="foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Foto georreferenciada<small>Câmera com coordenadas e estaca</small></span></a>
+      <a href="#panoreg" data-page="panoreg" data-k="registros pano segmento fotos banco inspecao historico do pano"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/><path d="M13 14h5M13 17h3"/></svg><span>Registros por pano<small>Informações e fotos de cada pano</small></span></a>
       <a href="#levbe" data-page="@lev" data-k="bota-espera bota espera patologias panelas marcos do trecho rotatorias entradas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l1 2h3v15H5V6h3z"/><path d="M9 11h6M9 15h4"/></svg><span>Levantamentos<small>Bota-espera · patologias · marcos</small></span></a>
     </div></section>
     <section class="ngrp" data-g="prog"><button type="button" class="ngh" aria-expanded="true">Programação<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="ngb">
@@ -2000,7 +2021,7 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
     </div></section>
     <p class="nnone" id="navNone" hidden>Nenhuma página encontrada.</p>
   </div>
-  <div class="dfoot">Versão 11/12/2026 18:34 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
+  <div class="dfoot">Versão 12/12/2026 06:25 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
 </nav>
 <template id="menuIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></template>
 
@@ -2318,6 +2339,47 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
     </div>
   </div>
 </section>
+<section class="page" id="pPano" data-page="panoreg" hidden>
+  <div class="topbar"><button class="menuBtn" type="button" data-menu aria-label="Abrir menu"></button><h1>Registros por pano</h1></div>
+  <div class="cscroll"><div class="cwrap pr-wrap">
+    <div class="card pd-c"><h2>Você está em</h2>
+      <div class="pr-here"><b id="prHSt">—</b><span id="prHRod">Aguardando GPS</span><button type="button" class="pd-b" id="prGps">Ligar GPS</button></div>
+      <div class="pr-plist" id="prHere"></div>
+    </div>
+    <div class="card pd-c"><h2>Buscar pano</h2>
+      <div class="pd-f"><div class="fld"><label for="prObra">Obra</label><select id="prObra"></select></div>
+        <div class="fld"><label for="prKm">Estaca ou km <em>(ex.: 236+300)</em></label><input id="prKm" inputmode="text" autocomplete="off" placeholder="236+300"></div>
+        <div class="fld pd-q"><label for="prTag">ou código do pano <em>(ex.: 236-F1-C-02)</em></label><input id="prTag" autocomplete="off"></div></div>
+      <div class="pd-acts"><button type="button" class="pd-b pri" id="prBusca">Buscar</button><button type="button" class="pd-b" id="prComReg">Panos com registros</button></div>
+      <p class="pd-note" id="prBMsg"></p>
+      <div class="pr-plist" id="prRes"></div>
+    </div>
+    <div class="card pd-c" id="prDet" hidden>
+      <div class="pr-dh"><div><h2 id="prDT">Pano</h2><div class="pr-dsub" id="prDSub"></div></div><button type="button" class="pd-b" id="prDX" aria-label="Fechar pano">✕</button></div>
+      <div class="pr-dinfo" id="prDInfo"></div>
+      <div class="pd-acts"><button type="button" class="pd-b pri" id="prNovo" data-acl="panoreg:create">+ Novo registro</button><button type="button" class="pd-b" id="prDXls">Excel do pano</button><button type="button" class="pd-b" id="prDZip">Fotos do pano (ZIP)</button></div>
+      <div id="prDList"></div>
+    </div>
+    <div class="card pd-c"><h2>Banco de registros</h2>
+      <div class="pd-f"><div class="fld"><label for="prFObra">Obra</label><select id="prFObra"><option value="ALL">Todas</option></select></div>
+        <div class="fld"><label for="prFTipo">Tipo</label><select id="prFTipo"><option value="ALL">Todos</option></select></div>
+        <div class="fld"><label for="prFDe">De</label><input id="prFDe" type="date"></div><div class="fld"><label for="prFAte">Até</label><input id="prFAte" type="date"></div>
+        <div class="fld pd-q"><label for="prFQ">Busca <em>(pano, texto, autor)</em></label><input id="prFQ" type="search" autocomplete="off"></div></div>
+      <div class="pd-acts"><label class="pr-chk"><input type="checkbox" id="prFExc"> Mostrar excluídos</label><button type="button" class="pd-b" id="prXls">Excel</button><button type="button" class="pd-b" id="prZip">Fotos (ZIP por pano)</button><span class="pd-note" id="prN"></span></div>
+      <div id="prList"></div>
+    </div>
+  </div></div>
+</section>
+<div class="pd-dlg" id="prEd" hidden><div class="pd-dbox" role="dialog" aria-modal="true" aria-labelledby="prEdT">
+  <h3 id="prEdT">Novo registro</h3><div class="pd-note" id="prEdP"></div>
+  <div class="pd-f"><div class="fld"><label for="prEdTipo">Tipo</label><select id="prEdTipo"></select></div><div class="fld"><label for="prEdData">Data</label><input id="prEdData" type="date"></div></div>
+  <div class="fld"><label for="prEdTxt">Informações</label><textarea id="prEdTxt" rows="4" maxlength="4000" placeholder="O que foi visto, feito ou medido neste pano"></textarea></div>
+  <div class="pr-fts" id="prEdFts"></div>
+  <div class="pd-acts"><button type="button" class="pd-b" id="prEdCam">Tirar foto</button><label class="pd-b">Escolher fotos<input id="prEdFile" type="file" accept="image/*" multiple hidden></label></div>
+  <p class="pd-note" id="prEdMsg"></p>
+  <div class="pd-acts"><button type="button" class="pd-b pri" id="prEdOk">Salvar</button><button type="button" class="pd-b" id="prEdX">Cancelar</button><button type="button" class="pd-b pr-del" id="prEdDel" hidden>Excluir registro</button></div>
+</div></div>
+<div class="pd-dlg" id="prImg" hidden><div class="pd-dbox pr-imgbox" role="dialog" aria-modal="true" aria-label="Foto do registro"><img id="prImgI" alt="Foto do registro"><p class="pd-note" id="prImgT"></p><div class="pd-acts"><a class="pd-b" id="prImgD" download>Baixar</a><button type="button" class="pd-b" id="prImgX">Fechar</button></div></div></div>
 <div class="modal" id="lpEd" hidden role="dialog" aria-modal="true" aria-labelledby="lpEdT">
   <div class="mbox lv-edb"><h2 id="lpEdT">Ocorrência</h2><p class="msub" id="lpEdInfo"></p>
     <div class="mgrid">
@@ -2338,6 +2400,13 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
 <section class="page" id="pRdo" data-page="rdo" hidden>
   <div class="topbar"><button class="menuBtn" type="button" data-menu aria-label="Abrir menu"></button><h1>RDO</h1><button type="button" class="rd-extb" id="rdExtBtn" aria-label="App Controle de Massa externo" title="App Controle de Massa externo (vínculo e envio de arquivo)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg><span>App externo</span></button></div>
   <div class="cscroll"><div class="cwrap" id="rdRoot">
+    <div class="card pd-c rdd" id="rddCard"><h2>RDO do dia</h2>
+      <div id="rddCur"></div>
+      <div class="pd-f rdd-f"><div class="fld"><label for="rddData">Data</label><input id="rddData" type="date"></div><div class="fld"><label for="rddEq">Equipe</label><select id="rddEq"></select></div></div>
+      <div class="pd-acts"><button type="button" class="pd-b pri" id="rddBusca">Buscar RDO</button><button type="button" class="pd-b" id="rddHoje">RDO de hoje</button></div>
+      <div id="rddRes"></div>
+      <details class="rdd-arq"><summary>RDOs guardados neste aparelho <b id="rddArqN"></b></summary><div id="rddArq"></div></details>
+    </div>
     <div class="card pd-c cm-card"><h2 id="cmH2">Controle de massa</h2>
       <p class="pd-note" id="cmIntro">Fresagem, RDO da aplicação e acompanhamento do CBUQ do dia. Os dados ficam salvos neste aparelho a cada alteração (funciona sem internet) e, no fim do dia, <b>Enviar o RDO do dia</b> grava no banco do app e alimenta a conferência da Produção executada.</p>
       <div id="cmRoot"></div></div>
@@ -2767,10 +2836,10 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
 
 <script src="lib/leaflet.js"></script>
 <script src="lib/leaflet-rotate-src.js"></script>
-<script>window.APP_BUILD="20261211213429";</script>
-<script src="native.js?v=20261211213429"></script>
-<script src="firebase-config.js?v=20261211213429"></script>
-<script src="auth.js?v=20261211213429"></script>
+<script>window.APP_BUILD="20261212092514";</script>
+<script src="native.js?v=20261212092514"></script>
+<script src="firebase-config.js?v=20261212092514"></script>
+<script src="auth.js?v=20261212092514"></script>
 
 </body>
 </html>

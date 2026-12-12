@@ -54,6 +54,14 @@ service cloud.firestore {
           && d.fotos is list && d.fotos.size() <= 30 && d.audios is list && d.audios.size() <= 30;
     }
     function patRead() { return isAdmin() || (hasMe() && me().active == true && canView(permsOf(me()), 'levpat')); }
+    // Registros por pano: informação + fotos por pano/segmento do projeto
+    function panoOk(d) {
+      return d.id is string && d.id.size() <= 80 && d.k in ['277', 'B4'] && d.pano is string && d.pano.size() <= 60
+          && d.tipo in ['INSPECAO', 'EXECUCAO', 'PATOLOGIA', 'MEDICAO', 'OBSERVACAO'] && d.data is string && d.data.size() == 10
+          && d.texto is string && d.texto.size() <= 4000 && d.criado_em is int && d.criado_por is string && d.excluido is bool
+          && d.fotos is list && d.fotos.size() <= 12;
+    }
+    function panoRead() { return isAdmin() || (hasMe() && me().active == true && canView(permsOf(me()), 'panoreg')); }
     function rmpRead() { return isAdmin() || (hasMe() && me().active == true && (canView(permsOf(me()), 'rmp') || canView(permsOf(me()), 'producao'))); }
     function rmpOk(d, id) {
       return d.id == id && d.id is string && d.id.size() <= 80 && d.seg is string && d.fotos is map && d.patologias is list && d.patologias.size() <= 10
@@ -73,7 +81,7 @@ service cloud.firestore {
     function anyView(p) {
       return canView(p, 'localizacao') || canView(p, 'mapa') || canView(p, 'mapab4') || canView(p, 'calculadora')
           || canView(p, 'analise') || canView(p, 'marcos') || canView(p, 'foto') || canView(p, 'relatorios')
-          || canView(p, 'levbe') || canView(p, 'levpat') || canView(p, 'producao') || canView(p, 'rmp') || canView(p, 'rdo');
+          || canView(p, 'levbe') || canView(p, 'levpat') || canView(p, 'producao') || canView(p, 'rmp') || canView(p, 'rdo') || canView(p, 'panoreg');
     }
     function activeWithAccess() { return hasMe() && me().active == true && anyView(permsOf(me())); }
     function emailKey() { return request.auth.token.email.lower(); }
@@ -151,6 +159,28 @@ service cloud.firestore {
       allow read: if patRead();
       allow create: if (canDo('levpat', 'create') || canDo('levpat', 'edit')) && request.resource.data.id == id
                     && request.resource.data.tipo in ['foto', 'audio'] && request.resource.data.data is string && request.resource.data.data.size() < 1000000
+                    && request.resource.data.reg is string && request.resource.data.criado_por == request.auth.token.email;
+      allow update, delete: if false;
+    }
+    // Registros por pano: mesmas regras do levantamento de patologias (cria em nome próprio; o autor corrige;
+    // "editar" corrige registros de outros sem excluir; "excluir" só marca a exclusão). Nunca apaga o documento.
+    match /pano_registros/{id} {
+      allow read: if panoRead();
+      allow create: if canDo('panoreg', 'create') && panoOk(request.resource.data) && request.resource.data.id == id
+                    && request.resource.data.criado_por == request.auth.token.email && request.resource.data.excluido == false;
+      allow update: if panoOk(request.resource.data) && request.resource.data.id == id
+                    && request.resource.data.criado_por == resource.data.criado_por && request.resource.data.criado_em == resource.data.criado_em
+                    && ((canDo('panoreg', 'create') && resource.data.criado_por == request.auth.token.email)
+                        || (canDo('panoreg', 'edit') && request.resource.data.excluido == resource.data.excluido)
+                        || (canDo('panoreg', 'delete') && request.resource.data.diff(resource.data).affectedKeys()
+                              .hasOnly(['excluido', 'excluido_em', 'excluido_por', 'excluido_motivo', 'atualizado_em', 'atualizado_por'])));
+      allow delete: if false;
+    }
+    // fotos comprimidas dos registros por pano (um documento por foto, até ~700 KB)
+    match /pano_registros_midia/{id} {
+      allow read: if panoRead();
+      allow create: if (canDo('panoreg', 'create') || canDo('panoreg', 'edit')) && request.resource.data.id == id
+                    && request.resource.data.tipo == 'foto' && request.resource.data.data is string && request.resource.data.data.size() < 1000000
                     && request.resource.data.reg is string && request.resource.data.criado_por == request.auth.token.email;
       allow update, delete: if false;
     }
@@ -381,7 +411,7 @@ service cloud.firestore {
     }
     match /base/b4 {
       allow read: if isAdmin() || (hasMe() && me().active == true && (canView(permsOf(me()), 'mapab4') || canView(permsOf(me()), 'calculadora') || canView(permsOf(me()), 'analise') || canView(permsOf(me()), 'marcos')
-                    || canView(permsOf(me()), 'localizacao') || canView(permsOf(me()), 'foto') || canView(permsOf(me()), 'levbe') || canView(permsOf(me()), 'levpat')));
+                    || canView(permsOf(me()), 'localizacao') || canView(permsOf(me()), 'foto') || canView(permsOf(me()), 'levbe') || canView(permsOf(me()), 'levpat') || canView(permsOf(me()), 'panoreg')));
       allow write: if isAdmin();
     }
 

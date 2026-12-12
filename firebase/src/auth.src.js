@@ -26,6 +26,7 @@ export const PAGES=[
   {k:'marcos',t:'Marcos do trecho',acts:['view','create','edit','delete'],help:{view:'Ver o mapa com bota-esperas, rotatórias, perímetros urbanos, entradas, água outorgada e observações',create:'Adicionar e importar marcos',edit:'Editar e reposicionar marcos',delete:'Excluir marcos'}},
   {k:'levbe',t:'Levantamento de Bota-Espera',acts:['view','create','edit','delete'],help:{view:'Ver a página, a lista de registros e exportar Excel/CSV',create:'Registrar bota-esperas (e complementar ou desfazer os próprios registros)',edit:'Corrigir e complementar registros de qualquer usuário',delete:'Excluir registros de qualquer usuário (exclusão lógica)'}},
   {k:'levpat',t:'Levantamento de Patologias',acts:['view','create','edit','delete'],help:{view:'Ver a página, a lista de ocorrências e exportar Excel/CSV',create:'Registrar panelas (e complementar ou desfazer as próprias ocorrências)',edit:'Corrigir e complementar ocorrências de qualquer usuário',delete:'Excluir ocorrências de qualquer usuário (exclusão lógica)'}},
+  {k:'panoreg',t:'Registros por pano',acts:['view','create','edit','delete'],help:{view:'Ver a página, os registros e as fotos de cada pano e exportar Excel/ZIP',create:'Registrar informações e fotos nos panos (e corrigir os próprios registros)',edit:'Corrigir registros de qualquer usuário',delete:'Excluir registros de qualquer usuário (exclusão lógica)'}},
   {k:'foto',t:'Foto georreferenciada',acts:['view','create','delete'],help:{view:'Abrir a câmera e a galeria',create:'Tirar e gravar fotos (as fotos também vão para o Histórico de fotos)',delete:'Excluir fotos'}},
   {k:'fotohist',t:'Histórico de fotos',acts:['view','delete'],help:{view:'Ver as fotos georreferenciadas de todos os usuários, por dia, equipe, km ou usuário',delete:'Excluir fotos do histórico (de qualquer usuário)'}},
   {k:'producao',t:'Produção executada',acts:['view','create'],help:{view:'Ver os segmentos executados importados da planilha de produção, as pendências e o histórico de importações',create:'Vincular a pasta da planilha (monitoramento automático) e importar o arquivo manualmente'},
@@ -238,7 +239,7 @@ async function ensureUserDoc(user){const ref=doc(db,'users',user.uid);let s;
 
 async function loadBase(id='r08'){const s=await fresh(doc(db,'base',id),'base:'+id,sigBase,id==='seriais'?3000:5000);if(!s.exists())return null;const d=s.data();return {data:JSON.parse(d.json),version:d.version||'',updatedAt:d.updatedAt}}
 // BR-373 B4: base separada, entregue só a quem tem a aba liberada (ver firestore.rules)
-async function loadB4(isAdm,perms){const v=k=>!!(perms[k]&&perms[k].view);if(!isAdm&&!(v('mapab4')||v('calculadora')||v('analise')||v('marcos')||v('localizacao')||v('foto')||v('levbe')||v('levpat')))return null;try{return await loadBase('b4')}catch(e){console.log('base B4: '+(e.code||e.message));return null}}
+async function loadB4(isAdm,perms){const v=k=>!!(perms[k]&&perms[k].view);if(!isAdm&&!(v('mapab4')||v('calculadora')||v('analise')||v('marcos')||v('localizacao')||v('foto')||v('levbe')||v('levpat')||v('panoreg')))return null;try{return await loadBase('b4')}catch(e){console.log('base B4: '+(e.code||e.message));return null}}
 function startApp(){if(window.__appStarted)return;window.__appStarted=true;const s=document.createElement('script');s.src='app.js?v='+(window.APP_BUILD||'');s.onload=()=>{closeGate();decorateDrawer()};
   s.onerror=()=>gate('<div class="gmsg bad">Não foi possível carregar o aplicativo. Verifique a conexão e tente de novo.</div>');document.body.appendChild(s)}
 function decorateDrawer(){const d=document.querySelector('#drawer .dfoot');if(!d||$('duser'))return;const a=window.ACL;const box=document.createElement('div');box.id='duser';box.className='duser';
@@ -319,7 +320,9 @@ onAuthStateChanged(auth,async user=>{
         save:(sum,data)=>{const b=writeBatch(db);b.set(doc(db,C,sum.id),sum);b.set(doc(db,CD,sum.id),data);return track(b.commit())},
         // sem rede: lê direto do cache local do Firestore (sem esperar o tempo-limite do servidor)
         get:async id=>{const r=doc(db,CD,id);let s;if(navigator.onLine===false){try{s=await getDocFromCache(r)}catch(e){return null}}else{try{s=await getDoc(r)}catch(e){try{s=await getDocFromCache(r)}catch(_){throw e}}}return s.exists()?s.data():null},
-        remove:(id,patch)=>track(updateDoc(doc(db,C,id),patch))}}
+        remove:(id,patch)=>track(updateDoc(doc(db,C,id),patch)),
+        // programações de um dia (busca do RDO do dia), sem assinar a lista inteira
+        byDate:async d=>{const q=query(collection(db,C),where('data','==',d));let s;try{s=await getDocs(q)}catch(e){return []}return s.docs.map(x=>({...x.data(),id:x.id}))}}}
     // levantamento de patologias: mesmo modelo do levantamento de bota-espera, coleções próprias
     const pp=window.ACL.perms.levpat||{};
     if(isAdm||pp.view){const C='levantamento_patologias',CM='levantamento_patologias_midia';
@@ -327,6 +330,14 @@ onAuthStateChanged(auth,async user=>{
         save:r=>track(setDoc(doc(db,C,r.id),r)),
         saveMedia:m=>track(setDoc(doc(db,CM,m.id),{...m,criado_por:user.email})),
         getMedia:async id=>{const s=await getDoc(doc(db,CM,id));return s.exists()?s.data():null}}}
+    // registros por pano/segmento do projeto: informações + fotos comprimidas (mesmo modelo do levantamento de patologias); nada é apagado
+    const pnr=window.ACL.perms.panoreg||{};
+    if(isAdm||pnr.view){const C='pano_registros',CM='pano_registros_midia';
+      window.PanoDB={subscribe:cb=>onSnapshot(collection(db,C),{includeMetadataChanges:true},s=>cb(s.docs.map(d=>({...d.data(),id:d.id,__pend:d.metadata.hasPendingWrites}))),e=>cb(null,e)),
+        save:r=>track(setDoc(doc(db,C,r.id),r)),
+        saveMedia:m=>track(setDoc(doc(db,CM,m.id),{...m,criado_por:user.email})),
+        getMedia:async id=>{const r=doc(db,CM,id);let s;try{s=await getDoc(r)}catch(e){try{s=await getDocFromCache(r)}catch(_){throw e}}return s.exists()?s.data():null},
+        me:{email:user.email,nome:(ud&&ud.name)||user.displayName||user.email}}}
     // produção executada (planilha "Acompanhamento de produção"): 3 documentos de dados + 1 de status; lê quem usa o app, grava quem pode importar
     {const PIDS=['producao_meta','producao_b23','producao_b4','producao_status','producao_notas'],pcan=isAdm||!!(window.ACL.perms.producao&&window.ACL.perms.producao.create),ncan=pcan||!!(window.ACL.perms.rmp&&window.ACL.perms.rmp.create);
       window.ProdDB={subscribe:cb=>{const us=PIDS.map(id=>onSnapshot(doc(db,'base',id),s=>cb(id,s.exists()?s.data():null),e=>cb(id,null,e)));return ()=>us.forEach(u=>u())},
@@ -454,6 +465,9 @@ onAuthStateChanged(auth,async user=>{
             load:async rid=>{let s=await getDoc(R(rid));if(s.exists()&&s.data().ali)s=await getDoc(R(rid=s.data().ali));if(!s.exists())return null;
               const [it,ft]=await Promise.all([getDocs(collection(R(rid),'itens')),getDocs(collection(R(rid),'fotos'))]);
               return {rid,h:s.data().h||{},itens:it.docs.map(d=>({...d.data(),id:d.id})),fotos:ft.docs.map(d=>({...d.data(),id:d.id}))}},
+            // "Salvar agora": espera a fila de gravações chegar ao servidor (ou o tempo-limite, sem internet)
+            estado:()=>{try{return syncState()}catch(e){return null}},
+            sync:async(ms=8000)=>{if(navigator.onLine===false)return false;try{await Promise.race([waitForPendingWrites(db),new Promise((_,rj)=>setTimeout(()=>rj(new Error('tempo')),ms))]);return true}catch(e){return false}},
             mover:(alvo,novo,h)=>{if(!canSeg)return Promise.reject(new Error('sem permissão para alterar o RDO'));const b=writeBatch(db),em=Date.now();
               b.set(R(novo),{id:novo,ali:alvo,upd:em,por:user.email},{merge:true});b.set(R(alvo),{id:alvo,...(h?{h}:{}),upd:em,por:user.email},{merge:true});return track(b.commit())}}})(),
         can:isAdm||!!prd.create,val:isAdm||!!prd.edit,admin:isAdm}}

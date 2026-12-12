@@ -166,6 +166,32 @@ await t('Patologias: foto da ocorrência é gravada e lida',async()=>{await asse
   await assertSucceeds(getDoc(doc(lp('lpver'),'levantamento_patologias_midia','pm1')))});
 await t('Patologias: só com a página lê as estacas do Lote 04',()=>assertSucceeds(getDoc(doc(lp('lpver'),'base','b4'))));
 
+
+// Registros por pano (coleção nova)
+await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
+  const U=(id,email,perms)=>setDoc(doc(d,'users',id),{email,name:id,profile:null,custom:true,perms,active:true,invited:true});
+  await U('prreg','prreg@x.com',{panoreg:{view:true,create:true}});await U('prreg2','prreg2@x.com',{panoreg:{view:true,create:true}});
+  await U('pred','pred@x.com',{panoreg:{view:true,edit:true}});await U('prdel','prdel@x.com',{panoreg:{view:true,delete:true}});await U('prver','prver@x.com',{panoreg:{view:true}});
+});
+const PNR=(id,by,o={})=>({id,v:1,k:'277',obra:'BR-277',pano:'200-F1-C-3',sol:'FR5',sentido:'C',faixa:'F1',est_ini:'200+000',est_fim:'200+100',tipo:'INSPECAO',texto:'',data:'2026-12-12',
+  estaca:'200+040',lat:-25.1,lon:-50.1,acc:4,fotos:[],criado_em:1760000000000,criado_por:by,criado_por_nome:'U',excluido:false,excluido_em:null,excluido_por:null,excluido_motivo:null,atualizado_em:1760000000000,atualizado_por:by,...o});
+const pr=(u)=>ctx(u,u+'@x.com');
+await t('Registros por pano: quem registra cria o próprio registro',()=>assertSucceeds(setDoc(doc(pr('prreg'),'pano_registros','r1'),PNR('r1','prreg@x.com'))));
+await t('Registros por pano: não cria em nome de outro usuário',()=>assertFails(setDoc(doc(pr('prreg'),'pano_registros','r2'),PNR('r2','prreg2@x.com'))));
+await t('Registros por pano: só visualizar não cria',()=>assertFails(setDoc(doc(pr('prver'),'pano_registros','r3'),PNR('r3','prver@x.com'))));
+await t('Registros por pano: tipo desconhecido não grava',()=>assertFails(setDoc(doc(pr('prreg'),'pano_registros','r4'),PNR('r4','prreg@x.com',{tipo:'QUALQUER'}))));
+await t('Registros por pano: quem tem a página lê',()=>assertSucceeds(getDoc(doc(pr('prver'),'pano_registros','r1'))));
+await t('Registros por pano: só com Patologias não lê',()=>assertFails(getDoc(doc(lp('lpver'),'pano_registros','r1'))));
+await t('Registros por pano: o autor corrige',()=>assertSucceeds(setDoc(doc(pr('prreg'),'pano_registros','r1'),PNR('r1','prreg@x.com',{texto:'trinca na borda'}))));
+await t('Registros por pano: outro usuário só com "registrar" não altera',()=>assertFails(setDoc(doc(pr('prreg2'),'pano_registros','r1'),PNR('r1','prreg@x.com',{texto:'x'}))));
+await t('Registros por pano: "editar" corrige registro alheio',()=>assertSucceeds(setDoc(doc(pr('pred'),'pano_registros','r1'),PNR('r1','prreg@x.com',{texto:'corrigido'}))));
+await t('Registros por pano: "excluir" só marca a exclusão',async()=>{await assertFails(setDoc(doc(pr('prdel'),'pano_registros','r1'),PNR('r1','prreg@x.com',{texto:'y',excluido:true})));
+  await assertSucceeds(updateDoc(doc(pr('prdel'),'pano_registros','r1'),{excluido:true,excluido_em:1760000001000,excluido_por:'prdel@x.com',excluido_motivo:'EXCLUIDO',atualizado_em:1760000001000,atualizado_por:'prdel@x.com'}))});
+await t('Registros por pano: o documento nunca é apagado',()=>assertFails(deleteDoc(doc(admin,'pano_registros','r1'))));
+await t('Registros por pano: foto é gravada e lida',async()=>{await assertSucceeds(setDoc(doc(pr('prreg'),'pano_registros_midia','rm1'),{id:'rm1',reg:'r1',tipo:'foto',mime:'image/jpeg',data:'data:image/jpeg;base64,AAAA',bytes:3,criado_em:1,criado_por:'prreg@x.com'}));
+  await assertSucceeds(getDoc(doc(pr('prver'),'pano_registros_midia','rm1')))});
+await t('Registros por pano: foto não é apagada',()=>assertFails(deleteDoc(doc(pr('prreg'),'pano_registros_midia','rm1'))));
+await t('Registros por pano: só com a página lê a base e as estacas do Lote 04',async()=>{await assertSucceeds(getDoc(doc(pr('prver'),'base','r08')));await assertSucceeds(getDoc(doc(pr('prver'),'base','b4')))});
 // Histórico de programações
 await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
   const U=(id,email,perms)=>setDoc(doc(d,'users',id),{email,name:id,profile:null,custom:true,perms,active:true,invited:true});
