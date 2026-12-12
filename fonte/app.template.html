@@ -721,7 +721,9 @@ table.an-t td small{color:var(--muted)}table.an-t tr.an-on td{background:color-m
 .fnuvem{margin-left:auto;margin-right:8px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);color:#fff;border-radius:999px;padding:5px 10px;font:600 12px/1.2 inherit;cursor:pointer}.fnuvem.pend{background:#8a5a00}
 .fhgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}@media(max-width:760px){.fhgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .fhgrp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.fhgrp span{font-size:13px;color:var(--muted,#667);margin-right:4px}.fhgrp button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;font:600 13px inherit;cursor:pointer;color:inherit}.fhgrp button[aria-pressed="true"]{background:var(--ink,#141715);color:#fff;border-color:transparent}
-.fhg{margin:14px 0}.fhg>summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:baseline;padding:8px 2px;border-bottom:1px solid var(--line)}.fhg>summary::-webkit-details-marker{display:none}.fhg>summary b{font-size:15px}.fhg>summary small{color:var(--muted,#667)}
+.fhg{margin:14px 0}.fhs{margin:6px 0 6px 12px;border-left:3px solid #C9D2CE;padding-left:10px}.fhs>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 2px}.fhs>summary::-webkit-details-marker{display:none}.fhs>summary::before,.fhg>summary::before{content:'▸';color:var(--muted,#667);width:12px}.fhs[open]>summary::before,.fhg[open]>summary::before{content:'▾'}.fhs>summary b{font-size:14.5px}.fhs>summary small{color:var(--muted,#667)}
+.fhseg{margin-left:auto;min-height:36px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface,#fff);font:600 13px var(--body);color:var(--ink);cursor:pointer}.fhseg[aria-pressed="true"]{background:var(--ink,#141715);color:#fff;border-color:var(--ink,#141715)}
+.fhsg{margin:10px 0 4px}.fhsg>h4{margin:0 0 6px;font:700 13.5px var(--body)}.fhsg>h4 small{font-weight:500;color:var(--muted,#667);margin-left:6px}.fhg>summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:baseline;padding:8px 2px;border-bottom:1px solid var(--line)}.fhg>summary::-webkit-details-marker{display:none}.fhg>summary b{font-size:15px}.fhg>summary small{color:var(--muted,#667)}
 .fhgr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding-top:10px}.fhc{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card,#fff);cursor:pointer;padding:0;text-align:left;color:inherit;font:inherit}
 .fhc img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#ddd}.fhc span{display:block;padding:6px 8px;font-size:12px;line-height:1.35}.fhc span b{font-size:13px}
 .fhbox{max-width:min(960px,96vw)}.fhimg img{display:block;max-width:100%;max-height:70vh;margin:0 auto;border-radius:8px;background:#ddd}.rdeq-r{display:grid;grid-template-columns:minmax(160px,220px) 1fr minmax(180px,260px);gap:8px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.rdeq-ch{display:flex;flex-wrap:wrap;gap:6px}.rdeq-c{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px}.rdeq-c button{border:0;background:transparent;cursor:pointer;color:inherit;width:22px;height:22px}@media(max-width:700px){.rdeq-r{grid-template-columns:1fr}}.dn-w3{grid-column:1/-1}.dn-g3{align-items:start}
@@ -4294,7 +4296,27 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
   const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const p2=n=>String(n).padStart(2,'0'),iso=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
   const DIAS=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
-  let FOTOS=[],UNS=null,GRP=store.get('fhGrp','dia'),VIS=null;const ABERTO=new Set();
+  let FOTOS=[],UNS=null,GRP=store.get('fhGrp','dia'),VIS=null;const ABERTO=new Set(),SEGON=new Set();
+  // segmento do projeto onde está a foto: estaca + sentido + faixa → pano da solução (código e estacas de início e fim)
+  const SEGC=new Map();function segOf(f){const ck=[f.rod,f.stake,f.sent,f.faixa].join('|');if(SEGC.has(ck))return SEGC.get(ck);let r;
+    try{if(!f.stake)r={k:'zz',t:'Sem estaca',o:1e12};else{const b4=rodOf(f)==='373',D=b4?(window.__SRC_B4&&window.__SRC_B4.Data):Data,pk=D&&D.parseKm(f.stake);
+      const side=/^D/i.test(f.sent||'')?'D':'C',fx=String(f.faixa||''),grp=/acost/i.test(fx)?'AC':/2|3/.test(fx)?'F23':'F1';
+      if(!D||!pk||pk.s==null)r={k:'e'+f.stake,t:`Estaca ${f.stake}`,o:9e11};
+      else{const R=D.R,N=R.length;let i=Math.max(0,Math.min(N-1,Math.floor((pk.s-R[0][3])/20)));while(i>0&&R[i][3]>pk.s)i--;while(i+1<N&&R[i+1][3]<=pk.s)i++;
+        const L=D.LANES.findIndex(l=>l.grp===grp&&l.side===side),id=L>=0&&D.PANO_AT?D.PANO_AT[L][i]:-1,P=id>=0?D.PANOS[id]:null,sd=side==='D'?'Decrescente':'Crescente',fxn=D.GRP?D.GRP[grp]:grp;
+        r=P?{k:`p${b4?4:2}_${P.id}`,t:`${P.code||'—'} · ${R[P.i0][0]} a ${D.endName(P.i1)}`,sub:`${sd} · ${fxn}`,o:(b4?1e7:0)+R[P.i0][3]}
+          :{k:`s${b4?4:2}_${R[i][5]}_${side}_${grp}`,t:`Sem solução de projeto · km ${R[i][5]}`,sub:`${sd} · ${fxn}`,o:(b4?1e7:0)+R[i][3]+0.5}}}}catch(e){r={k:'zz',t:f.stake?'Estaca '+f.stake:'Sem estaca',o:1e12}}
+    SEGC.set(ck,r);return r}
+  // dentro de um dia: equipes; dentro de uma equipe: dias. Cada linha tem o botão "Segmento" que subdivide as fotos por segmento
+  const diaG=f=>{const d=new Date(f.t);return {k:'d'+iso(d),t:`${DIAS[d.getDay()]}, ${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()}`,o:-new Date(iso(d)+'T00:00').getTime()}};
+  const eqG=f=>({k:'q'+(f.equipe||''),t:f.equipe||'Sem equipe',o:f.equipe?0:1});
+  const agrupa=(l,fn)=>{const G=new Map();for(const f of l){const g=fn(f);if(!G.has(g.k))G.set(g.k,{...g,l:[]});G.get(g.k).l.push(f)}return [...G.values()].sort((a,b)=>(a.o-b.o)||String(a.t).localeCompare(String(b.t),'pt-BR'))};
+  const cntTx=l=>{const us=new Set(l.map(f=>f.uid)).size;return `${l.length} foto${l.length===1?'':'s'} · ${us} usuário${us===1?'':'s'}`};
+  function subFotos(l,key){if(!SEGON.has(key))return `<div class="fhgr">${l.map(card).join('')}</div>`;
+    return agrupa(l,segOf).map(g=>`<div class="fhsg"><h4>Segmento: ${esc(g.t)}<small>${g.l.length} foto${g.l.length===1?'':'s'}${g.sub?' · '+esc(g.sub):''}</small></h4><div class="fhgr">${g.l.slice().sort((a,b)=>a.t-b.t).map(card).join('')}</div></div>`).join('')}
+  function subHtml(g){const fn=GRP==='dia'?eqG:diaG,nm=GRP==='dia'?'equipe':'dia';
+    return agrupa(g.l,fn).map(c=>{const key=g.k+'/'+c.k,ab=ABERTO.has(key),on=SEGON.has(key);
+      return `<details class="fhs" data-k="${esc(key)}"${ab?' open':''}><summary><b>${esc(c.t)}</b><small>${cntTx(c.l)}</small><button type="button" class="fhseg" data-seg="${esc(key)}" aria-pressed="${on}" title="${on?'Mostrar as fotos sem separar por segmento':'Separar as fotos deste '+nm+' por segmento'}">${on?'✓ ':''}Segmento</button></summary><div class="fhin">${ab?subFotos(c.l,key):''}</div></details>`}).join('')}
   const kmOf=f=>{const m=/^(\d+)\+/.exec(f.stake||'');return m?+m[1]:null},posOf=f=>{const m=/^(\d+)\+(\d+)/.exec(f.stake||'');return m?+m[1]*1000+ +m[2]:Infinity};
   const rodOf=f=>/373/.test(f.rod||'')?'373':/277/.test(f.rod||'')?'277':'';
   const nrm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -4309,7 +4331,10 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
   function init(){const h=new Date(),d=new Date(h.getTime()-6*864e5);$('fhDe').value=iso(d);$('fhAte').value=iso(h);
     ['fhDe','fhAte'].forEach(id=>$(id).addEventListener('change',sub));['fhEq','fhUs','fhRod','fhKa','fhKb','fhQ'].forEach(id=>$(id).addEventListener('input',render));
     document.querySelectorAll('[data-fhg]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.fhg===GRP));b.onclick=()=>{GRP=b.dataset.fhg;store.set('fhGrp',GRP);ABERTO.clear();document.querySelectorAll('[data-fhg]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render()}});
-    $('fhList').addEventListener('click',e=>{const c=e.target.closest('[data-fh]');if(c)ver(c.dataset.fh)});
+    $('fhList').addEventListener('click',e=>{const sb=e.target.closest('[data-seg]');if(sb){e.preventDefault();e.stopPropagation();const key=sb.dataset.seg,on=!SEGON.has(key);on?SEGON.add(key):SEGON.delete(key);sb.setAttribute('aria-pressed',on);sb.textContent=(on?'✓ ':'')+'Segmento';
+        const d=sb.closest('details.fhs'),l=subOf(key);if(d&&l){ABERTO.add(key);d.open=true;d.querySelector(':scope>.fhin').innerHTML=subFotos(l,key)}return}
+      const c=e.target.closest('[data-fh]');if(c)ver(c.dataset.fh)});
+    $('fhList').addEventListener('toggle',e=>{const d=e.target;if(!(d.matches&&d.matches('details.fhs')))return;const key=d.dataset.k;if(d.open){ABERTO.add(key);const box=d.querySelector(':scope>.fhin');if(box&&!box.children.length){const l=subOf(key);if(l)box.innerHTML=subFotos(l,key)}}else ABERTO.delete(key)},true);
     $('fhList').addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.fhg')){if(d.open)ABERTO.add(d.dataset.k);else ABERTO.delete(d.dataset.k)}},true);
     $('fhClose').onclick=()=>{$('fhDlg').hidden=true};$('fhDlg').addEventListener('click',e=>{if(e.target===$('fhDlg'))$('fhDlg').hidden=true});
     const F=window.FotoDB;$('fhAdm').hidden=!(F&&F.migrarRdo&&F.migrarRdo());
@@ -4344,8 +4369,9 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
     const first=G.length?G[0].k:null;
     $('fhList').innerHTML=G.map(g=>{const us=new Set(g.l.map(f=>f.uid)).size,ks=g.l.map(kmOf).filter(k=>k!=null),aberto=ABERTO.has(g.k)||(ABERTO.size===0&&g.k===first)||G.length<=3;
       return `<details class="fhg" data-k="${esc(g.k)}"${aberto?' open':''}><summary><b>${esc(g.t)}</b><small>${g.l.length} foto${g.l.length===1?'':'s'} · ${us} usuário${us===1?'':'s'}${GRP!=='km'&&ks.length?` · km ${Math.min(...ks)}${Math.max(...ks)!==Math.min(...ks)?' a '+Math.max(...ks):''}`:''}</small></summary>
-        <div class="fhgr">${aberto?g.l.map(card).join(''):''}</div></details>`}).join('');
-    $('fhList').querySelectorAll('details.fhg').forEach(d=>d.addEventListener('toggle',()=>{const gg=G.find(x=>x.k===d.dataset.k),box=d.querySelector('.fhgr');if(d.open&&gg&&!box.children.length)box.innerHTML=gg.l.map(card).join('')}))}
+        ${GRP==='dia'||GRP==='equipe'?`<div class="fhin">${aberto?subHtml(g):''}</div>`:`<div class="fhgr">${aberto?g.l.map(card).join(''):''}</div>`}</details>`}).join('');
+    RG=G;$('fhList').querySelectorAll('details.fhg').forEach(d=>d.addEventListener('toggle',()=>{const gg=G.find(x=>x.k===d.dataset.k),box=d.querySelector(':scope>.fhin,:scope>.fhgr');if(d.open&&gg&&box&&!box.children.length)box.innerHTML=box.classList.contains('fhin')?subHtml(gg):gg.l.map(card).join('')}))}
+  let RG=[];const subOf=key=>{const i=key.indexOf('/'),g=RG.find(x=>x.k===key.slice(0,i));if(!g)return null;const fn=GRP==='dia'?eqG:diaG;return g.l.filter(f=>fn(f).k===key.slice(i+1))};
   function card(f){const d=new Date(f.t);return `<button type="button" class="fhc" data-fh="${esc(f.id)}"><img loading="lazy" src="${esc(f.th||'')}" alt="Foto ${esc(f.stake||'')}"><span><b>${esc(f.stake||'sem estaca')}</b>${f.faixa||f.sent?` · ${esc([f.faixa,f.sent].filter(Boolean).join(' · '))}`:''}<br>${p2(d.getDate())}/${p2(d.getMonth()+1)} ${p2(d.getHours())}:${p2(d.getMinutes())} · ${esc(f.nome||f.por||'')}${GRP!=='equipe'&&f.equipe?'<br>'+esc(f.equipe):''}</span></button>`}
   function ver(id){const f=(VIS||FOTOS).find(x=>x.id===id)||FOTOS.find(x=>x.id===id);if(!f)return;const d=new Date(f.t),F=window.FotoDB;
     $('fhT').textContent=`${f.stake||'Sem estaca'}${f.rod?' · '+f.rod:''}`;$('fhImg').src=f.th||'';const im=new Image();im.onload=()=>{if($('fhT').textContent.startsWith(f.stake||'Sem'))$('fhImg').src=f.url};im.src=f.url;
