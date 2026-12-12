@@ -813,7 +813,7 @@ table.an-t td small{color:var(--muted)}table.an-t tr.an-on td{background:color-m
 .pd-dbox{background:var(--surface);color:var(--ink);border-radius:14px;padding:16px;width:min(520px,100%);max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:10px}.pd-dbox h3{margin:0}.pd-dbox textarea{width:100%;box-sizing:border-box}.pd-nl{margin:0;padding-left:18px;font-size:13px}.pd-erro{color:#B42318}.pd-atencao{color:#8A5300}.pd-info{color:var(--muted)}.pd-ok{color:#1E7A4C;font-weight:700}.pd-no{color:var(--muted)}
 .pd-sh{margin:6px 0 10px;font-size:13px}.pd-sh summary{cursor:pointer;font-weight:700}#pdMore{margin-top:10px}
 @media (max-width:760px){.pd-kv{grid-template-columns:1fr}.pd-f{grid-template-columns:1fr}}
-#pHist{display:flex;flex-direction:column;background:var(--ground);color:var(--ink)}#pHist .topbar{background:var(--plate);color:var(--plate-ink)}
+#pHist{display:flex;flex-direction:column;background:var(--ground);color:var(--ink)}#pFotoHist{display:flex;flex-direction:column;background:var(--ground);color:var(--ink)}#pFotoHist .topbar{background:var(--plate);color:var(--plate-ink)}#pFotoHist .cwrap{max-width:1180px;padding-bottom:40px}#pHist .topbar{background:var(--plate);color:var(--plate-ink)}
 #pHist .cwrap{max-width:1180px}
 .hpfil{padding:14px 16px 12px}.hpfh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
 .hpfh h2{margin:0;font:800 13px/1 var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}#hpCount{font:700 13px var(--body);color:var(--muted)}
@@ -1682,7 +1682,7 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
     <div class="card pd-c" id="fhUsr" hidden><div class="hpfh"><h2>Fotos por usuário</h2><span class="pd-note" id="fhUsrN"></span></div>
       <p class="pd-note">Fotos tiradas pela câmera do app (Foto georreferenciada) que estão guardadas em <b>Fotos do app</b> em cada aparelho, e quantas delas já subiram para o banco geral. Cada aparelho atualiza a contagem quando o app está aberto e com internet.</p>
       <div class="tscroll" id="fhUsrT"></div></div>
-    <div class="card fhfil">
+    <div class="card pd-c fhfil">
       <div class="hpfh"><h2>Filtros</h2><span id="fhCount" aria-live="polite"></span></div>
       <div class="fhgrid">
         <div class="fld"><label for="fhDe">De</label><input type="date" id="fhDe"></div>
