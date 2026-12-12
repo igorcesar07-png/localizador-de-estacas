@@ -514,8 +514,14 @@ function usersTab(B,root){const rows=[...ADM.users.map(u=>({...u,kind:'user'})),
   if(ADM.sel)return userEditor(B,root,ADM.sel);
   B.innerHTML=`<div class="adm-card"><h2>Usuários <button type="button" class="adm-btn yel" id="admNew">+ Novo usuário</button></h2>
     <div class="adm-list"><div class="adm-row" style="cursor:default"><div><b>${esc(window.ACL.user.name||'Administrador principal')}</b><small>${esc(ADMIN)} · todas as páginas e o gerenciamento</small></div><span class="adm-st st-adm">Administrador</span></div>
-    ${rows.map((u,k)=>{const [c,t]=stOf(u);const pr=u.custom||!u.profile?'Permissões próprias · '+permsSummary(u.perms):'Perfil: '+(profName(u.profile)||'(excluído)');
-      return `<button type="button" class="adm-row" data-k="${k}"><div><b>${esc(u.name||'(sem nome)')}</b><small>${esc(u.email)}</small><small>${esc(pr)}</small></div><span class="adm-st ${c}">${t}</span></button>`}).join('')}
+    ${(()=>{// separados por perfil: aguardando autorização primeiro, depois cada perfil (A–Z) e por fim permissões próprias; dentro do grupo, ativos antes dos inativos
+      const gOf=u=>u.kind!=='invite'&&!u.active&&!u.invited?'0|Aguardando autorização':u.custom||!u.profile?'2|Permissões próprias':'1|'+(profName(u.profile)||'(perfil excluído)');
+      const G=new Map();rows.forEach((u,k)=>{const g=gOf(u);if(!G.has(g))G.set(g,[]);G.get(g).push([u,k])});
+      const ord=[...G.keys()].sort((a,b)=>a.localeCompare(b,'pt'));const rk=u=>u.active?0:u.kind==='invite'?1:2;
+      return ord.map(g=>{const L=G.get(g).sort((a,b)=>rk(a[0])-rk(b[0])||String(a[0].name||a[0].email).localeCompare(String(b[0].name||b[0].email),'pt')),na=L.filter(x=>x[0].active).length,ni=L.length-na;
+        return `<div style="display:flex;align-items:baseline;gap:10px;margin:18px 2px 6px;padding-bottom:4px;border-bottom:2px solid #141715"><b style="font-size:15px;letter-spacing:.02em">${esc(g.slice(2))}</b><small style="color:#667">${L.length} usuário(s) · ${na} ativo(s)${ni?` · ${ni} inativo(s)/convite(s)`:''}</small></div>`
+          +L.map(([u,k])=>{const [c,t]=stOf(u);const pr=u.custom||!u.profile?'Permissões próprias · '+permsSummary(u.perms):'';
+            return `<button type="button" class="adm-row" data-k="${k}"${u.active?'':' style="opacity:.75"'}><div><b>${esc(u.name||'(sem nome)')}</b><small>${esc(u.email)}</small>${pr?`<small>${esc(pr)}</small>`:''}</div><span class="adm-st ${c}">${t}</span></button>`}).join('')}).join('')})()}
     ${rows.length?'':'<p class="adm-note">Nenhum usuário além do administrador. Toque em "Novo usuário" para cadastrar, ou peça para a pessoa criar a conta: ela aparece aqui aguardando autorização.</p>'}</div></div>`;
   $('admNew').onclick=()=>{ADM.sel={kind:'new'};renderAdmin(root)};
   B.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ADM.sel=rows[+b.dataset.k];renderAdmin(root)})}
