@@ -8139,9 +8139,10 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
   const blobUrl=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
   async function jpg(src,side,q){const w0=src.naturalWidth||src.width,h0=src.naturalHeight||src.height,sc=Math.min(1,side/Math.max(w0,h0)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w0*sc));c.height=Math.max(1,Math.round(h0*sc));
     c.getContext('2d').drawImage(src,0,0,c.width,c.height);const b=await new Promise(res=>c.toBlob?c.toBlob(res,'image/jpeg',q):res(null));c.width=c.height=0;return b?blobUrl(b):c.toDataURL('image/jpeg',q)}
-  // foto do RMP: 1600 px (cabe no registro do servidor) + miniatura de 256 px (abre na hora, sem baixar a foto inteira)
+  // foto do RDO e do RMP: 1600 px (cabe no registro do servidor) + miniatura de 420 px (abre na hora, sem baixar a foto inteira)
   async function prepFoto(blob){const bm=await bmpOf(blob,1600);try{let data=await jpg(bm,1600,0.8);if(data.length>700000)data=await jpg(bm,1280,0.7);if(data.length>700000)data=await jpg(bm,1024,0.6);
-      return {data,th:await jpg(bm,256,0.6)}}finally{bm.close&&bm.close()}}
+      // miniatura de 420 px: abre rápido e, se a foto grande não puder ser lida (ex.: sem CORS no Storage), ainda dá para ver o conteúdo no relatório
+      return {data,th:await jpg(bm,420,0.62)}}finally{bm.close&&bm.close()}}
   async function comprFoto(file){const u=URL.createObjectURL(file);try{const img=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=u});
       let side=1600,q=0.72,out='';for(let k=0;k<8;k++){const sc=Math.min(1,side/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
         c.getContext('2d').drawImage(img,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<700000)break;if(q>0.5)q-=0.1;else side=Math.round(side*0.8)}
