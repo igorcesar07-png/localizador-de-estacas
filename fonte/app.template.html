@@ -6714,7 +6714,7 @@ const PROD=(function(){
     for(const f of [...(d.fres||[]),...(d.extras||[]).map(x=>Object.assign({},x,{__extra:1}))]){const o=Object.assign({},f,(rdo[f.id]&&rdo[f.id].over)||{});
       out.push({sid:String(f.id||''),ini:String(o.start||''),side:o.direction==='Decrescente'?'D':'C',lane:o.lane,len:+o.length||0,w:+o.width||0,e:+o.thickness||0,t:(+o.length||0)*(+o.width||0)*(+o.thickness||0)*(+d.density||0),
         ...(f.tag?{tag:String(f.tag)}:{}),...((s0=>s0?{ser:s0.slice(0,40)}:{})(serOf(f,d.job))),...(f.prog?{prog:{ini:String(f.prog.start||''),len:+f.prog.length||0,w:+f.prog.width||0,e:+f.prog.thickness||0}}:{}),...(f.espProjeto!=null?{ep:+f.espProjeto}:{}),...(f.solucao?{sol:String(f.solucao).slice(0,20)}:{}),
-        ...(f.rmp?{rmp:{esp:!!f.rmp.esp,ext:+f.rmp.ext||0,...(f.rmp.add?{add:true}:{})}}:{}),...(f.classe?{cls:String(f.classe).slice(0,20)}:{}),...(f.motivo?{mot:String(f.motivo).slice(0,80)}:{}),
+        ...(f.rmp?{rmp:{esp:!!f.rmp.esp,ext:+f.rmp.ext||0,...(f.rmp.add?{add:true}:{}),...(f.rmp.man?{man:true}:{})}}:{}),...(f.classe?{cls:String(f.classe).slice(0,20)}:{}),...(f.motivo?{mot:String(f.motivo).slice(0,80)}:{}),
         ...(f.exec&&f.exec!==o.direction?{x:f.exec==='Decrescente'?'D':'C'}:{}),...((lv=>lv?{fim:lv}:{})(endLiv(o))),obs:(rdo[f.id]&&rdo[f.id].obs)||'',alt:!!(rdo[f.id]&&rdo[f.id].over&&Object.keys(rdo[f.id].over).some(k=>KEYS.includes(k))),extra:!!f.__extra})}
     return out}
   function rdoCheck(d){const err=[];if(!d||typeof d!=='object')return ['arquivo inválido'];if(![2,3].includes(d.version))err.push('versão do arquivo não reconhecida (esperado 2 ou 3)');
@@ -7095,7 +7095,9 @@ const PROD=(function(){
     // segmento adicional sem classificação (incluído no RDO) só é RMP quando está fora do projeto:
     // sem Serial Kartado e sem solução de projeto na posição. Pano do projeto incluído à mão não gera RMP de pano adicional.
     for(const f of CM.fres){if(!(f.adic||f.classe==='RMP'))continue;if(KC_NRMP.includes(f.classe))continue;let noProj=f.classe==='RMP'||!serOf(f);if(noProj&&f.classe!=='RMP'){try{const p=cmProj(f.start,f.direction,f.lane);if(p&&p.code)noProj=false}catch(e){}}
-      if(noProj)f.rmp=Object.assign(f.rmp||{esp:false,ext:0},{add:true})}}
+      if(noProj)f.rmp=Object.assign(f.rmp||{esp:false,ext:0},{add:true})}
+    // escolha manual no "Editar pano" vale sobre a regra automática
+    for(const f of CM.fres){if(f.rmpMan==='nao')f.rmp=null;else if(f.rmpMan==='sim'&&!f.rmp)f.rmp={esp:false,ext:0,man:true}}}
   // tipos de RMP e patologias: as mesmas listas do Controle de RMPs (que as lê daqui)
 window.RMP_PATS=['Sola','Segregação','Trincas','Trinca jacaré','Escorregamento','Panela','Vertente de água','Desagregação','Desagregação por umidade'];
 window.RMP_TIPOS={espessura:'Espessura',extensao:'Extensão',pano_novo:'Pano novo fora de projeto'};
@@ -7107,7 +7109,7 @@ function rmpTipos(f){if(!f||!f.rmp)return [];const o=[];if(f.rmp.esp)o.push('esp
 // ícone do RMP no aviso do card: abre a camada (patologia, fotos e o atalho para o Controle de RMPs); o número mostra quantos dos 3 itens já foram feitos
 function rmpBox(f,i,lock){const c=rmpC(f),n=(c.patologias.length?1:0)+(c.fotos.espessura.length?1:0)+(c.fotos.patologia.length?1:0);
   return `<button type="button" class="cm-rmpi${n===3?' ok':''}"${rdRmpOk()?' data-ro-ok':''} data-rmpdlg="${String(f.id).replace(/"/g,'')}" aria-label="Patologia e fotos do RMP: ${n} de 3" title="Patologia e fotos do RMP (${n} de 3)"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="cm-rmpn">${n===3?'✓':n+'/3'}</span></button>`}
-const rmpTx=f=>f.rmp?[f.rmp.add?`RMP: segmento adicional${f.classe==='RMP'?' ao projeto':f.prog?', fora do projeto':', fora da programação'} (${fmt(f.length||0,2)} m)`:'',f.rmp.esp?`RMP de espessura (${fmt(f.thickness*100,1)} × ${fmt(f.espProjeto*100,1)} cm)`:'',f.rmp.ext?`RMP de extensão (+${fmt(f.rmp.ext,2)} m)`:''].filter(Boolean).join(' · '):'';
+const rmpTx=f=>f.rmp?[f.rmp.add?`RMP: segmento adicional${f.classe==='RMP'?' ao projeto':f.prog?', fora do projeto':', fora da programação'} (${fmt(f.length||0,2)} m)`:'',f.rmp.esp?`RMP de espessura (${fmt(f.thickness*100,1)} × ${fmt(f.espProjeto*100,1)} cm)`:'',f.rmp.ext?`RMP de extensão (+${fmt(f.rmp.ext,2)} m)`:'',f.rmp.man?'RMP marcado manualmente':''].filter(Boolean).join(' · '):'';
   // segmento marcado como "ainda não fresado" fica fora de todas as contas até o apontador marcar como fresado
   const tot=l0=>{const l=l0.filter(f=>!f.naoFres);return {n:l.length,ext:l.reduce((a,f)=>a+(f.length||0),0),v:l.reduce((a,f)=>a+vol(f),0),t:l.reduce((a,f)=>a+mas(f),0)}};
   function cmAlert(){const u=CM.usinado||0,tol=u*(CM.tolerance||0)/100;let s,lbl;
@@ -7172,7 +7174,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       <div class="cm-kpi"><div><b>${T.n}</b><span>segmentos fresados${CM.fres.length>T.n?` <small>(+${CM.fres.length-T.n} ainda não fresado${CM.fres.length-T.n>1?'s':''})</small>`:''}</span></div><div><b>${fmt(Tx.ext,1)}</b><span>m executados</span></div><div><b>${fmt(Tx.t,2)}</b><span>t executadas</span></div><div><b>${fmt((CM.usinado||0)-Tx.t,2)}</b><span>t usinado − executado</span></div></div>
       ${CM.fres.length?`<div class="cm-leg" aria-label="Legenda das cores"><span><i style="background:#15803D"></i>Projeto</span><span><i style="background:#E07B00"></i>RMP de espessura ou extensão</span><span><i style="background:#C62828"></i>Segmento adicional (RMP)</span>${CM.fres.some(f=>f.classe==='TRO')?'<span><i style="background:#5FA89A"></i>TRO</span>':''}${CM.fres.some(f=>f.classe==='Monitoramento')?'<span><i style="background:#9B84CC"></i>Monitoramento</span>':''}</div><div class="cm-list">${(()=>{let acc=0;return CM.fres.map((f,i)=>{const P=f.prog||null,st=fSt(f),lock=!!f.envio,off=!!f.naoFres&&!lock;if(!off)acc+=mas(f)||0;const al=CM.rdo[f.id]&&CM.rdo[f.id].over&&Object.keys(CM.rdo[f.id].over).length;
         const inp=(k,v,step,lbl,unit,df)=>`<label class="cm-in${st==='prog'?' req':''}"><span>${lbl}</span><span class="cm-iw"><input type="number" step="${step}" inputmode="decimal" data-fi="${i}" data-fk="${k}" value="${v??''}"${lock?' disabled':''}><em>${unit}</em></span>${df||''}</label>`;
-        const rc=f.classe==='TRO'?'rc-tro':f.classe==='Monitoramento'?'rc-mon':f.rmp&&f.rmp.add?'rc-add':f.rmp&&(f.rmp.esp||f.rmp.ext)?'rc-alt':'rc-ok';
+        const rc=f.classe==='TRO'?'rc-tro':f.classe==='Monitoramento'?'rc-mon':f.rmp&&f.rmp.add?'rc-add':f.rmp&&(f.rmp.esp||f.rmp.ext||f.rmp.man)?'rc-alt':'rc-ok';
         return `${i?`<div class="cm-insb"><button type="button" data-cm="addat" data-i="${i}" aria-label="Adicionar um segmento entre o pano ${i} e o pano ${i+1}" title="Adicionar segmento aqui">+</button></div>`:''}<article class="cm-seg st-${st} ${rc}${off?' cm-off':''}" data-i="${i}">
           <div class="cm-hd"><span class="cm-grip" title="Toque e segure o cartão para mudar a posição">${IC.grip}</span><b class="cm-n">${i+1}</b>
             <div class="cm-sh"><span class="cm-stc" style="background:${FST[st][1]}">${FST[st][0]}</span>${kcTag(f.classe)}${lock?'':`<button type="button" class="cm-fz${off?' off':''}" data-cm="nfres" data-i="${i}" aria-pressed="${!off}" title="${off?'Ainda não fresado: fora das contas. Toque quando for fresado.':'Fresado: entra nas contas. Toque para tirar da conta (ainda não fresado).'}">${off?'○ Ainda não fresado':'✓ Fresado'}</button>`}</div>
@@ -7242,6 +7244,8 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       <div class="fld"><label for="cfW">Largura (m) *</label><input id="cfW" type="number" step="0.01" inputmode="decimal" value="${f.width??''}"></div>
       <div class="fld"><label for="cfE">Espessura (cm) *</label><input id="cfE" type="number" step="0.1" inputmode="decimal" value="${f.thickness!=null?Math.round(f.thickness*1000)/10:''}"></div>
       ${mode==='pano'?`<div class="fld"><label for="cfSer">Serial Kartado</label><input id="cfSer" value="${esc(f.serial||'')}" maxlength="40" placeholder="${esc(serOf(f)||'automático pelos apontamentos')}"></div><div class="fld"><label for="cfEP">Espessura de projeto (cm)</label><input id="cfEP" type="number" step="0.1" value="${f.espProjeto!=null?Math.round(f.espProjeto*1000)/10:''}"></div><div class="fld"><label for="cfSol">Solução (código)</label><input id="cfSol" value="${esc(f.solucao||'')}" maxlength="12"></div>
+        <div class="fld"><label for="cfTipo">Tipo do segmento</label><select id="cfTipo">${[['projeto','Projeto'],['TRO','TRO'],['Monitoramento','Monitoramento'],['RMP','Segmento adicional (RMP)'],...(f.classe==='Retrabalho'?[['Retrabalho','Retrabalho']]:[])].map(([v,t])=>`<option value="${v}"${(f.classe&&f.classe!=='projeto'?f.classe:'projeto')===v?' selected':''}>${t}</option>`).join('')}</select></div>
+        <div class="fld"><label for="cfRmp">Objeto de RMP?</label><select id="cfRmp"><option value=""${!f.rmpMan?' selected':''}>Automático (hoje: ${f.rmp?'Sim':'Não'})</option><option value="sim"${f.rmpMan==='sim'?' selected':''}>Sim (manual)</option><option value="nao"${f.rmpMan==='nao'?' selected':''}>Não (manual)</option></select></div>
         <label class="cm-sw"><input type="checkbox" id="cfSeq"${f.sequential?' checked':''}> Sequencial (começa onde termina o anterior)</label><button type="button" class="pd-b" id="cfBus">Buscar no projeto</button>`:''}
       ${rdo?`<div class="fld cm-w2"><label for="cfObs">Observação</label><input id="cfObs" value="${esc((CM.rdo[f.id]||{}).obs||'')}" maxlength="300"></div>`:''}</div>
       <p class="pd-note" id="cfPrev"></p><p class="pd-erro" id="cfErr"></p><div class="pd-acts"><button type="button" class="pd-b" id="cfC">Cancelar</button><button type="submit" class="pd-b pri">Salvar</button></div></form>`;
@@ -7264,12 +7268,15 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     const seq=$('cfSeq');if(seq)seq.onchange=()=>{if(seq.checked){const pos=Math.max(1,+$('cfPos').value||1)-1,pr=CM.fres[pos-1]||CM.fres[CM.fres.length-1];if(pr&&pr!==f){$('cfIni').value=cmEnd(pr);$('cfDir').value=pr.direction;$('cfLane').value=pr.lane;reIni()}}};
     // sem solução de projeto na estaca e faixa: o segmento passa a ser adicional e RMP (fora do projeto)
     let busNo=false;const bus=$('cfBus');if(bus){bus.onclick=()=>{const x=read();if(!x.start){$('cfErr').textContent='Informe a estaca inicial.';return}const p=cmProj(x.start,x.direction,x.lane);
-      if(!p){busNo=true;$('cfSol').value='';$('cfEP').value='';$('cfErr').textContent='';$('cfPrev').textContent='';prev();$('cfErr').innerHTML='<span style="color:var(--ink,#141715)">Sem solução de projeto nessa estaca e faixa: o segmento será salvo como <b>segmento adicional · RMP</b>.</span>';return}
+      if(!p){busNo=true;$('cfSol').value='';$('cfEP').value='';$('cfErr').textContent='';$('cfPrev').textContent='';prev();$('cfErr').innerHTML='<span style="color:var(--ink,#141715)">Sem solução de projeto nessa estaca e faixa: o segmento será salvo como <b>segmento adicional · RMP</b>.</span>';$('cfTipo').value='RMP';return}
       busNo=false;$('cfSol').value=p.code;if(p.esp!=null)$('cfEP').value=Math.round(p.esp*1000)/10;$('cfErr').textContent=''};
       for(const id of ['cfIni','cfDir','cfLane'])$(id).addEventListener('change',()=>{if(busNo){busNo=false;$('cfErr').textContent=''}})}
     d.querySelector('form').onsubmit=e=>{e.preventDefault();if(fimEl.value.trim()&&!(n(lenEl.value)>0)&&!syncLen())return;const x=read();if(!rdo&&!x.start)return $('cfErr').textContent='Estaca inicial inválida.';if(!(x.length>0&&x.width>0&&x.thickness>0))return $('cfErr').textContent='Informe comprimento, largura e espessura.';
       if(mode==='pano'){x.serial=$('cfSer').value.trim();x.espProjeto=n($('cfEP').value)!=null?n($('cfEP').value)/100:null;x.solucao=$('cfSol').value.trim();x.sequential=$('cfSeq').checked;x.__pos=Math.max(1,+$('cfPos').value||1);
-        if(busNo&&!x.solucao){x.adic=true;x.classe='RMP';if(!(x.espProjeto>0))x.espProjeto=x.thickness}}
+        if(busNo&&!x.solucao){x.adic=true;x.classe='RMP';if(!(x.espProjeto>0))x.espProjeto=x.thickness;$('cfTipo').value='RMP'}
+        // tipo do segmento escolhido à mão: Projeto, TRO, Monitoramento ou segmento adicional (RMP)
+        const tp=$('cfTipo').value;if(tp==='projeto'){x.classe=null;if(f.classe==='RMP')x.adic=false}else{x.classe=tp;if(tp==='RMP'){x.adic=true;if(!(x.espProjeto>0))x.espProjeto=x.thickness}}
+        x.rmpMan=$('cfRmp').value||null}
       if(rdo)x.obs=$('cfObs').value.trim();close();done(x)}}
   function cmMove(i,j){if(j<0||j>=CM.fres.length)return;const [f]=CM.fres.splice(i,1);CM.fres.splice(j,0,f);cmSeqFix();cmSave()}
   function cmSeqFix(){CM.fres.forEach((f,i)=>{if(f.sequential){const p=CM.fres[i-1];if(!p||cmEnd(p)!==f.start)f.sequential=false}})}
@@ -7478,7 +7485,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     const segs=DR?(e.drn||[]).flatMap(d=>[{k:'d',ser:d.ser||'',ini:d.ini,fim:d.fim,side:d.side,el:'Dreno longitudinal',tipo:d.tipo,len:d.len,larg:d.larg,prof:d.prof,...(d.cls?{cls:d.cls}:{}),...(d.rmp?{rmp:{add:true}}:{})},...(d.sai||[]).map(x=>({k:'s',ser:'',ini:x.est,fim:'',side:d.side,el:'Saída de dreno',tipo:d.tipo,len:x.comp,larg:x.larg,prof:d.prof}))])
       :(e.segs||[]).filter(g=>!g.extra),pages=Math.max(1,Math.ceil(segs.length/28));
     // linhas destacadas: RMP em amarelo; segmento adicional TRO ou Monitoramento em cor discreta, com a tarja na coluna do serial
-    const KCF={TRO:[[226,242,238],'TRO'],Monitoramento:[[239,233,250],'MONIT.']},isR=g=>!!(g&&g.rmp&&(g.rmp.esp||g.rmp.ext>0||g.rmp.add));
+    const KCF={TRO:[[226,242,238],'TRO'],Monitoramento:[[239,233,250],'MONIT.']},isR=g=>!!(g&&g.rmp&&(g.rmp.esp||g.rmp.ext>0||g.rmp.add||g.rmp.man));
     const LEG=[...(segs.some(isR)?[[[255,250,219],'Linha em amarelo: segmento que será objeto de RMP']]:[]),...(segs.some(g=>g.cls==='TRO')?[[KCF.TRO[0],'Verde-água: segmento TRO']]:[]),...(segs.some(g=>g.cls==='Monitoramento')?[[KCF.Monitoramento[0],'Lilás: segmento de monitoramento']]:[])];
     doc.setFont('helvetica','normal');doc.setFontSize(5.5);const legW0=LEG.length?LEG.reduce((a,l)=>a+doc.getTextWidth(l[1])+9,0)+2:0;
     const T=(t,x,y,o={})=>{doc.setFont('helvetica',o.b?'bold':o.i?'italic':'normal');doc.setFontSize(o.s||7);doc.setTextColor(o.c||20);doc.text(String(t==null?'':t),x,y,{align:o.a||'left',maxWidth:o.w,baseline:o.bl||'alphabetic'})};
@@ -7696,7 +7703,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     const drn=e.tipo==='dreno'||(e.drn||[]).length&&!(e.segs||[]).length,LN={1:'Faixa 1',2:'Faixa 2',3:'Faixa 3',4:'Acostamento'};
     const items=drn?(e.drn||[]).map((d,k)=>({id:d.sid,rmpc:null,info:[`Dreno ${k+1} · ${DRN_NOME[d.tipo]||d.tipo||''} (prof. ${fmt(+d.prof||0,2)} m)`,`Estaca ${d.ini} a ${d.fim||''} · ${d.side==='D'?'Decrescente':'Crescente'} · ${fmt(+d.len||0,2)} m · ${(d.sai||[]).length} saída(s)`,`Serial: ${d.ser||'—'}${d.obs?' · Obs.: '+d.obs:''}`]}))
       :(e.segs||[]).filter(sg=>!(e.excl||[]).includes(sg.sid)).map((sg,k)=>{const it=(IT[sg.sid]||{}).v||{},rr=(IT[sg.sid]||{}).r;
-        const rm=sg.rmp?[`RMP: ${[sg.rmp.esp?'espessura':'',sg.rmp.ext?'extensão (+'+fmt(sg.rmp.ext,2)+' m)':'',sg.rmp.add?'segmento adicional':''].filter(Boolean).join(' · ')}${rr&&rr.patologias&&rr.patologias.length?' · '+rr.patologias.join(', '):''}`]:[];
+        const rm=sg.rmp?[`RMP: ${[sg.rmp.esp?'espessura':'',sg.rmp.ext?'extensão (+'+fmt(sg.rmp.ext,2)+' m)':'',sg.rmp.add?'segmento adicional':'',sg.rmp.man?'marcado manualmente':''].filter(Boolean).join(' · ')}${rr&&rr.patologias&&rr.patologias.length?' · '+rr.patologias.join(', '):''}`]:[];
         return {id:sg.sid,rmpc:rr||(it.rmpc||null),info:[`Pano ${k+1} · ${sg.sol||'—'}${sg.cls?' · '+sg.cls:''}`,`Estaca ${sg.ini}${sg.fim?' a '+sg.fim:''} · ${sg.side==='D'?'Decrescente':'Crescente'} · ${LN[sg.lane]||''}`,`${fmt(+sg.len||0,2)} m × ${fmt(+sg.w||0,2)} m × ${fmt((+sg.e||0)*100,1)} cm · ${fmt(+sg.t||0,2)} t · Serial: ${sg.ser||'—'}`,...rm]}});
     if(!items.length)return null;
     const {doc,n}=await fotoPdfBuild({sub:`${e.obra||''} · ${brD(e.data)} · ${EQ_CURTO(e.equipe||'')} · ${e.rel&&e.rel.numero||''}`,items,fotos:data.fotos,quiet});
