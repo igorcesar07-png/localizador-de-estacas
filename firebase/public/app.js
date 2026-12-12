@@ -2874,7 +2874,17 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
   const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const p2=n=>String(n).padStart(2,'0'),iso=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
   const DIAS=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
-  let FOTOS=[],UNS=null,GRP=store.get('fhGrp','dia'),VIS=null;const ABERTO=new Set();
+  let FOTOS=[],UNS=null,GRP='dia',N1=store.get('fhN1','dia')==='equipe'?'equipe':'dia',VIS=null;const ABERTO=new Set(),NODES=new Map();
+  // segmento do projeto onde está a foto: estaca + sentido + faixa → pano da solução (código e estacas de início e fim)
+  const SEGC=new Map();function segOf(f){const ck=[f.rod,f.stake,f.sent,f.faixa].join('|');if(SEGC.has(ck))return SEGC.get(ck);let r;
+    try{if(!f.stake)r={k:'zz',t:'Sem estaca',o:1e12};else{const b4=rodOf(f)==='373',D=b4?(window.__SRC_B4&&window.__SRC_B4.Data):Data,pk=D&&D.parseKm(f.stake);
+      const side=/^D/i.test(f.sent||'')?'D':'C',fx=String(f.faixa||''),grp=/acost/i.test(fx)?'AC':/2|3/.test(fx)?'F23':'F1';
+      if(!D||!pk||pk.s==null)r={k:'e'+f.stake,t:`Estaca ${f.stake}`,o:9e11};
+      else{const R=D.R,N=R.length;let i=Math.max(0,Math.min(N-1,Math.floor((pk.s-R[0][3])/20)));while(i>0&&R[i][3]>pk.s)i--;while(i+1<N&&R[i+1][3]<=pk.s)i++;
+        const L=D.LANES.findIndex(l=>l.grp===grp&&l.side===side),id=L>=0&&D.PANO_AT?D.PANO_AT[L][i]:-1,P=id>=0?D.PANOS[id]:null,sd=side==='D'?'Decrescente':'Crescente',fxn=D.GRP?D.GRP[grp]:grp;
+        r=P?{k:`p${b4?4:2}_${P.id}`,t:`${P.code||'—'} · ${R[P.i0][0]} a ${D.endName(P.i1)}`,sub:`${b4?'BR-373':'BR-277'} · ${sd} · ${fxn}`,o:(b4?1e7:0)+R[P.i0][3]}
+          :{k:`s${b4?4:2}_${R[i][5]}_${side}_${grp}`,t:`Sem solução de projeto · km ${R[i][5]}`,sub:`${b4?'BR-373':'BR-277'} · ${sd} · ${fxn}`,o:(b4?1e7:0)+R[i][3]+0.5}}}}catch(e){r={k:'zz',t:f.stake?'Estaca '+f.stake:'Sem estaca',o:1e12}}
+    SEGC.set(ck,r);return r}
   const kmOf=f=>{const m=/^(\d+)\+/.exec(f.stake||'');return m?+m[1]:null},posOf=f=>{const m=/^(\d+)\+(\d+)/.exec(f.stake||'');return m?+m[1]*1000+ +m[2]:Infinity};
   const rodOf=f=>/373/.test(f.rod||'')?'373':/277/.test(f.rod||'')?'277':'';
   const nrm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -2886,11 +2896,12 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
     $('fhUsrN').textContent=`${L.length} usuário(s) · ${T[0]} foto(s) · ${pc(T[1],T[0]).toLocaleString('pt-BR')}% enviadas`;
     $('fhUsrT').innerHTML=L.length?`<ul class="fhu">${L.map(u=>`<li><div class="fhu-h"><b>${esc(u.nome)}</b><span>${u.total?`${u.nuvem} de ${u.total} enviadas${u.total-u.nuvem?` · <b class="fhu-f">faltam ${u.total-u.nuvem}</b>`:''}`:'sem fotos no app'}</span></div>${u.total?bar(u.nuvem,u.total):''}<small>${u.dev.length>1?esc(u.dev.map(d=>`${d.disp||'aparelho'}: ${d.nuvem}/${d.total}`).join(' · ')):esc(u.dev[0].disp||'aparelho')} · atualizado ${qd(u.em)}</small></li>`).join('')}</ul>`
       :'<p class="pd-note">Nenhum aparelho enviou a contagem ainda. Ela aparece quando cada usuário abrir o app (com internet) depois desta versão.</p>'}
-  function init(){const h=new Date(),d=new Date(h.getTime()-6*864e5);$('fhDe').value=iso(d);$('fhAte').value=iso(h);
-    ['fhDe','fhAte'].forEach(id=>$(id).addEventListener('change',sub));['fhEq','fhUs','fhRod','fhKa','fhKb','fhQ'].forEach(id=>$(id).addEventListener('input',render));
-    document.querySelectorAll('[data-fhg]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.fhg===GRP));b.onclick=()=>{GRP=b.dataset.fhg;store.set('fhGrp',GRP);ABERTO.clear();document.querySelectorAll('[data-fhg]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render()}});
+  // período fixo: 01/01/2026 até hoje (a data de hoje se atualiza sozinha, ex.: app aberto na virada do dia)
+  const hojeIso=()=>iso(new Date());function fixaPeriodo(){$('fhDe').value='2026-01-01';const h=hojeIso();if($('fhAte').value!==h){$('fhAte').value=h;return true}return false}
+  function init(){fixaPeriodo();setInterval(()=>{if(fixaPeriodo()&&Router.cur()==='fotohist')sub()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fixaPeriodo())sub()});
+    $('fhN1').value=N1;$('fhN2').value=N1==='dia'?'equipe':'dia';$('fhN1').onchange=()=>{N1=$('fhN1').value;store.set('fhN1',N1);$('fhN2').value=N1==='dia'?'equipe':'dia';ABERTO.clear();render()};['fhEq','fhUs','fhRod','fhKa','fhKb','fhQ'].forEach(id=>$(id).addEventListener('input',render));
     $('fhList').addEventListener('click',e=>{const c=e.target.closest('[data-fh]');if(c)ver(c.dataset.fh)});
-    $('fhList').addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.fhg')){if(d.open)ABERTO.add(d.dataset.k);else ABERTO.delete(d.dataset.k)}},true);
+    $('fhList').addEventListener('toggle',e=>{const d=e.target;if(!(d.matches&&d.matches('details[data-k]')))return;if(d.open){ABERTO.add(d.dataset.k);const box=d.querySelector(':scope>.fhin');if(box&&!box.children.length){const g=NODES.get(d.dataset.k);if(g)box.innerHTML=g.html()}}else ABERTO.delete(d.dataset.k)},true);
     $('fhClose').onclick=()=>{$('fhDlg').hidden=true};$('fhDlg').addEventListener('click',e=>{if(e.target===$('fhDlg'))$('fhDlg').hidden=true});
     const F=window.FotoDB;$('fhAdm').hidden=!(F&&F.migrarRdo&&F.migrarRdo());
     if(F&&F.ver&&F.stats){$('fhUsr').hidden=false;F.stats(l=>{if(!l){$('fhUsrT').innerHTML='<p class="pd-note">Não foi possível ler a contagem (sem permissão ou sem internet).</p>';return}usrRender(l)})}
@@ -2918,14 +2929,24 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
       else{const k=kmOf(f),r=rodOf(f);add(k==null?'km?':r+'_'+k,k==null?'Sem estaca':`${r?'BR-'+r+' · ':''}Km ${k}`,k==null?1e9:(r==='373'?1e6:0)+k,f)}}
     const A=[...G.values()];for(const g of A){g.l.sort(GRP==='km'?(a,b)=>posOf(a)-posOf(b)||a.t-b.t:(a,b)=>b.t-a.t);if(GRP==='dia')g.o=-Math.max(...g.l.map(f=>f.t))}
     return A.sort((a,b)=>GRP==='dia'||GRP==='km'?a.o-b.o:(a.o-b.o)||String(a.t).localeCompare(String(b.t),'pt-BR'))}
-  function render(){const L=filtrar(),G=grupos(L);VIS=L;
+  // galeria em 3 níveis: (Dia › Equipe | Equipe › Dia) › Segmento; os filtros valem antes de agrupar; grupos vazios não aparecem
+  function render(){const L=filtrar();VIS=L;NODES.clear();
     $('fhCount').textContent=`${L.length} foto${L.length===1?'':'s'}${L.length!==FOTOS.length?' de '+FOTOS.length:''} · ${new Set(L.map(f=>f.uid)).size} usuário(s)`;
     if(!L.length){$('fhList').innerHTML=FOTOS.length?'<p class="pd-note">Nenhuma foto com esses filtros.</p>':'<p class="pd-note">Nenhuma foto no período. As fotos aparecem aqui conforme cada celular envia (o envio é automático, com internet, na página Foto georreferenciada).</p>';return}
-    const first=G.length?G[0].k:null;
-    $('fhList').innerHTML=G.map(g=>{const us=new Set(g.l.map(f=>f.uid)).size,ks=g.l.map(kmOf).filter(k=>k!=null),aberto=ABERTO.has(g.k)||(ABERTO.size===0&&g.k===first)||G.length<=3;
-      return `<details class="fhg" data-k="${esc(g.k)}"${aberto?' open':''}><summary><b>${esc(g.t)}</b><small>${g.l.length} foto${g.l.length===1?'':'s'} · ${us} usuário${us===1?'':'s'}${GRP!=='km'&&ks.length?` · km ${Math.min(...ks)}${Math.max(...ks)!==Math.min(...ks)?' a '+Math.max(...ks):''}`:''}</small></summary>
-        <div class="fhgr">${aberto?g.l.map(card).join(''):''}</div></details>`}).join('');
-    $('fhList').querySelectorAll('details.fhg').forEach(d=>d.addEventListener('toggle',()=>{const gg=G.find(x=>x.k===d.dataset.k),box=d.querySelector('.fhgr');if(d.open&&gg&&!box.children.length)box.innerHTML=gg.l.map(card).join('')}))}
+    const dia=f=>{const d=new Date(f.t);return {k:'d'+iso(d),t:`${DIAS[d.getDay()]}, ${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()}`,o:-new Date(iso(d)+'T00:00').getTime()}};
+    const eqp=f=>({k:'q'+(f.equipe||''),t:f.equipe||'Sem equipe',o:f.equipe?0:1});
+    const K=[N1==='dia'?dia:eqp,N1==='dia'?eqp:dia,segOf];
+    const grp=(l,fn)=>{const G=new Map();for(const f of l){const g=fn(f);if(!G.has(g.k))G.set(g.k,{...g,l:[]});G.get(g.k).l.push(f)}
+      return [...G.values()].sort((a,b)=>(a.o-b.o)||String(a.t).localeCompare(String(b.t),'pt-BR'))};
+    const cnt=l=>{const us=new Set(l.map(f=>f.uid)).size;return `${l.length} foto${l.length===1?'':'s'} · ${us} usuário${us===1?'':'s'}`};
+    const NM=[N1==='dia'?'Dia':'Equipe',N1==='dia'?'Equipe':'Dia','Segmento'];
+    const first=[];
+    const node=(g,nv,path,pathT)=>{const key=path+'/'+g.k,ptxt=[...pathT,g.t];
+      const inner=nv<2?()=>grp(g.l,K[nv+1]).map(c=>node(c,nv+1,key,ptxt)).join(''):()=>`<div class="fhgr">${g.l.slice().sort((a,b)=>a.t-b.t).map(card).join('')}</div>`;
+      NODES.set(key,{html:inner});const ab=ABERTO.has(key)||(ABERTO.size===0&&first[nv]===undefined&&(first[nv]=key,true));
+      const cls=nv===0?'fhg':nv===1?'fhg2':'fhg3';
+      return `<details class="${cls}" data-k="${esc(key)}"${ab?' open':''}><summary>${nv?`<span class="fhpath">${esc(ptxt.slice(0,-1).join(' › '))}</span>`:''}<b>${nv===2?'Segmento: ':''}${esc(g.t)}</b><small>${cnt(g.l)}${g.sub?' · '+esc(g.sub):''}${nv<2?(n=>` · ${n} ${NM[nv+1].toLowerCase()}${n===1?'':'s'}`)(grp(g.l,K[nv+1]).length):''}</small></summary><div class="fhin">${ab?inner():''}</div></details>`};
+    $('fhList').innerHTML=grp(L,K[0]).map(g=>node(g,0,'',[])).join('')}
   function card(f){const d=new Date(f.t);return `<button type="button" class="fhc" data-fh="${esc(f.id)}"><img loading="lazy" src="${esc(f.th||'')}" alt="Foto ${esc(f.stake||'')}"><span><b>${esc(f.stake||'sem estaca')}</b>${f.faixa||f.sent?` · ${esc([f.faixa,f.sent].filter(Boolean).join(' · '))}`:''}<br>${p2(d.getDate())}/${p2(d.getMonth()+1)} ${p2(d.getHours())}:${p2(d.getMinutes())} · ${esc(f.nome||f.por||'')}${GRP!=='equipe'&&f.equipe?'<br>'+esc(f.equipe):''}</span></button>`}
   function ver(id){const f=(VIS||FOTOS).find(x=>x.id===id)||FOTOS.find(x=>x.id===id);if(!f)return;const d=new Date(f.t),F=window.FotoDB;
     $('fhT').textContent=`${f.stake||'Sem estaca'}${f.rod?' · '+f.rod:''}`;$('fhImg').src=f.th||'';const im=new Image();im.onload=()=>{if($('fhT').textContent.startsWith(f.stake||'Sem'))$('fhImg').src=f.url};im.src=f.url;
@@ -7210,7 +7231,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='12/12/2026 19:54';
+  const CUR_VER='12/12/2026 20:21';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
