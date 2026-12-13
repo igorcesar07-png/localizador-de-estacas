@@ -1,0 +1,48 @@
+name: Firebase de teste (ramo em teste)
+# Publica o ramo em teste num projeto Firebase SEPARADO, só para testar (endereço próprio, banco próprio).
+# Não mexe no app da equipe: usa apenas o secret FIREBASE_SERVICE_ACCOUNT_TESTE (conta de serviço do projeto de teste)
+# e para se esse projeto for o mesmo do app publicado.
+on:
+  push:
+    branches: [registros-por-pano-rdo-dia]
+    paths: ['firebase/**', '.github/workflows/teste.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: firebase-teste, cancel-in-progress: true }
+jobs:
+  publicar-teste:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: firebase } }
+    env:
+      SA_TESTE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TESTE }}
+      SA_PROD: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - name: Verificar credencial do projeto de teste
+        id: chk
+        working-directory: .
+        run: if [ -n "$SA_TESTE" ]; then echo ok=1 >> $GITHUB_OUTPUT; else echo "Secret FIREBASE_SERVICE_ACCOUNT_TESTE ainda não cadastrado — nada publicado."; fi
+      - uses: actions/checkout@v4
+        if: steps.chk.outputs.ok
+      - uses: actions/setup-node@v4
+        if: steps.chk.outputs.ok
+        with: { node-version: '22', cache: npm, cache-dependency-path: firebase/package-lock.json }
+      - if: steps.chk.outputs.ok
+        run: npm ci
+      - name: Publicar no projeto de teste (site, regras do banco e do Storage)
+        if: steps.chk.outputs.ok
+        run: |
+          printf '%s' "$SA_TESTE" > "$RUNNER_TEMP/sa.json"
+          PJ=$(node -e "console.log(require(process.env.RUNNER_TEMP+'/sa.json').project_id)")
+          if [ -n "$SA_PROD" ]; then
+            PROD=$(node -e "console.log(JSON.parse(process.env.SA_PROD).project_id)")
+            if [ "$PJ" = "$PROD" ]; then echo "::error::O projeto de teste é o mesmo do app publicado ($PJ). Nada foi publicado."; exit 1; fi
+          fi
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          unset FIREBASE_WEB_CONFIG
+          node scripts/write-config.mjs "$PJ"
+          grep -q "\"projectId\":\"$PJ\"" public/firebase-config.js || { echo "::error::configuração não é do projeto de teste"; exit 1; }
+          node scripts/bundle.mjs
+          npx firebase deploy --only hosting,firestore:rules --project "$PJ" --non-interactive
+          npx firebase deploy --only storage --project "$PJ" --non-interactive || echo "::warning::Storage do projeto de teste não ativado: fotos grandes ficam no banco."
+          echo "### Versão em teste publicada em https://$PJ.web.app" >> $GITHUB_STEP_SUMMARY

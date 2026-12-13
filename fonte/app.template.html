@@ -2134,6 +2134,26 @@ const PROJECT_DATA = /*__DATA__*/;
 const PROJECT_DATA_B4 = /*__DATA_B4__*/;
 const ACL=window.ACL||null;
 const can=(pg,a)=>{const A=window.ACL;return !A||A.admin||!!(((A.perms||{})[pg]||{})[a||'view'])};
+// Fotos rápidas no celular (Android fraco): decodifica fora da tela (createImageBitmap), reduz e codifica o JPEG sem travar
+// (toBlob assíncrono, em vez de toDataURL). Mesmo tamanho e mesma qualidade de antes; sem esses recursos, cada página usa o caminho antigo.
+// A foto da câmera do app já sai com a imagem inteira na memória: ela é reaproveitada (sem abrir o JPEG de novo) por 2 minutos.
+window.FotoRapida=(()=>{const SRC=new WeakMap();
+  const fraco=(()=>{try{const n=navigator.hardwareConcurrency||8,m=navigator.deviceMemory||8;return /Android/i.test(navigator.userAgent)&&(n<=4||m<=3)}catch(e){return false}})();
+  function fonte(blob,cv){if(blob&&cv){SRC.set(blob,cv);setTimeout(()=>SRC.delete(blob),120000)}}
+  async function dec(blob){const c=SRC.get(blob);if(c)return {src:c,own:false};if(!window.createImageBitmap)throw new Error('sem createImageBitmap');
+    let b;try{b=await createImageBitmap(blob,{imageOrientation:'from-image'})}catch(e){b=await createImageBitmap(blob)}return {src:b,own:true}}
+  function cvOf(src,side){const w0=src.naturalWidth||src.width,h0=src.naturalHeight||src.height,sc=Math.min(1,side/Math.max(w0,h0)),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(w0*sc));c.height=Math.max(1,Math.round(h0*sc));const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(src,0,0,c.width,c.height);return c}
+  const b64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
+  async function enc(c,q){const b=await new Promise(r=>c.toBlob?c.toBlob(r,'image/jpeg',q):r(null));return b?b64(b):c.toDataURL('image/jpeg',q)}
+  // mesmo critério de antes: começa no lado e na qualidade pedidos; se passar do limite, baixa a qualidade até 0,5 e depois o lado
+  async function caber(src,side,q,lim){let c=cvOf(src,side),out=await enc(c,q);
+    for(let k=1;k<8&&out.length>=lim;k++){if(q>0.5)q=Math.round((q-0.1)*100)/100;else{side=Math.round(side*0.8);c.width=c.height=0;c=cvOf(src,side)}out=await enc(c,q)}
+    c.width=c.height=0;return out}
+  // várias versões da mesma foto com uma só leitura do arquivo: [{side,q,lim}] → [dataURL]
+  async function versoes(blob,list){const d=await dec(blob);try{const r=[];for(const v of list)r.push(await caber(d.src,v.side,v.q,v.lim||Infinity));return r}finally{if(d.own&&d.src.close)d.src.close()}}
+  const data=async(blob,side,q,lim)=>(await versoes(blob,[{side,q,lim}]))[0];
+  return {fraco,fonte,dec,cvOf,enc,caber,versoes,data}})();
 // 2ª camada: funcionalidade dentro da página (marcada por padrão; só some se o administrador desmarcar no perfil/usuário)
 const canF=(pg,f)=>{const A=window.ACL;return !A||A.admin||(can(pg)&&((((A.perms||{})[pg]||{}).f||{})[f])!==false)};window.canF=canF;
 (function aclCss(){if(!ACL)return;let css='';
@@ -4191,9 +4211,12 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
     g.textBaseline='middle';g.font=L.font;L.rows.forEach((r,k)=>{g.fillStyle=r.warn?'#FFC940':'#FFFFFF';g.fillText(r.t,x+bp+fs*0.35,y+bp*0.75+L.lhT*(k+0.5))});g.restore()}
   function compose(g,src,W,H,info,lay){g.drawImage(src,0,0,W,H);watermark(g,W,H,info,lay)}
   // prévia ao vivo: mesma função de desenho da foto salva
-  function loop(){raf=requestAnimationFrame(loop);if(!video.videoWidth)return;
+  let lpT=0,lpM=0,lpW=0,lpH=0;
+  function loop(){raf=requestAnimationFrame(loop);if(!video.videoWidth)return;const t0=performance.now();
+    if(window.FotoRapida&&FotoRapida.fraco&&t0-lpT<66)return;lpT=t0;
     const st=$('fStage'),dpr=Math.min(2,window.devicePixelRatio||1),vw=video.videoWidth,vh=video.videoHeight;
-    const cs=getComputedStyle(st),pw=st.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ph=st.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+    if(t0-lpM>500||!lpW){const cs=getComputedStyle(st);lpW=st.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);lpH=st.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);lpM=t0}
+    const pw=lpW,ph=lpH;
     const sc=Math.min(pw/vw,ph/vh);const cw=Math.round(vw*sc*dpr),ch=Math.round(vh*sc*dpr);
     if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch;cv.style.width=cw/dpr+'px';cv.style.height=ch/dpr+'px'}
     const now=Date.now();if(!live||now-liveT>500){live=infoFrom(liveFix(),new Date());liveT=now}
@@ -4228,6 +4251,7 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
     try{const fix=await freshFix();const info=infoFrom(fix,date,sel);
       const out=document.createElement('canvas');out.width=W;out.height=H;compose(out.getContext('2d'),src,W,H,info);
       const b=await new Promise(r=>out.toBlob(r,'image/jpeg',0.95));if(!b)throw new Error('imagem');
+      if(window.FotoRapida)FotoRapida.fonte(b,out);
       // foto pedida pelo Controle de RMPs: a mesma imagem com marcas-d'água vai para o RMP (e continua na galeria do app)
       const alvo=window.__fotoAlvo;if(alvo){window.__fotoAlvo=null;fotoAlvoUi();try{await alvo.cb(b,info)}catch(e){msg('bad','Não foi possível ligar a foto ao RMP.',' '+(e&&e.message||''))}}
       const stk=info.stake.name?info.stake.name.replace('+','-'):'sem-estaca';
@@ -5600,7 +5624,8 @@ function utmToLL(E,N,zone,south){const a=6378137,f=1/298.257222101,k0=0.9996,e2=
     box.innerHTML=ids.map(([t,i])=>`<div class="lv-m" data-mid="${esc(i)}">${t==='foto'?'<span class="note">carregando foto…</span>':'<span class="note">carregando áudio…</span>'}</div>`).join('');
     for(const [t,i] of ids){const m=await media(i);const el=box.querySelector(`[data-mid="${CSS.escape(i)}"]`);if(!el)continue;
       el.innerHTML=!m?'<span class="note">arquivo ainda não disponível neste aparelho (sem internet?)</span>':t==='foto'?`<img src="${m.data}" alt="Foto do registro">`:`<audio controls src="${m.data}"></audio>`}}
-  async function comprImg(file){const u=URL.createObjectURL(file);try{const img=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=u});
+  async function comprImg(file){try{if(window.FotoRapida)return await FotoRapida.data(file,1600,0.72,700000)}catch(e){}
+    const u=URL.createObjectURL(file);try{const img=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=u});
       let side=1600,q=0.72,out='';for(let k=0;k<8;k++){const sc=Math.min(1,side/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
         c.getContext('2d').drawImage(img,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<700000)break;if(q>0.5)q-=0.1;else side=Math.round(side*0.8)}
       return out}finally{URL.revokeObjectURL(u)}}
@@ -5905,7 +5930,8 @@ function utmToLL(E,N,zone,south){const a=6378137,f=1/298.257222101,k0=0.9996,e2=
     box.innerHTML=ids.map(([t,i])=>`<div class="lv-m" data-mid="${esc(i)}">${t==='foto'?'<span class="note">carregando foto…</span>':'<span class="note">carregando áudio…</span>'}</div>`).join('');
     for(const [t,i] of ids){const m=await media(i);const el=box.querySelector(`[data-mid="${CSS.escape(i)}"]`);if(!el)continue;
       el.innerHTML=!m?'<span class="note">arquivo ainda não disponível neste aparelho (sem internet?)</span>':t==='foto'?`<img src="${m.data}" alt="Foto do registro">`:`<audio controls src="${m.data}"></audio>`}}
-  async function comprImg(file){const u=URL.createObjectURL(file);try{const img=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=u});
+  async function comprImg(file){try{if(window.FotoRapida)return await FotoRapida.data(file,1600,0.72,700000)}catch(e){}
+    const u=URL.createObjectURL(file);try{const img=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=u});
       let side=1600,q=0.72,out='';for(let k=0;k<8;k++){const sc=Math.min(1,side/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
         c.getContext('2d').drawImage(img,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<700000)break;if(q>0.5)q-=0.1;else side=Math.round(side*0.8)}
       return out}finally{URL.revokeObjectURL(u)}}
@@ -6182,12 +6208,13 @@ function utmToLL(E,N,zone,south){const a=6378137,f=1/298.257222101,k0=0.9996,e2=
 
   /* ---------- editor ---------- */
   let ED=null;   // {r, novo, fotos:[{id,th,data?}]}
-  async function comprImg(file,side0,q0,lim){const u=URL.createObjectURL(file);try{const img=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=u});
+  async function comprImg(file,side0,q0,lim){try{if(window.FotoRapida)return await FotoRapida.data(file,side0,q0,lim)}catch(e){}
+    const u=URL.createObjectURL(file);try{const img=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=u});
       let side=side0,q=q0,out='';for(let k=0;k<8;k++){const sc=Math.min(1,side/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
         c.getContext('2d').drawImage(img,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<lim)break;if(q>0.5)q-=0.1;else side=Math.round(side*0.8)}
       return out}finally{URL.revokeObjectURL(u)}}
   async function addFoto(file){if(ED.fotos.length>=MAXF)throw new Error(`no máximo ${MAXF} fotos por registro`);
-    const data=await comprImg(file,1600,0.72,700000),th=await comprImg(file,220,0.6,30000);ED.fotos.push({id:uuid(),th,data});edFts()}
+    let data,th;try{[data,th]=await FotoRapida.versoes(file,[{side:1600,q:0.72,lim:700000},{side:220,q:0.6,lim:30000}])}catch(e){data=await comprImg(file,1600,0.72,700000);th=await comprImg(file,220,0.6,30000)}ED.fotos.push({id:uuid(),th,data});edFts()}
   function edFts(){$('prEdFts').innerHTML=ED.fotos.map((f,i)=>`<span class="pr-th"><img src="${esc(f.th)}" alt="Foto ${i+1}"><button type="button" data-rm="${i}" aria-label="Remover foto ${i+1}">✕</button></span>`).join('')}
   $('prEdFts').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){ED.fotos.splice(+b.dataset.rm,1);edFts()}});
   $('prEdTipo').innerHTML=Object.entries(TIPOS).map(([k,t])=>`<option value="${k}">${t}</option>`).join('');
@@ -8763,10 +8790,15 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
   async function jpg(src,side,q){const w0=src.naturalWidth||src.width,h0=src.naturalHeight||src.height,sc=Math.min(1,side/Math.max(w0,h0)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w0*sc));c.height=Math.max(1,Math.round(h0*sc));
     c.getContext('2d').drawImage(src,0,0,c.width,c.height);const b=await new Promise(res=>c.toBlob?c.toBlob(res,'image/jpeg',q):res(null));c.width=c.height=0;return b?blobUrl(b):c.toDataURL('image/jpeg',q)}
   // foto do RDO e do RMP: 1600 px (cabe no registro do servidor) + miniatura de 420 px (abre na hora, sem baixar a foto inteira)
-  async function prepFoto(blob){const bm=await bmpOf(blob,1600);try{let data=await jpg(bm,1600,0.8);if(data.length>700000)data=await jpg(bm,1280,0.7);if(data.length>700000)data=await jpg(bm,1024,0.6);
+  async function prepFoto(blob){const FR=window.FotoRapida;if(FR){let d=null;try{d=await FR.dec(blob)}catch(e){}
+      if(d)try{let c=FR.cvOf(d.src,1600),data=await FR.enc(c,0.8);if(data.length>700000){c.width=c.height=0;c=FR.cvOf(d.src,1280);data=await FR.enc(c,0.7)}
+        if(data.length>700000){c.width=c.height=0;c=FR.cvOf(d.src,1024);data=await FR.enc(c,0.6)}
+        const t=FR.cvOf(c,420),th=await FR.enc(t,0.62);t.width=t.height=0;c.width=c.height=0;return {data,th}}catch(e){}finally{if(d.own&&d.src.close)d.src.close()}}
+    const bm=await bmpOf(blob,1600);try{let data=await jpg(bm,1600,0.8);if(data.length>700000)data=await jpg(bm,1280,0.7);if(data.length>700000)data=await jpg(bm,1024,0.6);
       // miniatura de 420 px: abre rápido e, se a foto grande não puder ser lida (ex.: sem CORS no Storage), ainda dá para ver o conteúdo no relatório
       return {data,th:await jpg(bm,420,0.62)}}finally{bm.close&&bm.close()}}
-  async function comprFoto(file){const u=URL.createObjectURL(file);try{const img=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=u});
+  async function comprFoto(file){try{if(window.FotoRapida)return await FotoRapida.data(file,1600,0.72,700000)}catch(e){}
+    const u=URL.createObjectURL(file);try{const img=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=u});
       let side=1600,q=0.72,out='';for(let k=0;k<8;k++){const sc=Math.min(1,side/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*sc);c.height=Math.round(img.naturalHeight*sc);
         c.getContext('2d').drawImage(img,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<700000)break;if(q>0.5)q-=0.1;else side=Math.round(side*0.8)}
       return out}finally{URL.revokeObjectURL(u)}}
