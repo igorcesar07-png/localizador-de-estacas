@@ -359,6 +359,10 @@ onAuthStateChanged(auth,async user=>{
         claimMail:id=>runTransaction(db,async tx=>{const r=doc(db,C,id),s=await tx.get(r);if(!s.exists())return false;const d=s.data(),m=d.email||{};
           if(m.st==='enviado'||(m.st==='enviando'&&Date.now()-(m.em||0)<600000))return false;
           tx.set(r,{...d,email:{st:'enviando',por:user.email,em:Date.now()},atualizado_por:user.email,atualizado_em:Date.now()});return true}),
+        // reserva o envio automático para assinatura de um RMP vindo do RDO (um aparelho só): não reserva se já foi enviado ou outro aparelho reservou há menos de 10 min
+        claimAss:id=>runTransaction(db,async tx=>{const r=doc(db,C,id),s=await tx.get(r);if(!s.exists())return false;const d=s.data(),a=d.arq||{},k=d.autoAss||{};
+          if(a.env||(k.em&&Date.now()-k.em<600000))return false;
+          tx.set(r,{...d,autoAss:{por:user.email,em:Date.now()},atualizado_por:user.email,atualizado_em:Date.now()});return true}),
         // assinaturas do RMP (solicitante → fiscal) na mesma página de assinaturas do RDO
         assSubscribe:cb=>onSnapshot(collection(db,'rdo_assin'),{includeMetadataChanges:true},s=>cb(s.docs.map(d=>({...d.data(),id:d.id,__pend:d.metadata.hasPendingWrites}))),e=>cb(null,e)),
         assCreate:(docs,pdf)=>{const b=writeBatch(db);for(const o of docs)b.set(doc(db,'rdo_assin',o.tok),{...o,status:'pendente',criado_por:user.email,criado_em:Date.now()});

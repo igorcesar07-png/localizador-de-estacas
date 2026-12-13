@@ -8186,7 +8186,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
   const corteTit=()=>`RMP anterior à data de corte do controle (${brD(RMCORTE)}): fora das pendências`;
   function rmCorteLoad(){if(window.RmpDB&&window.RmpDB.cfg)window.RmpDB.cfg().then(c=>{const v=c&&typeof c.corte==='string'?c.corte:'';if(v!==RMCORTE){RMCORTE=v;store.set('rmCorte',v);render();rmRender()}}).catch(()=>{})}
   rmCorteLoad();
-  if(window.RmpDB)window.RmpDB.subscribe(l=>{if(!l)return;RMPC=new Map(l.map(x=>[x.id,x]));render();rmRender();setTimeout(()=>{try{rmAuto()}catch(e){}},100)});
+  if(window.RmpDB)window.RmpDB.subscribe(l=>{if(!l)return;RMPC=new Map(l.map(x=>[x.id,x]));render();rmRender();setTimeout(rmAutoAll,100)});
   const canRmp=()=>!!(window.RmpDB&&window.RmpDB.can);
   const RMF=Object.assign({blk:'ALL',sit:'all',falta:'',q:''},store.get('rmF2',{}));const saveRMF=()=>store.set('rmF2',RMF);
   const RCF=store.get('rmCF',{f:{},s:null});const saveRCF=()=>store.set('rmCF',RCF);
@@ -8339,15 +8339,22 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
   function rmEnv(r){const L=window.__RDOS||[];let e=null;if(r.origem==='RDO'&&r.rdoInfo)e=L.find(x=>x.id===r.rdoInfo.envio);
     const ob=x=>(x.obra==='BR-373')===(r.k==='B4');
     if(!e)e=L.find(x=>x.data===r.data&&ob(x)&&norm(EQ_CURTO(x.equipe||''))===norm(EQ_CURTO(eqOf(r))))||L.find(x=>x.data===r.data&&ob(x));return e||null}
+  // solicitante = apontador do RDO do dia (quem elaborou o RDO), procurado no cadastro de responsáveis pelo nome
+  function rmApont(nome){const n=norm(nome||'');if(!n)return {sol:'',solP:''};const L=pesAt(),apt=L.filter(x=>x.papel==='apt');
+    const x=apt.find(p=>norm(p.nome)===n)||L.find(p=>norm(p.nome)===n)||apt.find(p=>norm(p.nome).includes(n)||n.includes(norm(p.nome)));return {sol:x?x.nome:nome,solP:x?x.id:''}}
+  // motivação montada com as patologias marcadas no card do segmento no RDO
+  function rmMot(r,c,A){const P=(c.patologias||[]).map(x=>String(x).toLowerCase()),tp=(c.tipos||[]).map(t=>(RTIPO[t]||t).toLowerCase());if(!P.length)return '';
+    const lst=P.length>1?P.slice(0,-1).join(', ')+' e '+P[P.length-1]:P[0];
+    return `Durante a execução da fresagem foi constatada a incidência de ${lst} no segmento entre as estacas ${A.estIni||val(r,'ini')} e ${A.estFim||val(r,'fim')} (pista ${A.pista||val(r,'pista')}, faixa ${A.faixa||String(val(r,'faixa')).replace(/^Faixa\s*/i,'')}), conforme registro fotográfico da patologia e da espessura em anexo, sendo necessária a modificação do projeto${tp.length?' ('+tp.join(', ')+')':''} para a correta recomposição do pavimento.`}
   function rmAutoDados(r){const e=rmEnv(r),a=e?(ASS[e.id]||{}):{},rel=(e&&e.rel)||{};const pf=x=>x&&pesById(x)?x:'';
     return {estIni:val(r,'ini'),estFim:val(r,'fim'),pista:val(r,'pista'),faixa:String(val(r,'faixa')).replace(/^Faixa\s*/i,''),comp:Math.round(extOf(r)*100)/100,larg:r.larg||null,esp:r.esp!=null?Math.round(r.esp*1000)/10:null,
-      fiscal:(a.fis&&(a.fis.assinado_nome||a.fis.nome))||rel.fis||'',fiscalP:pf(a.fis&&a.fis.pessoa),sol:(a.eng&&(a.eng.assinado_nome||a.eng.nome))||rel.eng||'',solP:pf(a.eng&&a.eng.pessoa),
+      fiscal:(a.fis&&(a.fis.assinado_nome||a.fis.nome))||rel.fis||'',fiscalP:pf(a.fis&&a.fis.pessoa),...rmApont(rel.elaborado_por||(e&&e.resp)||''),
       rdo:e?{id:e.id,numero:rel.numero||'',data:e.data}:null}}
   function rmDocBase(r,c){const o=Object.assign({},c,{id:r.id,seg:r.id,k:r.k,data:r.data||'',fotos:Object.assign({patologia:[],espessura:[],assinado:[]},c.fotos||{}),patologias:c.patologias||[],tipos:c.tipos||[]});
     delete o.__pend;delete o.atualizado_em;delete o.atualizado_por;return o}
   async function rmSave(r,patch){const c=RMPC.get(r.id)||{};const d0=Object.assign(rmDocBase(r,c),patch);const old=RMPC.get(r.id);RMPC.set(r.id,d0);const fl=rmpFalta(r);d0.completo=!fl.length;d0.falta=fl;
     try{await window.RmpDB.save(d0)}catch(e){if(old)RMPC.set(r.id,old);else RMPC.delete(r.id);throw e}
-    RMPC.set(r.id,Object.assign({},d0,{atualizado_em:Date.now()}));RES=null;render();rmRender();setTimeout(rmAuto,50);return d0}
+    RMPC.set(r.id,Object.assign({},d0,{atualizado_em:Date.now()}));RES=null;render();rmRender();setTimeout(rmAutoAll,50);return d0}
   const rmNome=(r,c)=>`${(c.arq&&c.arq.numero)||'RMP-sem-numero'}_${val(r,'ini')}_a_${val(r,'fim')}_${val(r,'pista').slice(0,3)}_${val(r,'faixa')}`.replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,'_');
   function rmSeq(k){let m=0;for(const c of RMPC.values()){const a=c.arq;if(a&&a.contrato===CONTR[k].c&&+a.seq>m)m=+a.seq}return m+1}
   // diálogo do arquivo do RMP: dados automáticos do RDO do dia (editáveis), solicitante, fiscal, anexos e motivação
@@ -8366,7 +8373,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
         <div class="fld"><label for="ra_fisP">Fiscal da vistoria (2ª assinatura)</label><select id="ra_fisP"${dis}>${pes(A.fiscalP,'fis')}</select></div></div>
       ${!A.fiscalP&&A.fiscal?`<p class="pd-note">Fiscal do RDO do dia: <b>${esc(A.fiscal)}</b> (sem cadastro: escolha a pessoa cadastrada para que ela receba o RMP na página de assinaturas).</p>`:''}
       <div class="fld"><label for="ra_anexos">Anexos (projetos / croquis / memoriais)</label><textarea id="ra_anexos" rows="3" maxlength="900"${dis}>${esc(A.anexos!=null?A.anexos:anx0)}</textarea></div>
-      <div class="fld"><label for="ra_mot">Motivação (justificativa técnica / econômica / normativa) *</label><textarea id="ra_mot" rows="5" maxlength="2500"${dis} placeholder="ex.: Durante a fresagem foi constatada sola/trincas…">${esc(A.motivacao||'')}</textarea></div>
+      <div class="fld"><label for="ra_mot">Motivação (justificativa técnica / econômica / normativa) *</label><textarea id="ra_mot" rows="5" maxlength="2500"${dis} placeholder="ex.: Durante a fresagem foi constatada sola/trincas…">${esc(A.motivacao||rmMot(r,c,A))}</textarea></div>
       <p class="pd-note" id="rmAE" aria-live="polite"></p>
       <div class="pd-acts"><button type="button" class="pd-b" id="rmAC">${w?'Cancelar':'Fechar'}</button>${w?'<button type="button" class="pd-b" id="rmAS">Salvar</button><button type="button" class="pd-b pri" id="rmAG">Salvar e enviar para assinatura</button>':''}</div></div>`;
     d.hidden=false;const close=()=>{d.hidden=true};$('rmAC').onclick=close;d.onclick=e=>{if(e.target===d)close()};if(!w)return;
@@ -8379,6 +8386,18 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       if(err.length){E.textContent='Para enviar para assinatura, falta: '+err.join('; ')+'.';return}
       if(c.arq&&c.arq.env&&!confirm('Enviar de novo para assinatura? Os links anteriores deste RMP serão cancelados.'))return;
       try{$('rmAG').disabled=true;E.textContent='Gerando o PDF…';await rmEnviarAss(r,a);E.textContent='';close()}catch(x){E.textContent='Não foi possível enviar: '+(x.message||x);$('rmAG').disabled=false}}}
+  // RMP vindo do RDO com tudo preenchido no card (tipo, patologia, foto da patologia e da espessura) e com apontador e fiscal cadastrados:
+  // o arquivo é montado e enviado para assinatura sozinho (apontador → fiscal do RDO do dia), sem precisar salvar. Vale para RDOs a partir de 12/12/2026.
+  const RM_AUTO_DESDE='2026-12-12';let RMAA=false;
+  async function rmAutoAss(){if(RMAA||!canRmp()||!window.RmpDB||!window.RmpDB.claimAss||navigator.onLine===false)return;
+    const l=rmpList().filter(r=>{if(r.origem!=='RDO'||String(r.data||'')<RM_AUTO_DESDE)return false;const c=RMPC.get(r.id);if(!c||(c.arq&&c.arq.env)||c.__pend)return false;const f=c.fotos||{};
+      return (c.tipos||[]).length&&(c.patologias||[]).length&&(f.patologia||[]).length&&(f.espessura||[]).length});
+    if(!l.length)return;RMAA=true;
+    try{for(const r of l){const c=RMPC.get(r.id)||{},au=rmAutoDados(r);if(!au.solP||!au.fiscalP)continue;let ok=false;try{ok=await window.RmpDB.claimAss(r.id)}catch(e){}if(!ok)continue;
+        const A=Object.assign({},au,c.arq||{});const a=Object.assign({},A,{anexos:A.anexos||`Anexo 1 – Foto(s) da patologia (${(c.fotos.patologia||[]).length}).\nAnexo 2 – Foto(s) da linha mostrando a espessura (${(c.fotos.espessura||[]).length}).`,motivacao:A.motivacao||rmMot(r,c,A),rdo:au.rdo,contrato:ctOf(r).c,auto:true});
+        try{await rmEnviarAss(r,a);toast(`RMP ${val(r,'ini')} enviado para assinatura (${a.sol} → ${a.fiscal}).`,4000)}catch(x){console.log('RMP automático',r.id,x)}}}
+    finally{RMAA=false}}
+  const rmAutoAll=()=>{try{rmAuto()}catch(e){}try{rmAutoAss()}catch(e){}};
   async function rmEnviarAss(r,a){const D=window.RmpDB;if(!D||!D.assCreate)throw new Error('sem conexão com o servidor do app');const c=RMPC.get(r.id)||{},K=r.k==='B4'?'B4':'B23',CT=CONTR[K];
     const seq=a.seq||rmSeq(K),numero=a.numero||`RMP-${CT.n}-${String(seq).padStart(3,'0')}`,versao=(+a.versao||0)+1,env=`RMP:${r.id}:${versao}`,tk={sol:tokNew(),fis:tokNew()},tp=tokNew();
     const arq=Object.assign({},a,{numero,seq,contrato:CT.c,versao,env,ass:tk,pdf:tp,enviado_em:Date.now(),enviado_por:userName()});const c2=Object.assign({},c,{arq});
@@ -8635,7 +8654,7 @@ function doGet(){return ContentService.createTextOutput('Envio de RMP ativo.')}`
   if(window.RmpDB&&!(window.RdoDB&&window.RdoDB.assSubscribe)&&window.RmpDB.assSubscribe)window.RmpDB.assSubscribe(l=>{if(!l)return;ASSL=l;ASS=assGroup(l);rmRender();rmAuto()});
   if(window.RmpDB&&!(window.RdoDB&&window.RdoDB.pesSubscribe)&&window.RmpDB.pesSubscribe)window.RmpDB.pesSubscribe(l=>{if(!l)return;PES=l;rmRender()});
   if(window.RmpDB&&window.RmpDB.mailCfg)setTimeout(()=>{if(!RMMAIL)rmMailLoad().catch(()=>{})},4000);
-  Router.onInit('rmp',rmInit);on('page',p=>{if(p==='rmp'){rmCorteLoad();rmRender()}});on('prod',()=>setTimeout(rmAuto,100));on('prod',()=>rmRender());
+  Router.onInit('rmp',rmInit);on('page',p=>{if(p==='rmp'){rmCorteLoad();rmRender()}});on('prod',()=>setTimeout(rmAutoAll,100));on('prod',()=>rmRender());
   function info(r){const [q,u]=qtOf(r);const pj=x=>x?`${x.code}${x.esp!=null?' · '+fmt(x.esp,x.esp%1?1:0)+' cm':''}`:'—';const c=RMPC.get(r.id)||{},nf=Object.values(c.fotos||{}).reduce((s,a)=>s+(a||[]).length,0);
     return {pista:val(r,'pista'),faixa:val(r,'faixa'),ini:val(r,'ini'),fim:val(r,'fim'),exec:solExec(r),proj:pj(r.proj&&{code:r.proj.code,esp:r.proj.esp}),projAtual:r.proj&&r.projCur&&r.projCur.code!==r.proj.code?pj(r.projCur):'',rev:r.rev||'',
       ext:extOf(r),qt:u==='—'?'—':fmt(q,u==='und'?0:1)+' '+u,eq:eqOf(r),motivo:notaTxt(r),prim:r.prim?`${r.prim.fam}${r.prim.esp?' '+fmt(r.prim.esp*100,1)+' cm':''} em ${brD(r.prim.data)}`:'',
