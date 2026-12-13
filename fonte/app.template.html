@@ -63,6 +63,13 @@ button{font-family:inherit}
 #drawer{position:fixed;z-index:2001;top:0;bottom:0;left:0;width:min(320px,86vw);background:var(--plate);color:var(--plate-ink);transform:translateX(-102%);transition:transform .22s ease;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 14px);box-shadow:8px 0 30px rgba(0,0,0,.35);box-sizing:border-box}
 #drawer{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 #drawer.open{transform:none}
+/* painel no computador: menu fixo à esquerda em tela larga; no celular continua como gaveta */
+.pnl-app{display:block;margin:10px 2px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--plate-line);color:var(--plate-ink);text-decoration:none;font-weight:600}
+.pnl-vazio{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;line-height:1.6;font:500 16px var(--body,system-ui)}
+@media (min-width:1000px){html.painel #drawer{transform:none;width:280px;z-index:1500;border-right:1px solid var(--plate-line)}
+  html.painel #drawer [data-close],html.painel #scrim{display:none!important}
+  html.painel .page{left:280px}
+  html.painel [data-menu]{display:none!important}}
 .dh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 14px;border-bottom:1px solid var(--plate-line)}
 .dh b{font:700 22px var(--cond);letter-spacing:.02em;display:block}
 .dh small{display:block;color:var(--plate-muted);font-size:12.5px;margin-top:1px}
@@ -2348,7 +2355,14 @@ window.Theme=Theme;
 
 /* ------------------------------ Menu e páginas ------------------------------ */
 const Router=(function(){
-  const PAGES=['localizacao','mapa','mapab4','calculadora','histprog','analise','marcos','levbe','levpat','panoreg','foto','fotohist','relatorios','producao','rmp','rdo'].filter(p=>can(p)).concat(can('rdcad')?['rdcad']:[]).concat(ACL&&ACL.admin?['admin']:[]);const inits={};const shown={};let cur=null;
+  // Painel no computador (painel.html): mesmo app, mesmo login e permissões, só com as páginas de relatório e controle
+  const PAINEL=window.MODO_PAINEL===true,PAINEL_PG=['producao','relatorios','fotohist','analise','panoreg','rdcad','calculadora','histprog','marcos','admin'];
+  const PAGES=['localizacao','mapa','mapab4','calculadora','histprog','analise','marcos','levbe','levpat','panoreg','foto','fotohist','relatorios','producao','rmp','rdo'].filter(p=>can(p)).concat(can('rdcad')?['rdcad']:[]).concat(ACL&&ACL.admin?['admin']:[]).filter(p=>!PAINEL||PAINEL_PG.includes(p));const inits={};const shown={};let cur=null;
+  if(PAINEL){document.documentElement.classList.add('painel');const dh=document.querySelector('#drawer .dh b'),ds=document.querySelector('#drawer .dh small');if(dh)dh.textContent='Painel de controle';if(ds)ds.textContent='Relatórios e controle da obra';
+    const lv=document.querySelector('#nav a[data-page="@lev"] span');if(lv)lv.innerHTML='Marcos do trecho<small>Marcos, rotatórias e entradas</small>';
+    const gc=document.querySelector('#nav .ngrp[data-g="campo"] .ngh');if(gc&&gc.firstChild&&gc.firstChild.nodeType===3)gc.firstChild.textContent='Consulta';
+    const ft=document.querySelector('#drawer .dfoot');if(ft){const a=document.createElement('a');a.href='./';a.className='pnl-app';a.textContent='Abrir o app de campo';ft.before(a)}
+    if(!PAGES.length){const d=document.createElement('div');d.className='pnl-vazio';d.innerHTML='<b>Seu perfil não tem páginas do painel.</b><br>Peça ao administrador para liberar Produção, Relatórios ou outra página de controle, ou <a href="./">abra o app de campo</a>.';document.body.appendChild(d)}}
   document.querySelectorAll('[data-menu]').forEach(b=>{b.appendChild($('menuIcon').content.cloneNode(true));b.onclick=open});
   function open(){if($('navQ').value){$('navQ').value='';navFilter()}navQuick();{const a=$('drawer').querySelector('a[aria-current="page"]'),g=a&&a.closest('.ngrp');if(g&&g.classList.contains('closed')){g.classList.remove('closed');g.querySelector('.ngh').setAttribute('aria-expanded','true')}}
     $('drawer').classList.add('open');$('scrim').classList.add('open');$('drawer').setAttribute('aria-hidden','false');const a=$('drawer').querySelector('a[aria-current="page"]')||$('drawer').querySelector('a:not([hidden])');a&&a.focus()}

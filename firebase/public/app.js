@@ -216,7 +216,14 @@ window.Theme=Theme;
 
 /* ------------------------------ Menu e páginas ------------------------------ */
 const Router=(function(){
-  const PAGES=['localizacao','mapa','mapab4','calculadora','histprog','analise','marcos','levbe','levpat','panoreg','foto','fotohist','relatorios','producao','rmp','rdo'].filter(p=>can(p)).concat(can('rdcad')?['rdcad']:[]).concat(ACL&&ACL.admin?['admin']:[]);const inits={};const shown={};let cur=null;
+  // Painel no computador (painel.html): mesmo app, mesmo login e permissões, só com as páginas de relatório e controle
+  const PAINEL=window.MODO_PAINEL===true,PAINEL_PG=['producao','relatorios','fotohist','analise','panoreg','rdcad','calculadora','histprog','marcos','admin'];
+  const PAGES=['localizacao','mapa','mapab4','calculadora','histprog','analise','marcos','levbe','levpat','panoreg','foto','fotohist','relatorios','producao','rmp','rdo'].filter(p=>can(p)).concat(can('rdcad')?['rdcad']:[]).concat(ACL&&ACL.admin?['admin']:[]).filter(p=>!PAINEL||PAINEL_PG.includes(p));const inits={};const shown={};let cur=null;
+  if(PAINEL){document.documentElement.classList.add('painel');const dh=document.querySelector('#drawer .dh b'),ds=document.querySelector('#drawer .dh small');if(dh)dh.textContent='Painel de controle';if(ds)ds.textContent='Relatórios e controle da obra';
+    const lv=document.querySelector('#nav a[data-page="@lev"] span');if(lv)lv.innerHTML='Marcos do trecho<small>Marcos, rotatórias e entradas</small>';
+    const gc=document.querySelector('#nav .ngrp[data-g="campo"] .ngh');if(gc&&gc.firstChild&&gc.firstChild.nodeType===3)gc.firstChild.textContent='Consulta';
+    const ft=document.querySelector('#drawer .dfoot');if(ft){const a=document.createElement('a');a.href='./';a.className='pnl-app';a.textContent='Abrir o app de campo';ft.before(a)}
+    if(!PAGES.length){const d=document.createElement('div');d.className='pnl-vazio';d.innerHTML='<b>Seu perfil não tem páginas do painel.</b><br>Peça ao administrador para liberar Produção, Relatórios ou outra página de controle, ou <a href="./">abra o app de campo</a>.';document.body.appendChild(d)}}
   document.querySelectorAll('[data-menu]').forEach(b=>{b.appendChild($('menuIcon').content.cloneNode(true));b.onclick=open});
   function open(){if($('navQ').value){$('navQ').value='';navFilter()}navQuick();{const a=$('drawer').querySelector('a[aria-current="page"]'),g=a&&a.closest('.ngrp');if(g&&g.classList.contains('closed')){g.classList.remove('closed');g.querySelector('.ngh').setAttribute('aria-expanded','true')}}
     $('drawer').classList.add('open');$('scrim').classList.add('open');$('drawer').setAttribute('aria-hidden','false');const a=$('drawer').querySelector('a[aria-current="page"]')||$('drawer').querySelector('a:not([hidden])');a&&a.focus()}
@@ -7694,7 +7701,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='13/12/2026 09:43';
+  const CUR_VER='13/12/2026 09:53';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';

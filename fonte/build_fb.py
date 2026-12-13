@@ -46,6 +46,11 @@ head='''<!doctype html>
 <style>*,*::before,*::after{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}</style>
 '''
 open(OUT+'/index.html','w').write(head+shell+'\n</body>\n</html>\n')
+# Painel no computador: mesmo app e mesmo login, só com as páginas de relatório e controle (fora do cache do celular)
+ph=head.replace('data-pwa="1"','data-pwa="0"').replace('<link rel="manifest" href="manifest.webmanifest">\n','').replace('content="Estacas"','content="Painel"')
+ps=shell.replace('<title>Localizador de Estacas</title>','<title>Painel · Localizador de Estacas</title>',1).replace(f'<script>window.APP_BUILD="{BUILD}";</script>',f'<script>window.APP_BUILD="{BUILD}";window.MODO_PAINEL=true;</script>',1)
+assert 'MODO_PAINEL' in ps and 'Painel ·' in ps and 'manifest' not in ph
+open(OUT+'/painel.html','w').write(ph+ps+'\n</body>\n</html>\n')
 open(OUT+'/app.js','w').write(app_js)
 for f in ['icon-180.png','icon-192.png','icon-512.png']:shutil.copy(W+'/site/'+f,OUT+'/'+f)
 shutil.copy(W+'/logo_neovia.png',OUT+'/logo_neovia.png');shutil.copy(W+'/logo_via.png',OUT+'/logo_via.png')
@@ -68,7 +73,7 @@ const timeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(ne
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
   if(TILE.test(u.host)){e.respondWith(caches.open('tiles277').then(async c=>{const hit=await c.match(r);if(hit)return hit;try{const x=await fetch(r);if(x.ok||x.type==='opaque')c.put(r,x.clone());return x}catch(_){return new Response('',{status:504})}}));return}
   const same=u.origin===self.location.origin;
-  if(same&&(u.pathname.startsWith('/__/')||u.pathname.startsWith('/app-bundle/')||/^\/assinar(\.html|\.js)?$/.test(u.pathname)))return; // página pública de assinatura do RDO: sempre na rede, fora do cache do app // login do Firebase e pacote do app Android: sempre na rede
+  if(same&&(u.pathname.startsWith('/__/')||u.pathname.startsWith('/app-bundle/')||/^\/(assinar(\.html|\.js)?|painel(\.html)?)$/.test(u.pathname)))return; // página pública de assinatura do RDO: sempre na rede, fora do cache do app // login do Firebase e pacote do app Android: sempre na rede
   if(!same&&!EXT.test(u.host))return;              // Firestore, Auth etc.: direto na rede
   const page=same&&(r.mode==='navigate'||u.pathname==='/'||u.pathname.endsWith('/index.html'));
   if(page){e.respondWith(timeout(fetch(u.href,{cache:'no-store',credentials:'same-origin'}),9000).then(x=>put(new Request('index.html'),x)).catch(()=>caches.match('index.html').then(x=>x||caches.match('./'))));return}

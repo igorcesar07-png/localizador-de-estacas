@@ -46,6 +46,12 @@
           }
         ]
       }
+    ],
+    "rewrites": [
+      {
+        "source": "/painel",
+        "destination": "/painel.html"
+      }
     ]
   },
   "firestore": {
