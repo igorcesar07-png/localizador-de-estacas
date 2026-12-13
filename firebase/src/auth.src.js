@@ -315,6 +315,8 @@ onAuthStateChanged(auth,async user=>{
         sub:(cb,de,ate)=>onSnapshot(query(collection(db,'fotos_geo'),where('t','>=',de),where('t','<',ate)),s=>cb(s.docs.map(d=>({...d.data(),id:d.id}))),e=>cb(null,e)),
         del:async f=>{if(f.path)try{await deleteObject(sRef(stg,f.path))}catch(e){}await deleteDoc(doc(db,'fotos_geo',f.id))},
         img:stGet,
+        // fotos de um período (sugestões de fotos para os segmentos do RDO, só para o administrador)
+        periodo:async(de,ate)=>(await getDocs(query(collection(db,'fotos_geo'),where('t','>=',de),where('t','<',ate)))).docs.map(d=>({...d.data(),id:d.id})),
         // contagem por aparelho: fotos em "Fotos do app" e quantas já subiram para o banco geral
         stat:o=>setDoc(doc(db,'fotos_stats',`${user.uid}_${String(o.dev).slice(0,40)}`),{uid:user.uid,por:user.email,nome,dev:String(o.dev).slice(0,40),disp:String(o.disp||'').slice(0,120),total:Math.max(0,Math.round(o.total)),nuvem:Math.max(0,Math.round(o.nuvem)),ult:o.ult||null,em:Date.now()}),
         stats:cb=>onSnapshot(collection(db,'fotos_stats'),s=>cb(s.docs.map(d=>({...d.data(),id:d.id}))),e=>cb(null,e)),
@@ -507,6 +509,9 @@ onAuthStateChanged(auth,async user=>{
             load:async rid=>{let s=await getDoc(R(rid));if(s.exists()&&s.data().ali)s=await getDoc(R(rid=s.data().ali));if(!s.exists())return null;
               const [it,ft]=await Promise.all([getDocs(collection(R(rid),'itens')),getDocs(collection(R(rid),'fotos'))]);
               return {rid,h:s.data().h||{},itens:it.docs.map(d=>({...d.data(),id:d.id})),fotos:ft.docs.map(d=>({...d.data(),id:d.id}))}},
+            // fotos de um segmento (janela do segmento no mapa): só as miniaturas deste segmento e lidas quando o usuário toca em "Ver fotos"
+            segFotos:async(rid,sid)=>{let s=await getDoc(R(rid));if(s.exists()&&s.data().ali)s=await getDoc(R(rid=s.data().ali));if(!s.exists())return null;
+              const ft=await getDocs(query(collection(R(rid),'fotos'),where('seg','==',String(sid))));return {rid,fotos:ft.docs.map(d=>({...d.data(),id:d.id}))}},
             // "Salvar agora": espera a fila de gravações chegar ao servidor (ou o tempo-limite, sem internet)
             estado:()=>{try{return syncState()}catch(e){return null}},
             sync:async(ms=8000)=>{if(navigator.onLine===false)return false;try{await Promise.race([waitForPendingWrites(db),new Promise((_,rj)=>setTimeout(()=>rj(new Error('tempo')),ms))]);return true}catch(e){return false}},

@@ -668,7 +668,9 @@ const Extra=(function(){
       o('pf_dim')?`<dt>Dimensões</dt><dd>${f1(pi.ext,1)} m × ${f1(r.larg,2)} m${r.esp?` × ${f1(r.esp*100,1)} cm`:''}</dd>`:'',o('pf_qtd')?`<dt>Quantidade</dt><dd>${esc(pi.qt)}</dd>`:'',
       o('pf_eq')?`<dt>Equipe</dt><dd>${esc(pi.eq)}</dd>`:'',o('pf_rmp')?`<dt>RMP</dt><dd>${pi.rmp}</dd>`:'',o('pf_mot')&&pi.motivo?`<dt>Motivo</dt><dd>${esc(pi.motivo)}</dd>`:'',
       o('pf_prim')&&pi.prim?`<dt>1ª execução</dt><dd>${esc(pi.prim)}</dd>`:''].join('');
-    const ft=o('pf_fotos')?`${pi.fotos?`<div class="mx-fts" data-fts="${esc(r.id)}"><small>carregando fotos do RMP…</small></div>`:''}${pi.rmpSim?`<a href="#rmp" data-rmfoco="${esc(r.id)}">Abrir no Controle de RMPs</a>`:''}`:'';
+    // fotos: só um botão; nada é baixado até o toque (miniaturas pequenas; a foto grande só ao tocar numa miniatura)
+    const temRdo=!!(r.rdoInfo&&r.rdoInfo.envio&&r.rdoInfo.sid&&window.__segFotos&&window.RdoDB&&window.RdoDB.dia);
+    const ft=o('pf_fotos')?`${pi.fotos||temRdo?`<div class="mx-fts" data-vfw="${esc(r.id)}"><button type="button" class="mx-vf" data-vf="${esc(r.id)}">📷 Ver fotos</button></div>`:''}${pi.rmpSim?`<a href="#rmp" data-rmfoco="${esc(r.id)}">Abrir no Controle de RMPs</a>`:''}`:'';
     return `<div class="mx-pop">${head}${head&&loc?'<br>':''}${loc}${dl?`<dl>${dl}</dl>`:''}${ft}${!head&&!loc&&!dl&&!ft?'<small>Segmento executado.</small>':''}</div>`}
   // "ver no mapa" a partir da Produção executada: centraliza, destaca o trecho e abre a janela do segmento
   function focus(id){const r=window.PROD&&(window.PROD.resolve()[OBK]||[]).find(x=>x.id===id);if(!r||r.a==null||r.b==null)return false;const L0=LANES[r.L]||LANES[2];
@@ -692,7 +694,27 @@ const Extra=(function(){
     const lg=map.getContainer().querySelector('.mx-legx');if(lg)lg.innerHTML=ST.cor==='esp'?[...esps].sort((a,b)=>a-b).map(c=>`<span><i style="background:${espCol({esp:c/100})}"></i>${f1(c,c%1?1:0)} cm</span>`).join('')||'<small>sem espessura informada</small>'
       :[['Projeto',CC.projeto],['TRO',CC.TRO],['Monitoramento',CC.Monitoramento],['Retrabalho',CC.retrabalho]].map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('');
     const nn=map.getContainer().querySelector('.mx-exn');if(nn)nn.textContent=`${L1.length} segmento(s) executado(s) no filtro.${fora?` ${fora} com estaca fora do trecho não aparece${fora>1?'m':''} no mapa (ver Produção executada).`:''}`}
-  map.on('popupopen',async e=>{const el=e.popup.getElement();const b=el&&el.querySelector('[data-fts]');if(!b||!window.PROD)return;try{b.innerHTML=await window.PROD.fotosHtml(b.dataset.fts)}catch(x){b.innerHTML='<small>fotos indisponíveis</small>'}});
+  // "Ver fotos" da janela do segmento: fotos do RDO do dia + do RMP; o administrador vê também as sugeridas e pode validá-las
+  const VFD=OBK==='B4'?((window.__SRC_B4&&window.__SRC_B4.Data)||Data):Data;
+  const vfPos=st=>{try{const k=VFD.parseKm(String(st).replace(',','.'));return k&&!k.err&&k.s!=null?k.s:null}catch(e){return null}};
+  async function verFotos(box,r){const W=window.__segFotos,RI=r.rdoInfo,L0=LANES[r.L]||{};box.innerHTML='<small>carregando as fotos…</small>';
+    let S=null,er='';if(RI&&RI.envio&&RI.sid&&W){try{S=await W.load({envio:RI.envio,sid:RI.sid,k:r.k||OBK,a:r.a,b:r.b,side:r.side,grp:L0.grp,pos:vfPos})}catch(x){er=x.message||String(x)}}
+    const rm=window.PROD&&window.PROD.fotosRmp?window.PROD.fotosRmp(r.id):[],G=[];
+    if(S&&S.rdo.length)G.push(['Fotos do RDO',S.rdo,false]);if(rm.length)G.push(['Fotos do RMP',rm,false]);if(S&&S.adm&&S.sug.length)G.push(['💡 Sugeridas · só o administrador vê',S.sug,true]);
+    const all=[];const th=(it,sug)=>{const i=all.push(it)-1;return `<span class="mx-vt"><button type="button" data-vft="${i}" title="${esc(it.cap+(it.sub?' · '+it.sub:''))}">${it.th?`<img src="${it.th}" alt="${esc(it.cap)}" loading="lazy">`:'<i>foto</i>'}${it.val?'<b title="validada pelo administrador">✔</b>':''}</button>${sug?`<button type="button" class="mx-vv" data-vval="${i}">Validar</button>`:''}</span>`};
+    box.innerHTML=G.length?G.map(([t,l,sug])=>`<div class="mx-vg"><small>${esc(t)} (${l.length})</small><div class="mx-vts">${l.map(x=>th(x,sug)).join('')}</div></div>`).join('')+'<small class="mx-vh">Toque na miniatura para ver a foto grande.</small>'
+      :`<small>${er?'fotos indisponíveis agora (sem internet?)':'Nenhuma foto neste segmento.'}</small>`;
+    box.onclick=async e=>{const t=e.target.closest('[data-vft],[data-vval],[data-vcls],[data-vsub],[data-vno]');if(!t)return;e.stopPropagation();
+      if(t.dataset.vft!=null){const it=all[+t.dataset.vft];if(it&&W)W.ver({th:it.th,tit:it.cap,sub:it.sub,load:it.load});return}
+      if(t.dataset.vno!=null){const p=box.querySelector('.mx-vc');if(p)p.remove();return}
+      if(t.dataset.vval!=null){const p0=box.querySelector('.mx-vc');if(p0)p0.remove();const i=+t.dataset.vval;
+        t.closest('.mx-vg').insertAdjacentHTML('beforeend',`<div class="mx-vc" data-i="${i}"><small>Validar e anexar ao RDO do dia como:</small><div>${S.ph.map(([k,n])=>`<button type="button" data-vcls="${k}">${n}</button>`).join('')}<button type="button" data-vno="1">Cancelar</button></div></div>`);return}
+      const c=t.closest('.mx-vc');if(!c)return;const it=all[+c.dataset.i];
+      if(t.dataset.vcls==='durante'&&!/DRN/.test(L0.grp||'')&&!t.dataset.vsub){c.querySelector('div').innerHTML=S.phs.map(x=>`<button type="button" data-vcls="durante" data-vsub="${esc(x)}">${esc(x)}</button>`).join('')+'<button type="button" data-vno="1">Cancelar</button>';c.querySelector('small').textContent='Qual etapa?';return}
+      const cls=t.dataset.vcls,sub=t.dataset.vsub||'';c.innerHTML='<small>validando e anexando…</small>';
+      try{await W.validar(S,it.g,cls,sub);toast('Foto validada: agora faz parte das fotos do RDO do dia.',5000);verFotos(box,r)}catch(x){c.innerHTML=`<small>Não foi possível validar: ${esc(x.message||x)}</small>`}}}
+  map.on('popupopen',e=>{const el=e.popup.getElement();if(!el||el.__vf)return;el.__vf=1;el.addEventListener('click',ev=>{const b=ev.target.closest('[data-vf]');if(!b)return;ev.stopPropagation();
+    const r=window.PROD&&(window.PROD.resolve()[OBK]||[]).find(x=>x.id===b.dataset.vf),w=b.closest('[data-vfw]');if(r&&w)verFotos(w,r)})});
   // revisões
   function vModel(json){const codes=json.codes.map(c=>OBK==='B4'&&c==='G'?'FS':c),R2=json.rows,DREN={R:'DR',P:'DP'};const byO=new Map();
     const codeAt=(Lx,i)=>{if(Lx<6){const c=R2[i][6][Lx];return c?codes[c-1]:null}const dd=R2[i][7];return dd?DREN[dd[Lx===6?2:1]]||null:null};
@@ -1245,7 +1267,9 @@ const Extra=(function(){
       o('pf_dim')?`<dt>Dimensões</dt><dd>${f1(pi.ext,1)} m × ${f1(r.larg,2)} m${r.esp?` × ${f1(r.esp*100,1)} cm`:''}</dd>`:'',o('pf_qtd')?`<dt>Quantidade</dt><dd>${esc(pi.qt)}</dd>`:'',
       o('pf_eq')?`<dt>Equipe</dt><dd>${esc(pi.eq)}</dd>`:'',o('pf_rmp')?`<dt>RMP</dt><dd>${pi.rmp}</dd>`:'',o('pf_mot')&&pi.motivo?`<dt>Motivo</dt><dd>${esc(pi.motivo)}</dd>`:'',
       o('pf_prim')&&pi.prim?`<dt>1ª execução</dt><dd>${esc(pi.prim)}</dd>`:''].join('');
-    const ft=o('pf_fotos')?`${pi.fotos?`<div class="mx-fts" data-fts="${esc(r.id)}"><small>carregando fotos do RMP…</small></div>`:''}${pi.rmpSim?`<a href="#rmp" data-rmfoco="${esc(r.id)}">Abrir no Controle de RMPs</a>`:''}`:'';
+    // fotos: só um botão; nada é baixado até o toque (miniaturas pequenas; a foto grande só ao tocar numa miniatura)
+    const temRdo=!!(r.rdoInfo&&r.rdoInfo.envio&&r.rdoInfo.sid&&window.__segFotos&&window.RdoDB&&window.RdoDB.dia);
+    const ft=o('pf_fotos')?`${pi.fotos||temRdo?`<div class="mx-fts" data-vfw="${esc(r.id)}"><button type="button" class="mx-vf" data-vf="${esc(r.id)}">📷 Ver fotos</button></div>`:''}${pi.rmpSim?`<a href="#rmp" data-rmfoco="${esc(r.id)}">Abrir no Controle de RMPs</a>`:''}`:'';
     return `<div class="mx-pop">${head}${head&&loc?'<br>':''}${loc}${dl?`<dl>${dl}</dl>`:''}${ft}${!head&&!loc&&!dl&&!ft?'<small>Segmento executado.</small>':''}</div>`}
   // "ver no mapa" a partir da Produção executada: centraliza, destaca o trecho e abre a janela do segmento
   function focus(id){const r=window.PROD&&(window.PROD.resolve()[OBK]||[]).find(x=>x.id===id);if(!r||r.a==null||r.b==null)return false;const L0=LANES[r.L]||LANES[2];
@@ -1269,7 +1293,27 @@ const Extra=(function(){
     const lg=map.getContainer().querySelector('.mx-legx');if(lg)lg.innerHTML=ST.cor==='esp'?[...esps].sort((a,b)=>a-b).map(c=>`<span><i style="background:${espCol({esp:c/100})}"></i>${f1(c,c%1?1:0)} cm</span>`).join('')||'<small>sem espessura informada</small>'
       :[['Projeto',CC.projeto],['TRO',CC.TRO],['Monitoramento',CC.Monitoramento],['Retrabalho',CC.retrabalho]].map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('');
     const nn=map.getContainer().querySelector('.mx-exn');if(nn)nn.textContent=`${L1.length} segmento(s) executado(s) no filtro.${fora?` ${fora} com estaca fora do trecho não aparece${fora>1?'m':''} no mapa (ver Produção executada).`:''}`}
-  map.on('popupopen',async e=>{const el=e.popup.getElement();const b=el&&el.querySelector('[data-fts]');if(!b||!window.PROD)return;try{b.innerHTML=await window.PROD.fotosHtml(b.dataset.fts)}catch(x){b.innerHTML='<small>fotos indisponíveis</small>'}});
+  // "Ver fotos" da janela do segmento: fotos do RDO do dia + do RMP; o administrador vê também as sugeridas e pode validá-las
+  const VFD=OBK==='B4'?((window.__SRC_B4&&window.__SRC_B4.Data)||Data):Data;
+  const vfPos=st=>{try{const k=VFD.parseKm(String(st).replace(',','.'));return k&&!k.err&&k.s!=null?k.s:null}catch(e){return null}};
+  async function verFotos(box,r){const W=window.__segFotos,RI=r.rdoInfo,L0=LANES[r.L]||{};box.innerHTML='<small>carregando as fotos…</small>';
+    let S=null,er='';if(RI&&RI.envio&&RI.sid&&W){try{S=await W.load({envio:RI.envio,sid:RI.sid,k:r.k||OBK,a:r.a,b:r.b,side:r.side,grp:L0.grp,pos:vfPos})}catch(x){er=x.message||String(x)}}
+    const rm=window.PROD&&window.PROD.fotosRmp?window.PROD.fotosRmp(r.id):[],G=[];
+    if(S&&S.rdo.length)G.push(['Fotos do RDO',S.rdo,false]);if(rm.length)G.push(['Fotos do RMP',rm,false]);if(S&&S.adm&&S.sug.length)G.push(['💡 Sugeridas · só o administrador vê',S.sug,true]);
+    const all=[];const th=(it,sug)=>{const i=all.push(it)-1;return `<span class="mx-vt"><button type="button" data-vft="${i}" title="${esc(it.cap+(it.sub?' · '+it.sub:''))}">${it.th?`<img src="${it.th}" alt="${esc(it.cap)}" loading="lazy">`:'<i>foto</i>'}${it.val?'<b title="validada pelo administrador">✔</b>':''}</button>${sug?`<button type="button" class="mx-vv" data-vval="${i}">Validar</button>`:''}</span>`};
+    box.innerHTML=G.length?G.map(([t,l,sug])=>`<div class="mx-vg"><small>${esc(t)} (${l.length})</small><div class="mx-vts">${l.map(x=>th(x,sug)).join('')}</div></div>`).join('')+'<small class="mx-vh">Toque na miniatura para ver a foto grande.</small>'
+      :`<small>${er?'fotos indisponíveis agora (sem internet?)':'Nenhuma foto neste segmento.'}</small>`;
+    box.onclick=async e=>{const t=e.target.closest('[data-vft],[data-vval],[data-vcls],[data-vsub],[data-vno]');if(!t)return;e.stopPropagation();
+      if(t.dataset.vft!=null){const it=all[+t.dataset.vft];if(it&&W)W.ver({th:it.th,tit:it.cap,sub:it.sub,load:it.load});return}
+      if(t.dataset.vno!=null){const p=box.querySelector('.mx-vc');if(p)p.remove();return}
+      if(t.dataset.vval!=null){const p0=box.querySelector('.mx-vc');if(p0)p0.remove();const i=+t.dataset.vval;
+        t.closest('.mx-vg').insertAdjacentHTML('beforeend',`<div class="mx-vc" data-i="${i}"><small>Validar e anexar ao RDO do dia como:</small><div>${S.ph.map(([k,n])=>`<button type="button" data-vcls="${k}">${n}</button>`).join('')}<button type="button" data-vno="1">Cancelar</button></div></div>`);return}
+      const c=t.closest('.mx-vc');if(!c)return;const it=all[+c.dataset.i];
+      if(t.dataset.vcls==='durante'&&!/DRN/.test(L0.grp||'')&&!t.dataset.vsub){c.querySelector('div').innerHTML=S.phs.map(x=>`<button type="button" data-vcls="durante" data-vsub="${esc(x)}">${esc(x)}</button>`).join('')+'<button type="button" data-vno="1">Cancelar</button>';c.querySelector('small').textContent='Qual etapa?';return}
+      const cls=t.dataset.vcls,sub=t.dataset.vsub||'';c.innerHTML='<small>validando e anexando…</small>';
+      try{await W.validar(S,it.g,cls,sub);toast('Foto validada: agora faz parte das fotos do RDO do dia.',5000);verFotos(box,r)}catch(x){c.innerHTML=`<small>Não foi possível validar: ${esc(x.message||x)}</small>`}}}
+  map.on('popupopen',e=>{const el=e.popup.getElement();if(!el||el.__vf)return;el.__vf=1;el.addEventListener('click',ev=>{const b=ev.target.closest('[data-vf]');if(!b)return;ev.stopPropagation();
+    const r=window.PROD&&(window.PROD.resolve()[OBK]||[]).find(x=>x.id===b.dataset.vf),w=b.closest('[data-vfw]');if(r&&w)verFotos(w,r)})});
   // revisões
   function vModel(json){const codes=json.codes.map(c=>OBK==='B4'&&c==='G'?'FS':c),R2=json.rows,DREN={R:'DR',P:'DP'};const byO=new Map();
     const codeAt=(Lx,i)=>{if(Lx<6){const c=R2[i][6][Lx];return c?codes[c-1]:null}const dd=R2[i][7];return dd?DREN[dd[Lx===6?2:1]]||null:null};
@@ -5831,6 +5875,30 @@ const PROD=(function(){
     Promise.resolve(o.load&&o.load()).then(src=>{if(src)im.src=src;ld.textContent=src?'':'Foto grande indisponível agora (sem internet?). Mostrando a miniatura.';if(src)ld.remove()},()=>{ld.textContent='Não foi possível baixar a foto grande. Mostrando a miniatura.'});
     d.onclick=async e=>{const b=e.target.closest('[data-v]');if(e.target===d||(b&&b.dataset.v==='x')){d.hidden=true;d.innerHTML='';return}
       if(b&&b.dataset.v==='del'){if(!confirm('Excluir esta foto? Ela sai do RDO para todos.'))return;try{await o.onDel()}catch(x){toast('Não foi possível excluir: '+(x.message||x),5000);return}d.hidden=true;d.innerHTML=''}}}
+  // ----- fotos do segmento na janela do mapa (botão "Ver fotos"): nada é lido antes do toque -----
+  // fotos do RDO do dia anexadas a este segmento; para o administrador, também as "sugeridas": fotos do Histórico de fotos do mesmo dia,
+  // com estaca dentro do segmento (±10 m), mesmo sentido e faixa, que ninguém anexou ao RDO. Validar = anexar ao RDO do dia, com o registro
+  // de quem validou e quando (o RDO já enviado/assinado não muda: a foto entra como acréscimo nas fotos do RDO do dia)
+  const SGF_FX={F1:['Faixa 1'],F23:['Faixa 2','Faixa 2/3','Faixa 3'],AC:['Acostamento']};
+  window.__segFotos={
+    load:async o=>{const D=dia(),e=(RDOS||[]).find(x=>x.id===o.envio);if(!D||!D.segFotos||!e)return null;
+      const sd=await D.segFotos(e.rid||rdRid(e.data,e.equipe),o.sid);if(!sd)return null;
+      const ft=sd.fotos.slice().sort((a,b)=>(PH_CLS.findIndex(x=>x[0]===a.cls)-PH_CLS.findIndex(x=>x[0]===b.cls))||((a.em||0)-(b.em||0)));
+      const rdo=ft.map(f=>{const t=(PH_CLS.find(x=>x[0]===f.cls)||[,'Foto'])[1];return {th:f.th,val:f.val||null,cap:`${t}${f.sub?' · '+f.sub:''}`,sub:`${f.nome||f.por||''} · ${hm(f.em)}${f.est?' · estaca '+f.est:''}${f.val?` · validada por ${f.val.nome||f.val.por||''} em ${hm(f.val.em)}`:''}`,load:()=>D.fotoGet(f.id).then(m=>m&&m.img)}});
+      let sug=[];if(rdAdm()&&window.FotoDB&&window.FotoDB.periodo&&o.pos){const de=new Date(e.data+'T00:00').getTime();let L=[];try{L=await window.FotoDB.periodo(de,de+864e5)}catch(x){}
+        const used=new Set();for(const f of ft){if(f.gid)used.add(f.gid);if(f.geo)used.add(f.geo)}
+        sug=L.filter(g=>{if(!g.stake||!g.th||!g.url)return false;const rk=g.rod?(/373/.test(g.rod)?'B4':'B23'):'B23';if(rk!==o.k)return false;
+          if(g.sent&&o.side&&(/^D/i.test(g.sent)?'D':'C')!==o.side)return false;if(g.faixa&&SGF_FX[o.grp]&&!SGF_FX[o.grp].includes(g.faixa))return false;
+          const p=o.pos(g.stake);if(p==null||p<o.a-10||p>o.b+10)return false;return !used.has(g.id)&&!used.has('gal_'+(g.lid!=null?g.lid:'')+'_'+(g.t||0))})
+          .sort((a,b)=>(a.t||0)-(b.t||0)).slice(0,30).map(g=>({g,th:g.th,cap:'Sugerida (não está no RDO)',sub:`${g.nome||g.por||''} · ${hm(g.t)} · estaca ${g.stake}${g.sent?' · '+g.sent:''}${g.faixa?' · '+g.faixa:''}`,load:()=>window.FotoDB.img(g.url)}))}
+      return {rid:sd.rid,sid:String(o.sid),rdo,sug,adm:rdAdm(),ph:PH_CLS,phs:PH_SUB}},
+    validar:async(ctx,g,cls,sub)=>{const D=dia();if(!rdAdm()||!D)throw new Error('só o administrador valida');if(!window.__rmPrep)throw new Error('preparo de fotos indisponível');
+      const src=await window.FotoDB.img(g.url);if(!src)throw new Error('não foi possível baixar a foto grande');
+      const m0=/^data:([^;,]+)?(;base64)?,(.*)$/.exec(src),bl=m0?new Blob([Uint8Array.from(atob(m0[3]),c=>c.charCodeAt(0))],{type:m0[1]||'image/jpeg'}):await (await fetch(src)).blob();
+      const P=await window.__rmPrep(bl),id=window.__rmNewId();
+      const m={id,seg:ctx.sid,cls,sub:cls==='durante'?(sub||''):'',th:P.th,gid:'gal_'+(g.lid!=null?g.lid:'')+'_'+(g.t||0),geo:g.id,est:g.stake||'',val:{por:D.me.email,nome:D.me.nome||'',em:Date.now(),autor:g.nome||g.por||'',t:g.t||null}};
+      await D.foto(ctx.rid,m,P.data);return m},
+    ver:o=>phView(o)};
   // ----- fotos do app (página Foto georreferenciada) sugeridas para cada segmento -----
   // sugestão = foto do dia do RDO (ou de hoje) com estaca dentro do segmento (±10 m), mesmo sentido e faixa compatível; só entra depois de classificada
   const FX_OK={1:['Faixa 1'],2:['Faixa 2','Faixa 2/3','Faixa 3'],3:['Acostamento']};
@@ -5868,7 +5936,7 @@ const PROD=(function(){
             ${B.length?`<div class="ph-grp"><b>Outras fotos <small>(${B.length})</small></b><div class="ph-ths">${B.map(th).join('')}</div></div>`:''}`:'<p class="pd-note">Nenhuma foto no app deste aparelho.</p>'}
           <p class="pd-note">Fotos da página Foto georreferenciada deste aparelho. Excluir apaga a foto também da página Foto georreferenciada.</p>`}
       else{const L=phAll().filter(f=>f.seg===seg).sort((a,b)=>(a.em||0)-(b.em||0)),S=(RS.sug&&RS.sug[seg])||[];
-        const grp=c=>{const l=L.filter(f=>f.cls===c);if(!l.length)return '';return `<div class="ph-grp"><b>${PH_CLS.find(x=>x[0]===c)[1]} <small>(${l.length})</small></b><div class="ph-ths">${l.map(f=>`<button type="button" class="ph-th" data-pv="${esc(f.id)}" title="${esc((f.sub?f.sub+' · ':'')+(f.nome||f.por||''))}"><img src="${f.th}" alt="Foto ${esc(f.sub||c)}">${f.sub?`<span>${esc(f.sub)}</span>`:''}${f.__pend?'<i title="Aguardando internet">⏳</i>':''}</button>`).join('')}</div></div>`};
+        const grp=c=>{const l=L.filter(f=>f.cls===c);if(!l.length)return '';return `<div class="ph-grp"><b>${PH_CLS.find(x=>x[0]===c)[1]} <small>(${l.length})</small></b><div class="ph-ths">${l.map(f=>`<button type="button" class="ph-th" data-pv="${esc(f.id)}" title="${esc((f.sub?f.sub+' · ':'')+(f.nome||f.por||''))}"><img src="${f.th}" alt="Foto ${esc(f.sub||c)}">${f.sub?`<span>${esc(f.sub)}</span>`:''}${f.__pend?'<i title="Aguardando internet">⏳</i>':''}${f.val?'<i title="Foto sugerida, validada pelo administrador">✔</i>':''}</button>`).join('')}</div></div>`};
         h=`<h3>Fotos · ${esc(segLbl(seg))}</h3>
           ${D.canFoto?`<div class="pd-acts ph-src"><button type="button" class="pd-b pri" data-cam="1">📷 Tirar foto</button><button type="button" class="pd-b" data-app="1">🗂️ Fotos do app</button><button type="button" class="pd-b" data-gal="1">Galeria do celular</button></div>`:'<p class="pd-note">Seu perfil não adiciona fotos ao RDO.</p>'}
           ${D.canFoto&&S.length?`<div class="ph-sugb"><b>💡 Sugestões das fotos do app <small>(${S.length})</small></b><small>Estaca dentro deste segmento, mesmo sentido e faixa, tiradas no dia do RDO ou hoje. Selecione e classifique para anexar.</small>
@@ -5952,7 +6020,7 @@ const PROD=(function(){
     const big=(load,th)=>slot().then(()=>big0(load,th)).finally(free);
     for(const it of items){const id=String(it.id),info=it.info;
       need(8+info.length*4.6);doc.setFillColor(242,242,242);doc.rect(M,y,CW,4+info.length*4.6,'F');info.forEach((t,i)=>T(t,M+2,y+4+i*4.6,{b:i===0,s:i===0?10:8.6,w:CW-4}));y+=6+info.length*4.6;
-      const groups=PH_CLS.map(([c,t])=>[t,fotos.filter(f=>f.seg===id&&f.cls===c).sort((a,b)=>(PH_SUB.indexOf(a.sub)-PH_SUB.indexOf(b.sub))||((a.em||0)-(b.em||0))).map(f=>({cap:`${t}${f.sub?' · '+f.sub:''} · ${f.nome||f.por||''} · ${hm(f.em)}`,load:()=>D.fotoGet(f.id).then(m=>m&&!m.semCors?m.img:null),th:f.th}))]);
+      const groups=PH_CLS.map(([c,t])=>[t,fotos.filter(f=>f.seg===id&&f.cls===c).sort((a,b)=>(PH_SUB.indexOf(a.sub)-PH_SUB.indexOf(b.sub))||((a.em||0)-(b.em||0))).map(f=>({cap:`${t}${f.sub?' · '+f.sub:''} · ${f.nome||f.por||''} · ${hm(f.em)}${f.val?` · acréscimo validado por ${f.val.nome||f.val.por||''} em ${hm(f.val.em)}`:''}`,load:()=>D.fotoGet(f.id).then(m=>m&&!m.semCors?m.img:null),th:f.th}))]);
       if(it.rmpc&&it.rmpc.fotos){const R0=it.rmpc,th=R0.th||{},L=[];for(const [kk,t] of [['patologia','RMP · patologia'],['espessura','RMP · espessura']])for(const fid of (R0.fotos[kk]||[]))L.push({cap:t,load:()=>window.RdoDB.rmpGet(fid).then(m=>m&&m.data),th:th[fid]});if(L.length)groups.push(['RMP',L])}
       if(!groups.some(g=>g[1].length)){T('Sem fotos neste segmento.',M+2,y+3,{s:8.5,c:[120,120,120]});y+=8;continue}
       const PRE=new Map();for(const [,L] of groups)for(const p of L)PRE.set(p,big(p.load,p.th));
@@ -7740,8 +7808,10 @@ function doGet(){return ContentService.createTextOutput('Envio de RMP ativo.')}`
   async function fotosHtml(id){const c=RMPC.get(id)||{},f=c.fotos||{};const ids=[].concat(f.assinado||[],f.patologia||[],f.espessura||[]).slice(0,6);if(!ids.length)return '';
     const th=c.th||{};if(ids.every(i=>th[i]))return ids.map(i=>`<img src="${th[i]}" alt="Foto do RMP">`).join('');
     const ms=await Promise.all(ids.map(i=>th[i]?{data:th[i]}:rmMedia(i)));return ms.filter(Boolean).map(m=>`<img src="${m.data}" alt="Foto do RMP">`).join('')||'<small>fotos indisponíveis (sem internet?)</small>'}
+  function fotosRmp(id){const c=RMPC.get(id)||{},f=c.fotos||{},th=c.th||{};
+    return [['assinado','RMP · assinado'],['patologia','RMP · patologia'],['espessura','RMP · espessura']].flatMap(([k,t])=>(f[k]||[]).map(i=>({th:th[i]||'',cap:t,sub:'',load:()=>rmMedia(i).then(m=>m&&m.data)})))}
   setTimeout(initWatch,1200);
-  return {info,fotosHtml,rmpOk,rmpFalta,execRecs,idx,has,resolve,importBuffer,check,W,meta:()=>META,seg:()=>SEG,stat:()=>STAT};
+  return {info,fotosHtml,fotosRmp,rmpOk,rmpFalta,execRecs,idx,has,resolve,importBuffer,check,W,meta:()=>META,seg:()=>SEG,stat:()=>STAT};
 })();
 window.PROD=PROD;
 
@@ -7754,7 +7824,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='13/12/2026 20:10';
+  const CUR_VER='13/12/2026 20:31';
   // versão publicada no servidor (null sem internet); atualizar = baixa a versão nova e recarrega o app
   async function verPub(){if(location.protocol!=='https:')return null;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);return m?m[1].trim():null}catch(e){return null}}
   async function atualizarApp(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='tiles277').map(k=>caches.delete(k)))}catch(e){}location.reload()}
