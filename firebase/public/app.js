@@ -7324,7 +7324,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
   const RMF=Object.assign({blk:'ALL',sit:'all',falta:'',q:''},store.get('rmF2',{}));const saveRMF=()=>store.set('rmF2',RMF);
   const RCF=store.get('rmCF',{f:{},s:null});const saveRCF=()=>store.set('rmCF',RCF);
   function rmFiltered(){const qs=norm(RMF.q).split(/\s+/).filter(Boolean);
-    return rmpList().filter(r=>(RMF.blk==='ALL'||(RMF.blk==='B4'?r.k==='B4':r.blk===RMF.blk))&&(RMF.sit==='all'||(RMF.sit==='ok'?rmpOk(r):RMF.sit==='pre'?preCorte(r)&&!rmpOk(r):rmpPendR(r)))&&(!RMF.falta||rmpFalta(r).includes(RMF.falta))
+    return rmpList().filter(r=>(RMF.blk==='ALL'||(RMF.blk==='B4'?r.k==='B4':r.k!=='B4'))&&(RMF.sit==='all'||(RMF.sit==='ok'?rmpOk(r):RMF.sit==='pre'?preCorte(r)&&!rmpOk(r):rmpPendR(r)))&&(!RMF.falta||rmpFalta(r).includes(RMF.falta))
       &&(!qs.length||qs.every(w=>norm([brD(r.data),r.data,val(r,'ini'),val(r,'fim'),solProj(r),solExec(r),eqOf(r),val(r,'faixa'),val(r,'pista'),rmpTxt(r)].join(' ')).includes(w))))
       .sort((a,b)=>String(a.data).localeCompare(String(b.data))||(a.kmIni||0)-(b.kmIni||0))}
   const ck=v=>v?'<span class="rm-y" title="registrado">✓</span>':'<span class="rm-n" title="faltando">✗</span>';
@@ -7337,8 +7337,9 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
   const rmAssSt=c=>{const a=rmAss(c);if(!c||!c.arq||!c.arq.env)return 'Sem envio';if(a.sol&&a.sol.status==='devolvido'||a.fis&&a.fis.status==='devolvido')return 'Devolvido';return rmAssOk(c)?'Assinado':'Aguardando'};
   const rmMailSt=c=>c&&c.email&&c.email.st==='enviado'?'Enviado':c&&c.email&&c.email.st==='erro'?'Erro':'Não enviado';
   function rmRender(){const root=$('rmRoot');if(!root||Router.cur()!=='rmp')return;const all=rmpList();rmCorteUi();rmMailUi();
-    const by=k=>all.filter(r=>k==='B4'?r.k==='B4':r.blk===k);
-    $('rmCards').innerHTML=[['Todos',all],['Bloco 02',by('B2')],['Bloco 03',by('B3')],['Bloco 04',by('B4')]].map(([t,l])=>{const ok=l.filter(rmpOk).length,pe=l.filter(rmpPendR).length,pc=l.length-ok-pe;const f={};for(const r of l)if(rmpPendR(r))for(const x of rmpFalta(r))f[x]=(f[x]||0)+1;
+    // por contrato: Blocos 02 e 03 (BR-277, contrato 430) juntos; Bloco 04 (BR-373, contrato 470)
+    const by=k=>all.filter(r=>k==='B4'?r.k==='B4':r.k!=='B4');
+    $('rmCards').innerHTML=[['Todos',all],['Blocos 02 e 03 · contrato 430',by('B23')],['Bloco 04 · contrato 470',by('B4')]].map(([t,l])=>{const ok=l.filter(rmpOk).length,pe=l.filter(rmpPendR).length,pc=l.length-ok-pe;const f={};for(const r of l)if(rmpPendR(r))for(const x of rmpFalta(r))f[x]=(f[x]||0)+1;
       return `<div class="pd-blk"><h3>${t}</h3><div class="pd-n"><div><b>${l.length}</b><span>RMPs</span></div><div><b class="${pe?'warn':''}">${pe}</b><span>pendentes</span></div><div><b style="color:#1E7A4C">${ok}</b><span>completos</span></div>${RMCORTE?`<div><b style="color:#56605A">${pc}</b><span>antes do corte</span></div>`:''}</div>
         <small>${Object.keys(FALTA_N).map(k=>`${FALTA_N[k]}: ${f[k]||0}`).join(' · ')}</small></div>`}).join('');
     const C_=id=>RMPC.get(id)||{},F_=(id,k)=>((C_(id).fotos||{})[k]||[]).length;
@@ -7772,16 +7773,16 @@ function doGet(){return ContentService.createTextOutput('Envio de RMP ativo.')}`
   on('page',p=>{if(p==='relatorios'){cmpInit();cmpRender()}});on('prod',()=>{if(Router.cur()==='relatorios')cmpRender()});
   async function rmXls(){try{await loadS('lib/xlsx.full.min.js',()=>!!window.XLSX);const X=window.XLSX;const l=rmFiltered();
       const H=['Data','Bloco','Rodovia','Pista','Faixa','Estaca inicial','Estaca final','Solução de projeto','Solução executada','Extensão de projeto (m)','Extensão executada (m)','O que mudou (RMP)','Equipe','Tipo de RMP','Patologia (motivação)','Fotos da patologia','Fotos da espessura','Nº RMP','Motivação','Assinatura do solicitante','Assinatura do fiscal','RMP em papel','E-mail','Situação','Faltando','Linhas da planilha','ID do segmento'];
-      const filt=`Bloco: ${RMF.blk==='ALL'?'todos':RMF.blk} · Situação: ${{pend:'pendentes',ok:'completos',pre:'antes do corte',all:'todos'}[RMF.sit]}${RMCORTE?' · data de corte: '+brD(RMCORTE):''}${RMF.falta?' · faltando: '+FALTA_N[RMF.falta]:''}${RMF.q?' · busca: '+RMF.q:''}`;
+      const filt=`Bloco: ${RMF.blk==='ALL'?'todos':RMF.blk==='B4'?'Bloco 04 (contrato 470)':'Blocos 02 e 03 (contrato 430)'} · Situação: ${{pend:'pendentes',ok:'completos',pre:'antes do corte',all:'todos'}[RMF.sit]}${RMCORTE?' · data de corte: '+brD(RMCORTE):''}${RMF.falta?' · faltando: '+FALTA_N[RMF.falta]:''}${RMF.q?' · busca: '+RMF.q:''}`;
       const ws=X.utils.aoa_to_sheet([['Controle de RMPs — pendências'],['Filtro',filt],['Emitido em',dt(Date.now())],['Completo','tipo e patologia + foto da patologia + foto da espessura + arquivo (motivação) + assinaturas do solicitante e do fiscal (ou RMP assinado em papel)'],[],H,...rmRows(l)]);
       ws['!cols']=H.map(h=>({wch:/mudou|Motivação|Faltando|Assinatura/.test(h)?40:/ID/.test(h)?16:14}));ws['!autofilter']={ref:X.utils.encode_range({s:{r:5,c:0},e:{r:5+l.length,c:H.length-1}})};
       const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'RMPs');X.writeFile(wb,`controle-rmp-${new Date().toISOString().slice(0,10)}.xlsx`);$('rmMsg').textContent=`${l.length} RMP(s) no relatório.`}
     catch(e){$('rmMsg').textContent='Não foi possível gerar o Excel: '+(e.message||e)}}
-  function rmResumo(){const l=rmFiltered().filter(r=>rmpPendR(r));const by={};for(const r of l){const b=r.k==='B4'?'Bloco 04':r.blk==='B2'?'Bloco 02':'Bloco 03';(by[b]=by[b]||[]).push(r)}
+  function rmResumo(){const l=rmFiltered().filter(r=>rmpPendR(r));const by={};for(const r of l){const b=r.k==='B4'?'Bloco 04 · contrato 470':'Blocos 02 e 03 · contrato 430';(by[b]=by[b]||[]).push(r)}
     let t=`RMPs pendentes (${dt(Date.now())}): ${l.length}${RMCORTE?` · controle a partir de ${brD(RMCORTE)}`:''}\n`;for(const [b,a] of Object.entries(by)){t+=`\n${b} (${a.length})\n`;for(const r of a)t+=`- ${brD(r.data)} · ${val(r,'pista')} ${val(r,'faixa')} · ${val(r,'ini')} a ${val(r,'fim')} · ${solProj(r)} → ${solExec(r)} · falta: ${rmpFalta(r).map(x=>FALTA_N[x]).join(', ')}\n`}return t}
   document.addEventListener('click',e=>{const a=e.target.closest('[data-rmfoco]');if(!a)return;Object.assign(RMF,{blk:'ALL',sit:'all',falta:'',q:''});saveRMF();try{sessionStorage.setItem('rmFoco',a.dataset.rmfoco)}catch(x){}const pp=$('pdRmpPop');if(pp)pp.hidden=true;
     if($('rmBlk')){$('rmBlk').value='ALL';$('rmSit').value='all';$('rmFalta').value='';$('rmQ').value=''}});
-  function rmInit(){if(!$('rmRoot'))return;$('rmBlk').value=RMF.blk;$('rmSit').value=RMF.sit;$('rmFalta').value=RMF.falta;$('rmQ').value=RMF.q;
+  function rmInit(){if(!$('rmRoot'))return;if(RMF.blk==='B2'||RMF.blk==='B3'){RMF.blk='B23';saveRMF()}$('rmBlk').value=RMF.blk;$('rmSit').value=RMF.sit;$('rmFalta').value=RMF.falta;$('rmQ').value=RMF.q;
     $('rmBlk').onchange=e=>{RMF.blk=e.target.value;saveRMF();rmRender()};$('rmSit').onchange=e=>{RMF.sit=e.target.value;saveRMF();rmRender()};$('rmFalta').onchange=e=>{RMF.falta=e.target.value;saveRMF();rmRender()};
     let qt;$('rmQ').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{RMF.q=e.target.value;saveRMF();rmRender()},300)};
     $('rmList').onclick=e=>{const st=e.target.closest('[data-rmstep]');if(st)return rmDlg(st.dataset.id,st.dataset.rmstep);const pd=e.target.closest('[data-rmpdf]');if(pd)return rmPdfDl(pd.dataset.rmpdf);const ml=e.target.closest('[data-rmmail]');if(ml)return rmMailBtn(ml.dataset.rmmail);const so=e.target.closest('[data-rsort]');if(so){const k=so.dataset.rsort;RCF.s=RCF.s&&RCF.s.k===k?(RCF.s.d>0?{k,d:-1}:null):{k,d:1};saveRCF();rmRender();return}
@@ -7824,7 +7825,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='13/12/2026 20:31';
+  const CUR_VER='13/12/2026 20:44';
   // versão publicada no servidor (null sem internet); atualizar = baixa a versão nova e recarrega o app
   async function verPub(){if(location.protocol!=='https:')return null;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);return m?m[1].trim():null}catch(e){return null}}
   async function atualizarApp(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='tiles277').map(k=>caches.delete(k)))}catch(e){}location.reload()}
