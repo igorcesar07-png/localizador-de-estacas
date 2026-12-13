@@ -6131,7 +6131,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       <div class="fld"><label for="cfE">Espessura (cm) *</label><input id="cfE" type="number" step="0.1" inputmode="decimal" value="${f.thickness!=null?Math.round(f.thickness*1000)/10:''}"></div>
       ${mode==='pano'?`<div class="fld"><label for="cfSer">Serial Kartado</label><input id="cfSer" value="${esc(f.serial||'')}" maxlength="40" placeholder="${esc(serOf(f)||'automático pelos apontamentos')}"></div><div class="fld"><label for="cfEP">Espessura de projeto (cm)</label><input id="cfEP" type="number" step="0.1" value="${f.espProjeto!=null?Math.round(f.espProjeto*1000)/10:''}"></div><div class="fld"><label for="cfSol">Solução (código)</label><input id="cfSol" value="${esc(f.solucao||'')}" maxlength="12"></div>
         <div class="fld"><label for="cfTipo">Tipo do segmento</label><select id="cfTipo">${[['projeto','Projeto'],['TRO','TRO'],['Monitoramento','Monitoramento'],['RMP','Segmento adicional (RMP)'],...(f.classe==='Retrabalho'?[['Retrabalho','Retrabalho']]:[])].map(([v,t])=>`<option value="${v}"${(f.classe&&f.classe!=='projeto'?f.classe:'projeto')===v?' selected':''}>${t}</option>`).join('')}</select></div>
-        <div class="fld"><label for="cfRmp">Objeto de RMP?</label><select id="cfRmp"><option value=""${!f.rmpMan?' selected':''}>Automático (hoje: ${f.rmp?'Sim':'Não'})</option><option value="sim"${f.rmpMan==='sim'?' selected':''}>Sim (manual)</option><option value="nao"${f.rmpMan==='nao'?' selected':''}>Não (manual)</option></select></div>
+        <div class="fld"><label for="cfRmp">Objeto de RMP?</label><select id="cfRmp"><option value=""${!f.rmpMan?' selected':''}>Automático (hoje: ${f.rmp?'Sim':'Não'})</option><option value="sim"${f.rmpMan==='sim'?' selected':''}>Sim (manual)</option><option value="nao"${f.rmpMan==='nao'?' selected':''}>Não (manual)</option></select></div>${(f.clsHist||[]).length?`<p class="pd-note">Trocas de tipo: ${f.clsHist.slice(-5).map(h=>`${esc(h.de)} → ${esc(h.para)} (${esc(h.por||'')}, ${new Date(h.em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})})`).join(' · ')}. As fotos e os dados ficam com o segmento.</p>`:''}
         <label class="cm-sw"><input type="checkbox" id="cfSeq"${f.sequential?' checked':''}> Sequencial (começa onde termina o anterior)</label><button type="button" class="pd-b" id="cfBus">Buscar no projeto</button>`:''}
       ${rdo?`<div class="fld cm-w2"><label for="cfObs">Observação</label><input id="cfObs" value="${esc((CM.rdo[f.id]||{}).obs||'')}" maxlength="300"></div>`:''}</div>
       <p class="pd-note" id="cfPrev"></p><p class="pd-erro" id="cfErr"></p><div class="pd-acts"><button type="button" class="pd-b" id="cfC">Cancelar</button><button type="submit" class="pd-b pri">Salvar</button></div></form>`;
@@ -6162,7 +6162,12 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
         if(busNo&&!x.solucao){x.adic=true;x.classe='RMP';if(!(x.espProjeto>0))x.espProjeto=x.thickness;$('cfTipo').value='RMP'}
         // tipo do segmento escolhido à mão: Projeto, TRO, Monitoramento ou segmento adicional (RMP)
         const tp=$('cfTipo').value;if(tp==='projeto'){x.classe=null;if(f.classe==='RMP')x.adic=false}else{x.classe=tp;if(tp==='RMP'){x.adic=true;if(!(x.espProjeto>0))x.espProjeto=x.thickness}}
-        x.rmpMan=$('cfRmp').value||null}
+        x.rmpMan=$('cfRmp').value||null;
+        // segmento novo sem serial do unifilar não entra direto como projeto: a pessoa escolhe o tipo
+        const novo=!f.id;if(novo&&tp==='projeto'&&!x.serial&&!x.solucao){$('cfErr').textContent='Segmento sem serial do unifilar: escolha o tipo (segmento adicional/RMP, TRO ou monitoramento) ou informe o serial.';$('cfTipo').focus();return}
+        // troca de tipo fica registrada (quem e quando); fotos e dados continuam no segmento
+        const de=f.classe||'projeto',pa=x.classe||'projeto';if(!novo&&de!==pa)x.clsHist=(f.clsHist||[]).concat([{de,para:pa,em:Date.now(),por:userName()}]).slice(-20);
+        if(pa==='RMP'&&(novo||de!=='RMP'))setTimeout(()=>{try{if(x.id&&CM.fres.some(y=>y.id===x.id))rmpDlg(x.id)}catch(e){}},60)}
       if(rdo)x.obs=$('cfObs').value.trim();close();done(x)}}
   function cmMove(i,j){if(j<0||j>=CM.fres.length)return;const [f]=CM.fres.splice(i,1);CM.fres.splice(j,0,f);cmSeqFix();cmSave()}
   function cmSeqFix(){CM.fres.forEach((f,i)=>{if(f.sequential){const p=CM.fres[i-1];if(!p||cmEnd(p)!==f.start)f.sequential=false}})}
@@ -6752,7 +6757,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       if(a==='addat'){const pv=CM.fres[i-1]||{};cmDlg('Novo segmento',{lane:pv.lane||1,direction:pv.direction||'Crescente',start:pv.start?cmEnd(pv):'',width:pv.width||n(CM.planWidth)||3.5,thickness:pv.thickness||n(CM.planThickness)||0.05,__pos:i+1},'pano',x=>{x.adic=true;const pos=x.__pos-1;delete x.__pos;x.id=cmId();if(x.espProjeto==null)x.espProjeto=x.thickness;CM.fres.splice(Math.min(pos,CM.fres.length),0,x);cmSeqFix();cmSave()});return}
       if(a==='add')cmDlg('Novo segmento',{lane:1,direction:'Crescente',width:n(CM.planWidth)||3.5,thickness:n(CM.planThickness)||0.05},'pano',x=>{x.adic=true;const pos=x.__pos-1;delete x.__pos;x.id=cmId();if(x.espProjeto==null)x.espProjeto=x.thickness;CM.fres.splice(Math.min(pos,CM.fres.length),0,x);cmSeqFix();cmSave()});
       else if(a==='ed'){const f=CM.fres[i];cmDlg('Editar pano '+(i+1),Object.assign({},f,{__pos:i+1}),'pano',x=>{const pos=x.__pos-1;delete x.__pos;Object.assign(f,x);if(pos!==i){CM.fres.splice(i,1);CM.fres.splice(Math.min(pos,CM.fres.length),0,f)}cmSeqFix();cmSave()})}
-      else if(a==='del'){if(confirm('Excluir o pano '+(i+1)+'?')){const [f]=CM.fres.splice(i,1);delete CM.rdo[f.id];delete CM.applied[f.id];cmSeqFix();cmSave()}}
+      else if(a==='del'){if(confirm('Excluir o pano '+(i+1)+'?')){const [f]=CM.fres.splice(i,1);try{CM.excl_hist=(CM.excl_hist||[]).concat([{id:f.id,tag:f.tag||'',ini:f.start||'',classe:f.classe||'projeto',em:Date.now(),por:userName()}]).slice(-100)}catch(e){}delete CM.rdo[f.id];delete CM.applied[f.id];cmSeqFix();cmSave()}}
       else if(a==='xdir'){const f=CM.fres[i];if(!f||f.envio)return;if(cmContra(f))delete f.exec;else f.exec=f.direction==='Decrescente'?'Crescente':'Decrescente';cmSave();setTimeout(()=>{const m=$('cmMsg');if(m)m.textContent=cmContra(f)?`Pano ${i+1}: executar no sentido ${f.exec.toLowerCase()}, de ${cmXI(f)} até ${cmXF(f)}.`:`Pano ${i+1}: execução no sentido da pista.`},50)}
       else if(a==='up')cmMove(i,i-1);else if(a==='dn')cmMove(i,i+1);else if(a==='cut')cmCut(i);
       else if(a==='xall'){// sentido de execução de todos os panos do dia (os já enviados não mudam)
@@ -7639,7 +7644,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='13/12/2026 09:10';
+  const CUR_VER='13/12/2026 09:13';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
