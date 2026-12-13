@@ -1325,6 +1325,12 @@ table.an-t td small{color:var(--muted)}table.an-t tr.an-on td{background:color-m
 .pd-st{display:flex;gap:10px;align-items:flex-start}.pd-st i{flex:none;width:12px;height:12px;border-radius:50%;margin-top:4px}.pd-st b{font:700 16px var(--body)}.pd-st p{margin:2px 0 0;font-size:14px;color:var(--muted)}
 .pd-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.pd-kv div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
 .pd-kv span{font-size:12px;color:var(--muted)}.pd-kv b{font:700 15px var(--body)}.pd-kv small{font-size:12px;color:var(--muted)}
+.rd-tabs{display:flex;gap:6px;margin:0 0 10px;position:sticky;top:0;z-index:5;background:var(--ground);padding:4px 0}
+.rd-tabs button{flex:1;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font:600 14.5px var(--body);cursor:pointer}
+.rd-tabs button[aria-selected="true"]{background:#C8101A;border-color:#C8101A;color:#fff}
+.rd-tabs b{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:#fff;color:#C8101A;font-size:12px}.rd-tabs b:empty{display:none}
+#rdRoot[data-tab="dia"] #pdnCard,#rdRoot[data-tab="dia"] #pshCard,#rdRoot[data-tab="pend"] #pshCard,#rdRoot[data-tab="pend"] #rddCard,#rdRoot[data-tab="pend"] .cm-card,#rdRoot[data-tab="av"] #pdnCard,#rdRoot[data-tab="av"] #rddCard,#rdRoot[data-tab="av"] .cm-card{display:none!important}
+#rddCard.rdd-compacto .rdd-f,#rddCard.rdd-compacto .rdd-b,#rddCard.rdd-compacto .rdd-arq{display:none!important}
 .psh-l{display:flex;gap:8px;align-items:flex-start;margin:6px 0;line-height:1.35}.psh-l input{width:20px;height:20px;flex:none;margin-top:1px}
 .pd-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}.pd-b{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:700 14px var(--body);padding:0 14px;cursor:pointer;display:inline-flex;align-items:center}
 .pd-b.pri{background:var(--ink);color:var(--surface);border-color:var(--ink)}.pd-b:disabled{opacity:.55}.pd-note{font-size:13px;color:var(--muted);margin:6px 0 0}
@@ -2037,7 +2043,7 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
     </div></section>
     <p class="nnone" id="navNone" hidden>Nenhuma página encontrada.</p>
   </div>
-  <div class="dfoot">Versão 13/12/2026 09:53 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
+  <div class="dfoot">Versão 13/12/2026 10:12 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
 </nav>
 <template id="menuIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></template>
 
@@ -2422,7 +2428,8 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
 <div class="modal" id="lpMv" hidden role="dialog" aria-modal="true" aria-labelledby="lpMvT"><div class="mbox lv-edb"><h2 id="lpMvT">Arquivo do levantamento</h2><div class="lv-media" id="lpMvBody"></div><div class="mfoot"><span class="lv-sp"></span><button type="button" class="primary" id="lpMvClose">Fechar</button></div></div></div>
 <section class="page" id="pRdo" data-page="rdo" hidden>
   <div class="topbar"><button class="menuBtn" type="button" data-menu aria-label="Abrir menu"></button><h1>RDO</h1><button type="button" class="rd-extb" id="rdExtBtn" aria-label="App Controle de Massa externo" title="App Controle de Massa externo (vínculo e envio de arquivo)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg><span>App externo</span></button></div>
-  <div class="cscroll"><div class="cwrap" id="rdRoot">
+  <div class="cscroll"><div class="cwrap" id="rdRoot" data-tab="dia">
+    <div class="rd-tabs" role="tablist" aria-label="RDO"><button type="button" role="tab" data-rdtab="dia" aria-selected="true">RDO do dia</button><button type="button" role="tab" data-rdtab="pend" aria-selected="false">Pendências <b id="rdTabPendN"></b></button><button type="button" role="tab" data-rdtab="av" aria-selected="false" hidden>Avisos</button></div>
     <div class="card pd-c pdn" id="pdnCard"><h2>Painel de pendências</h2>
       <p class="pd-note">RDOs por dia e equipe, com os RMPs do dia. Vermelho: devolvido · Cinza: incompleto (programado ou aberto, sem envio) · Amarelo: enviado, aguardando assinatura · Verde: tudo assinado.</p>
       <div class="pd-f pdn-f"><div class="fld"><label for="pdnDe">De</label><input id="pdnDe" type="date"></div><div class="fld"><label for="pdnAte">Até</label><input id="pdnAte" type="date"></div><div class="fld"><label for="pdnEq">Equipe</label><select id="pdnEq"></select></div></div>
@@ -2443,7 +2450,7 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
     <div class="card pd-c rdd" id="rddCard"><h2>RDO do dia</h2>
       <div id="rddCur"></div>
       <div class="pd-f rdd-f"><div class="fld"><label for="rddData">Data</label><input id="rddData" type="date"></div><div class="fld"><label for="rddEq">Equipe</label><select id="rddEq"></select></div></div>
-      <div class="pd-acts"><button type="button" class="pd-b pri" id="rddBusca">Buscar RDO</button><button type="button" class="pd-b" id="rddHoje">RDO de hoje</button></div>
+      <div class="pd-acts rdd-b"><button type="button" class="pd-b pri" id="rddBusca">Buscar RDO</button><button type="button" class="pd-b" id="rddHoje">RDO de hoje</button></div>
       <div id="rddRes"></div>
       <details class="rdd-arq"><summary>RDOs guardados neste aparelho <b id="rddArqN"></b></summary><div id="rddArq"></div></details>
     </div>
@@ -2879,10 +2886,10 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
 
 <script src="lib/leaflet.js"></script>
 <script src="lib/leaflet-rotate-src.js"></script>
-<script>window.APP_BUILD="20261213125332";</script>
-<script src="native.js?v=20261213125332"></script>
-<script src="firebase-config.js?v=20261213125332"></script>
-<script src="auth.js?v=20261213125332"></script>
+<script>window.APP_BUILD="20261213131215";</script>
+<script src="native.js?v=20261213131215"></script>
+<script src="firebase-config.js?v=20261213131215"></script>
+<script src="auth.js?v=20261213131215"></script>
 
 </body>
 </html>

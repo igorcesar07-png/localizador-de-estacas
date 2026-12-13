@@ -7022,15 +7022,18 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     if(!rddCurT)rddCurT=setTimeout(()=>{rddCurT=0;rddCur()},400)}
   const rddEqOf=sum=>{const enc=norm(sum.encarregado||String(sum.equipe||'').split(/\s+/).slice(1).join(' '));return EQUIPES.find(e=>enc&&norm(e).endsWith(enc))||sum.equipe||''};
   const rddTo=(p,ms,v)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(v),ms))]);
+  // com um RDO aberto, a busca de outro RDO fica recolhida (botão Buscar outro RDO)
+  function rddBuscaVis(v){document.querySelectorAll('#rddCard .rdd-f,#rddCard .rdd-b,#rddCard .rdd-arq').forEach(x=>x.hidden=!v)}
   function rddCur(){const el=$('rddCur');if(!el||Router.cur()!=='rdo')return;const D=dia(),st=D&&D.estado?D.estado():null;
-    if(!rddHas(CM)&&!CM.rid&&!CM.equipe){el.innerHTML='<p class="pd-note">Nenhum RDO aberto neste aparelho. Escolha a data e a equipe e toque em <b>Buscar RDO</b>.</p>';return}
+    const card=$('rddCard');if(!rddHas(CM)&&!CM.rid&&!CM.equipe){if(card){card.classList.remove('rdd-aberto','rdd-compacto');rddBuscaVis(true)}el.innerHTML='<p class="pd-note">Nenhum RDO aberto neste aparelho. Escolha a data e a equipe e toque em <b>Buscar RDO</b>.</p>';return}
+    if(card){card.classList.add('rdd-aberto');card.classList.toggle('rdd-compacto',!card.classList.contains('rdd-busca'));rddBuscaVis(card.classList.contains('rdd-busca'))}
     const L=[...(CM.fres||[]),...(CM.drn||[])],nEnv=L.filter(f=>f.envio).length,nDev=L.filter(f=>f.devolvido&&!f.envio).length,nPend=L.filter(f=>f.mexeu&&!f.envio).length;
     const modo=CM.rid&&D?(CM.vis&&!rdAdm()?'compartilhado · somente leitura (aberto pela Central)':rdRO()?'compartilhado · você pode fotos, RMP e comentários':'compartilhado com a equipe · ao vivo'):'só neste aparelho';
     const srv=!CM.rid||!D?'':navigator.onLine===false?' · Servidor: <b class="rdd-w">sem internet, alterações guardadas no aparelho</b>':st&&st.k==='pend'?' · Servidor: <b class="rdd-w">enviando…</b>':st&&st.k==='err'?` · Servidor: <b class="rdd-e">${esc(st.t)}</b>`:' · Servidor: <b class="rdd-ok">em dia ✓</b>';
     el.innerHTML=`<div class="rdd-open"><b>Aberto: RDO de ${esc(brD(CM.date))}${CM.equipe?' · '+esc(CM.equipe):''}</b><span>${L.length} ${isDrn()?'trecho(s) de dreno':'pano(s)'} · ${nEnv} enviado(s)${nPend?` · <b class="rdd-w">${nPend} executado(s) ainda não enviado(s)</b>`:''}${nDev?` · <b class="rdd-e">${nDev} devolvido(s) para correção</b>`:''}</span>
       <small>${esc(modo)}${rddLast?' · Salvo neste aparelho às '+hhmm(rddLast):''}${srv}</small></div>
-      <div class="pd-acts"><button type="button" class="pd-b pri" id="rddSalvar">Salvar agora</button><span class="pd-note" id="rddSMsg">${esc(rddMsgT)}</span></div>`;
-    $('rddSalvar').onclick=rddSalvar}
+      <div class="pd-acts"><button type="button" class="pd-b pri" id="rddSalvar">Salvar agora</button><button type="button" class="pd-b" id="rddOutro" aria-expanded="${!!(card&&card.classList.contains('rdd-busca'))}">${card&&card.classList.contains('rdd-busca')?'Fechar a busca':'Buscar outro RDO'}</button><span class="pd-note" id="rddSMsg">${esc(rddMsgT)}</span></div>`;
+    $('rddSalvar').onclick=rddSalvar;$('rddOutro').onclick=()=>{if(card)card.classList.toggle('rdd-busca');rddCur()}}
   async function rddSalvar(){const b=$('rddSalvar');if(b)b.disabled=true;const say=t=>{rddMsgT=t;const m=$('rddSMsg');if(m)m.textContent=t};
     try{cmStore();if(RS&&RS.tm){clearTimeout(RS.tm);rdFlush()}await rddSnap('manual');const D=dia();
       if(CM.rid&&D&&D.sync&&!(CM.vis&&!rdAdm())){say('Gravando no servidor…');const ok=await D.sync(10000);say(ok?`Salvo no servidor às ${hhmm(Date.now())} ✓ (e uma cópia neste aparelho).`:'Salvo neste aparelho. Vai para o servidor sozinho quando a internet voltar.')}
@@ -7133,7 +7136,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     const sig=[PDN.de,PDN.ate,PDN.eq,PDN.st,(RDOS||[]).length,(RDOS||[]).map(e=>e.status).join(''),ASSL.length,ASSL.map(a=>a.status||'').join(''),RMPC.size,CM&&CM.date,CM&&CM.equipe].join('|');
     if(!force&&sig===PDNSIG)return;PDNSIG=sig;const my=++PDNBUSY;if(!box.innerHTML)box.innerHTML='<p class="pd-note">Carregando…</p>';
     let L;try{L=await pdnBuild()}catch(e){box.innerHTML=`<p class="pd-erro">Não foi possível montar o painel: ${esc(e.message||e)}</p>`;return}if(my!==PDNBUSY)return;
-    const n={r:0,g:0,y:0,v:0};L.forEach(g=>n[g.c]++);
+    const n={r:0,g:0,y:0,v:0};L.forEach(g=>n[g.c]++);{const tb=$('rdTabPendN');if(tb)tb.textContent=n.r?String(n.r):''}
     $('pdnCnt').innerHTML=Object.keys(PDNC).map(k=>`<button type="button" data-pdn-st="${k}" aria-pressed="${PDN.st===k}"><i class="pdn-i ${k}"></i>${n[k]} ${PDNC[k].toLowerCase()}</button>`).join('')+(PDN.st?'<button type="button" data-pdn-st="">Mostrar todos</button>':'');
     PDNL=PDN.st?L.filter(g=>g.c===PDN.st):L;
     box.innerHTML=PDNL.length?PDNL.slice(0,60).map(pdnCard).join('')+(PDNL.length>60?`<p class="pd-note">Mostrando 60 de ${PDNL.length}. Diminua o período ou escolha a equipe.</p>`:''):'<p class="pd-note">Nenhum RDO nem programação neste período.</p>'}
@@ -7148,7 +7151,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     $('pdnCard').addEventListener('click',e=>{const b=e.target.closest('[data-pdn-st],[data-pdn-open],[data-pdn-rm]');if(!b)return;
       if(b.dataset.pdnSt!=null){PDN.st=PDN.st===b.dataset.pdnSt?'':b.dataset.pdnSt;pdnRender(true);return}
       const g=PDNL[+(b.dataset.pdnOpen??b.dataset.pdnRm)];if(!g)return;
-      if(b.dataset.pdnOpen!=null){$('rddData').value=g.d;if(!EQUIPES.includes(g.eq)){const m=EQUIPES.find(x=>pdnEqK(x)===pdnEqK(g.eq));if(m)g.eq=m}$('rddEq').value=g.eq;rddBuscar();$('rddCard').scrollIntoView({behavior:'smooth',block:'start'});return}
+      if(b.dataset.pdnOpen!=null){rdTab('dia');$('rddData').value=g.d;if(!EQUIPES.includes(g.eq)){const m=EQUIPES.find(x=>pdnEqK(x)===pdnEqK(g.eq));if(m)g.eq=m}$('rddEq').value=g.eq;rddBuscar();$('rddCard').scrollIntoView({behavior:'smooth',block:'start'});return}
       const box=$('pdnRm'+b.dataset.pdnRm),op=box.hidden;box.hidden=!op;b.setAttribute('aria-expanded',String(op));b.textContent=op?'Ocultar RMPs':'Ver RMPs';
       if(op)box.innerHTML=g.rm.slice().sort((a,b)=>PDNO[a.c]-PDNO[b.c]).map(x=>`<div><i class="pdn-i ${x.c}" style="width:9px;height:9px;border-radius:50%;flex:none"></i><span>${esc((()=>{try{return `Estaca ${val(x.r,'ini')} a ${val(x.r,'fim')} · ${val(x.r,'pista')} · ${val(x.r,'faixa')}`}catch(e){return x.r.id}})())} · ${esc(x.st)}</span></div>`).join('')+'<p class="pd-acts"><a class="pd-b" href="#rmp">Abrir Controle de RMPs</a></p>'});
     pdnRender(true);setInterval(()=>pdnRender(false),6000)}
@@ -7168,6 +7171,12 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     $('pshOff').onclick=async()=>{try{await window.PushDB.desativar();toast('Avisos desligados neste aparelho.',4000)}catch(e){toast('Não foi possível desligar: '+(e.message||e),6000)}pshRender()};
     $('pshSave').onclick=async()=>{try{await window.PushDB.setCfg({vapid:$('pshKey').value,lembrete_envio:$('pshLem').checked});toast('Configuração dos avisos salva.',4000)}catch(e){toast('Não foi possível salvar: '+(e.message||e),6000)}}}
   on('page',p=>{if(p==='rdo'){pdnInit();pdnRender(true);pshInit();pshRender().catch(()=>{})}});
+  // abas do RDO: o dia (panos e segmentos) em cima; pendências e avisos em abas separadas
+  function rdTab(t){const r=$('rdRoot');if(!r)return;if(!['dia','pend','av'].includes(t)||(t==='av'&&!window.PushDB))t='dia';r.dataset.tab=t;store.set('rdo.tab',t);
+    r.querySelectorAll('[data-rdtab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.rdtab===t)))}
+  window.__rdTab=rdTab;
+  {const r=$('rdRoot');if(r){const av=r.querySelector('[data-rdtab="av"]');if(av)av.hidden=!window.PushDB;
+    r.querySelector('.rd-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-rdtab]');if(b){rdTab(b.dataset.rdtab);const sc=r.closest('.cscroll');if(sc)sc.scrollTop=0}});rdTab(store.get('rdo.tab','dia'))}}
   function rddInit(){if(!$('rddCard')||rddInit.ok)return;rddInit.ok=1;$('rddData').value=CM&&CM.date||new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
     $('rddEq').innerHTML=EQUIPES.map(e=>`<option>${esc(e)}</option>`).join('');const e0=CM&&CM.equipe||store.get('rdd.eq','');if(EQUIPES.includes(e0))$('rddEq').value=e0;
     $('rddBusca').onclick=rddBuscar;$('rddHoje').onclick=()=>{$('rddData').value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);rddBuscar()};
@@ -7701,7 +7710,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='13/12/2026 09:53';
+  const CUR_VER='13/12/2026 10:12';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
