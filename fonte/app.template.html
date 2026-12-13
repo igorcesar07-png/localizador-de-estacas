@@ -8584,13 +8584,25 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     const srv=!CM.rid||!D?'':navigator.onLine===false?' · Servidor: <b class="rdd-w">sem internet, alterações guardadas no aparelho</b>':st&&st.k==='pend'?' · Servidor: <b class="rdd-w">enviando…</b>':st&&st.k==='err'?` · Servidor: <b class="rdd-e">${esc(st.t)}</b>`:' · Servidor: <b class="rdd-ok">em dia ✓</b>';
     el.innerHTML=`<div class="rdd-open"><b>Aberto: RDO de ${esc(brD(CM.date))}${CM.equipe?' · '+esc(CM.equipe):''}</b><span>${L.length} ${isDrn()?'trecho(s) de dreno':'pano(s)'} · ${nEnv} enviado(s)${nPend?` · <b class="rdd-w">${nPend} executado(s) ainda não enviado(s)</b>`:''}${nDev?` · <b class="rdd-e">${nDev} devolvido(s) para correção</b>`:''}</span>
       <small>${esc(modo)}${rddLast?' · Salvo neste aparelho às '+hhmm(rddLast):''}${srv}</small></div>
-      <div class="pd-acts"><button type="button" class="pd-b pri" id="rddSalvar">Salvar agora</button><button type="button" class="pd-b" id="rddOutro" aria-expanded="${!!(card&&card.classList.contains('rdd-busca'))}">${card&&card.classList.contains('rdd-busca')?'Fechar a busca':'Buscar outro RDO'}</button><span class="pd-note" id="rddSMsg">${esc(rddMsgT)}</span></div>`;
-    $('rddSalvar').onclick=rddSalvar;$('rddOutro').onclick=()=>{if(card)card.classList.toggle('rdd-busca');rddCur()}}
+      <div class="pd-acts"><button type="button" class="pd-b pri" id="rddSalvar">Salvar agora</button><button type="button" class="pd-b" id="rddAtu" title="Salva, busca o RDO de novo no servidor e, se houver versão nova do app, atualiza">Atualizar</button><button type="button" class="pd-b" id="rddOutro" aria-expanded="${!!(card&&card.classList.contains('rdd-busca'))}">${card&&card.classList.contains('rdd-busca')?'Fechar a busca':'Buscar outro RDO'}</button><span class="pd-note" id="rddSMsg">${esc(rddMsgT)}</span></div>`;
+    $('rddSalvar').onclick=rddSalvar;$('rddAtu').onclick=rddAtualizar;$('rddOutro').onclick=()=>{if(card)card.classList.toggle('rdd-busca');rddCur()}}
   async function rddSalvar(){const b=$('rddSalvar');if(b)b.disabled=true;const say=t=>{rddMsgT=t;const m=$('rddSMsg');if(m)m.textContent=t};
     try{cmStore();if(RS&&RS.tm){clearTimeout(RS.tm);rdFlush()}await rddSnap('manual');const D=dia();
       if(CM.rid&&D&&D.sync&&!(CM.vis&&!rdAdm())){say('Gravando no servidor…');const ok=await D.sync(10000);say(ok?`Salvo no servidor às ${hhmm(Date.now())} ✓ (e uma cópia neste aparelho).`:'Salvo neste aparelho. Vai para o servidor sozinho quando a internet voltar.')}
       else say(`Salvo neste aparelho às ${hhmm(Date.now())}.${CM.rid?'':' Este RDO não é compartilhado: no fim do dia use Enviar o RDO do dia.'}`)}
     finally{const b2=$('rddSalvar');if(b2)b2.disabled=false;rddCur()}}
+  // Atualizar: salva o que está no aparelho, confere se há versão nova do app (atualiza na hora, sem fechar o app)
+  // e, sem versão nova, busca o RDO compartilhado de novo no servidor
+  async function rddAtualizar(){const b=$('rddAtu');if(b)b.disabled=true;const say=t=>{rddMsgT=t;const m=$('rddSMsg');if(m)m.textContent=t};
+    try{say('Salvando e conferindo…');cmStore();if(RS&&RS.tm){clearTimeout(RS.tm);rdFlush()}try{await rddSnap('manual')}catch(e){}const D=dia();
+      let srv=true;if(CM.rid&&D&&D.sync&&!(CM.vis&&!rdAdm()))srv=await D.sync(10000);
+      const A=window.AppVer,v=A?await A.publicada():null;
+      if(v&&A&&v!==A.atual){if(!srv&&!confirm('Algumas alterações ainda não chegaram ao servidor (ficam guardadas neste aparelho e sobem depois). Atualizar o app agora?')){say('Versão nova disponível: toque em Atualizar de novo quando a internet estiver boa.');return}
+        say(`Versão nova (${v}): atualizando o app…`);await A.atualizar();return}
+      if(!v&&navigator.onLine===false){say('Sem internet: o RDO fica salvo neste aparelho. Toque em Atualizar quando a conexão voltar.');return}
+      if(CM.rid&&D){rdSyncStart()}
+      say(`RDO atualizado às ${hhmm(Date.now())}${A?` · app na versão mais nova (${A.atual})`:''}.${srv?'':' Algumas alterações ainda vão subir para o servidor.'}`)}
+    finally{const b2=$('rddAtu');if(b2)b2.disabled=false;rddCur()}}
   // programações do dia (servidor, com o que já está no aparelho) da equipe escolhida
   async function rddProgs(d,eq){const M=new Map();try{if(window.HistDB&&window.HistDB.byDate)for(const s of (await rddTo(window.HistDB.byDate(d),9000,[]))||[])M.set(s.id,s)}catch(e){}
     try{for(const s of (window.HistStore?window.HistStore.all():[]))if(s.data===d&&!M.has(s.id))M.set(s.id,s)}catch(e){}
@@ -9284,10 +9296,14 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
   const CUR_VER='/*__VERSION__*/';
-  async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
+  // versão publicada no servidor (null sem internet); atualizar = baixa a versão nova e recarrega o app
+  async function verPub(){if(location.protocol!=='https:')return null;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);return m?m[1].trim():null}catch(e){return null}}
+  async function atualizarApp(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='tiles277').map(k=>caches.delete(k)))}catch(e){}location.reload()}
+  window.AppVer={atual:CUR_VER.trim(),publicada:verPub,atualizar:atualizarApp};
+  async function checkVer(){if(location.protocol!=='https:')return;try{const v=await verPub();const m=v?[v,v]:null;
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
-      b.onclick=async()=>{try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='tiles277').map(k=>caches.delete(k)))}catch(e){}location.reload()};document.body.appendChild(b)}}catch(e){}}
+      b.onclick=atualizarApp;document.body.appendChild(b)}}catch(e){}}
   setTimeout(checkVer,4000);setInterval(checkVer,60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 })();
 return {on,Data,Geo,Loc,Filters,Router};
