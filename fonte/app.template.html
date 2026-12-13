@@ -8800,6 +8800,14 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
   {const r=$('rdRoot');if(r){const av=r.querySelector('[data-rdtab="av"]');if(av)av.hidden=!rdAvAdm();
     if(window.PushDB&&!rdAvAdm()){const pc=$('pshCard');if(pc){const dt=document.createElement('details');dt.className='psh-mini-d';dt.innerHTML='<summary>Avisos no celular</summary>';r.appendChild(dt);dt.appendChild(pc);r.classList.add('psh-mini')}}
     r.querySelector('.rd-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-rdtab]');if(b){rdTab(b.dataset.rdtab);const sc=r.closest('.cscroll');if(sc)sc.scrollTop=0}});rdTab(store.get('rdo.tab','dia'))}}
+  // quem não tem a página RDO (ex.: fiscal com conta no app): item "Avisos no celular" no menu abre o mesmo cartão numa janela
+  if(window.PushDB&&!can('rdo')){const pc=$('pshCard'),g=document.querySelector('#drawer .ngb');
+    if(pc&&g){const a=document.createElement('a');a.href='#';a.id='navAvisos';a.dataset.k='avisos notificacoes celular';
+      a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span>Avisos no celular<small>Ligar os avisos neste aparelho</small></span>';g.appendChild(a);
+      a.onclick=e=>{e.preventDefault();let d=$('pshDlg');if(!d){d=document.createElement('div');d.id='pshDlg';d.className='pd-dlg';d.innerHTML='<div class="pd-dbox cm-box" role="dialog" aria-modal="true" aria-label="Avisos no celular"></div>';document.body.appendChild(d);
+          d.firstChild.appendChild(pc);const f=document.createElement('div');f.className='pd-acts';f.innerHTML='<button type="button" class="pd-b" data-x="1">Fechar</button>';d.firstChild.appendChild(f);
+          d.addEventListener('click',ev=>{if(ev.target===d||ev.target.closest('[data-x]'))d.hidden=true})}
+        d.hidden=false;pshInit();pshRender().catch(()=>{});const c=document.querySelector('#drawer [data-close]');if(c)c.click()}}}
   function rddInit(){if(!$('rddCard')||rddInit.ok)return;rddInit.ok=1;$('rddData').value=CM&&CM.date||new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
     $('rddEq').innerHTML=EQUIPES.map(e=>`<option>${esc(e)}</option>`).join('');const e0=CM&&CM.equipe||store.get('rdd.eq','');if(EQUIPES.includes(e0))$('rddEq').value=e0;
     $('rddBusca').onclick=rddBuscar;$('rddHoje').onclick=()=>{$('rddData').value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);rddBuscar()};

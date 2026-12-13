@@ -378,7 +378,9 @@ await t('RDO: configuração só o administrador grava',()=>assertFails(setDoc(d
 await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
   await setDoc(doc(d,'users','pusha'),{email:'pusha@x.com',name:'PA',profile:null,custom:true,perms:{rdo:{view:true,create:true}},active:true,invited:true,equipe:'Equipe de Dreno Sandro'});
   await setDoc(doc(d,'users','pushf'),{email:'pushf@x.com',name:'PF',profile:null,custom:true,perms:{rdo:{view:true}},active:true,invited:true});
-  await setDoc(doc(d,'users','pushx'),{email:'pushx@x.com',name:'PX',profile:null,custom:true,perms:{mapa:{view:true}},active:true,invited:true})});
+  await setDoc(doc(d,'users','pushx'),{email:'pushx@x.com',name:'PX',profile:null,custom:true,perms:{mapa:{view:true}},active:true,invited:true});
+  await setDoc(doc(d,'users','pushi'),{email:'pushi@x.com',name:'PI',profile:null,custom:true,perms:{mapa:{view:true}},active:false,invited:true});
+  await setDoc(doc(d,'rdo_config','push'),{vapid:'BKey'})});
 {const pa=ctx('pusha','pusha@x.com'),pf=ctx('pushf','pushf@x.com'),px=ctx('pushx','pushx@x.com');
   const T=(uid,email,eq,av)=>({uid,email,equipe:eq,avisos:av||{fis:false,apo:true},tokens:['tok-'+uid],atualizado_em:1});
   await t('apontador liga os avisos da própria equipe',()=>assertSucceeds(setDoc(doc(pa,'push_tokens','pusha'),T('pusha','pusha@x.com','Equipe de Dreno Sandro'))));
@@ -387,7 +389,14 @@ await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
   await t('quem não tem equipe não se põe numa equipe nos avisos',()=>assertFails(setDoc(doc(pf,'push_tokens','pushf'),T('pushf','pushf@x.com','Equipe de Dreno Sandro'))));
   await t('não grava o endereço de aviso de outra pessoa',()=>assertFails(setDoc(doc(pa,'push_tokens','pushf'),T('pushf','pushf@x.com',null))));
   await t('não lê os avisos de outra pessoa',()=>assertFails(getDoc(doc(pa,'push_tokens','pushf'))));
-  await t('quem não vê RDO não liga avisos',()=>assertFails(setDoc(doc(px,'push_tokens','pushx'),T('pushx','pushx@x.com',null))));
+  // desde 13/12/2026: quem não tem a página RDO liga os avisos pelo menu do app (usuário ativo)
+  await t('usuário ativo sem a página RDO liga os avisos',()=>assertSucceeds(setDoc(doc(px,'push_tokens','pushx'),T('pushx','pushx@x.com',null,{fis:true,apo:false}))));
+  await t('usuário ativo sem a página RDO lê a chave pública dos avisos',()=>assertSucceeds(getDoc(doc(px,'rdo_config','push'))));
+  await t('usuário ativo sem a página RDO não lê outras configurações do RDO',()=>assertFails(getDoc(doc(px,'rdo_config','app'))));
+  {const pi=ctx('pushi','pushi@x.com');
+    await t('usuário inativo não liga avisos',()=>assertFails(setDoc(doc(pi,'push_tokens','pushi'),T('pushi','pushi@x.com',null))));
+    await t('usuário inativo não lê a chave dos avisos',()=>assertFails(getDoc(doc(pi,'rdo_config','push'))))}
+  await t('usuário sem a página RDO não se põe numa equipe nos avisos',()=>assertFails(setDoc(doc(px,'push_tokens','pushx'),T('pushx','pushx@x.com','Equipe de Dreno Sandro'))));
   await t('apontador que bloqueou fica registrado sem endereço',()=>assertSucceeds(setDoc(doc(pa,'push_tokens','pusha'),{...T('pusha','pusha@x.com','Equipe de Dreno Sandro'),tokens:[],permissao:'denied'})));
   await t('situação de permissão inválida é recusada',()=>assertFails(setDoc(doc(pa,'push_tokens','pusha'),{...T('pusha','pusha@x.com','Equipe de Dreno Sandro'),permissao:'talvez'})));
   await t('administrador vê os avisos de todos',()=>assertSucceeds(getDoc(doc(admin,'push_tokens','pushf'))));

@@ -429,11 +429,16 @@ service cloud.firestore {
     // Usuários
     // Avisos no celular: cada pessoa guarda só o próprio endereço de aviso; a equipe é a marcada pelo administrador no cadastro
     // (ninguém se inscreve nos avisos de outra equipe). Quem lê e envia os avisos são as funções do servidor.
+    // chave pública dos avisos (não é segredo): todo usuário ativo lê, para ligar os avisos do aparelho
+    match /rdo_config/{id} {
+      allow read: if id == 'push' && hasMe() && me().active == true;
+    }
     match /push_tokens/{uid} {
       // o administrador vê quem ligou ou bloqueou os avisos (Avisos no RDO)
       allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
       allow delete: if signedIn() && request.auth.uid == uid;
-      allow create, update: if signedIn() && request.auth.uid == uid && rdoRead()
+      // qualquer usuário ativo liga os avisos do próprio aparelho (quem não tem a página RDO liga pelo menu do app)
+      allow create, update: if signedIn() && request.auth.uid == uid && (rdoRead() || (hasMe() && me().active == true))
                     && request.resource.data.keys().hasOnly(['uid', 'email', 'equipe', 'avisos', 'tokens', 'atualizado_em', 'permissao'])
                     && request.resource.data.get('permissao', 'granted') in ['granted', 'denied']
                     && request.resource.data.uid == uid && request.resource.data.email == request.auth.token.email
