@@ -489,10 +489,13 @@ onAuthStateChanged(auth,async user=>{
             foto:async(rid,meta,img)=>{if(!canFoto)throw new Error('sem permissão para adicionar fotos');const em=Date.now();let big={img};
               if(stg&&navigator.onLine!==false){try{const path=`rdo/${rid}/${meta.id}.jpg`,url=await Promise.race([stUp(path,b64Blob(img),{por:user.email}),new Promise((_,rj)=>setTimeout(()=>rj(new Error('tempo')),45000))]);big={url,path}}catch(e){big={img}}}
               const b=writeBatch(db);b.set(doc(R(rid),'fotos',meta.id),{...meta,por:user.email,nome,em});b.set(doc(db,'rdo_fotos',meta.id),{id:meta.id,rid,...big,por:user.email,em});return track(b.commit())},
+            // foto do Histórico de fotos validada pelo administrador: aponta para a mesma foto grande no Storage (não baixa nem copia; dispensa CORS)
+            fotoRef:async(rid,meta,g)=>{if(!canFoto)throw new Error('sem permissão para adicionar fotos');if(!g||!g.url||!g.path)throw new Error('foto sem endereço no Storage');const em=Date.now();
+              const b=writeBatch(db);b.set(doc(R(rid),'fotos',meta.id),{...meta,por:user.email,nome,em});b.set(doc(db,'rdo_fotos',meta.id),{id:meta.id,rid,url:g.url,path:g.path,geo:g.id||'',por:user.email,em});return track(b.commit())},
             fotoUpd:(rid,id,o)=>track(updateDoc(doc(R(rid),'fotos',id),o)),
             fotoGet:async id=>{const r=doc(db,'rdo_fotos',id);let s;try{s=await getDoc(r)}catch(e){try{s=await getDocFromCache(r)}catch(_){throw e}}if(!s.exists())return null;const d=s.data();
               if(!d.img&&d.url){const u=await stGet(d.url);d.img=u||d.url;d.semCors=!u}return d},
-            fotoDel:async(rid,id)=>{let p=null;try{const s=await getDoc(doc(db,'rdo_fotos',id));p=s.exists()?s.data().path:null}catch(e){}
+            fotoDel:async(rid,id)=>{let p=null;try{const s=await getDoc(doc(db,'rdo_fotos',id));p=s.exists()&&!s.data().geo?s.data().path:null}catch(e){}
               const b=writeBatch(db);b.delete(doc(R(rid),'fotos',id));b.delete(doc(db,'rdo_fotos',id));const r=track(b.commit());if(p&&stg)deleteObject(sRef(stg,p)).catch(()=>{});return r},
             // administrador: move para o Storage as fotos grandes que ainda estão no Firestore (em lotes; pode ser retomado)
             migrar:async(prog)=>{if(!isAdm||!stg)throw new Error(stg?'só o administrador':'Cloud Storage não ativado');let last=null,n=0,ok=0,er=0;
