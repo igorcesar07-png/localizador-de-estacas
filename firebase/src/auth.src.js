@@ -389,8 +389,8 @@ onAuthStateChanged(auth,async user=>{
         can:isAdm||!!prm.create,admin:isAdm}}
     // RDO de massa: envios do fim do dia (resumo + segmentos compactos) e o arquivo original, separados; nada é alterado depois de enviado
     const prd=window.ACL.perms.rdo||{};
-    if(isAdm||prd.view||ppv.view){
-      // avisos no celular (notificações): cada aparelho guarda o próprio endereço de aviso em push_tokens/{uid};
+    {// avisos no celular (notificações): para todo usuário ativo (quem não tem a página RDO liga pelo menu do app);
+      // cada aparelho guarda o próprio endereço de aviso em push_tokens/{uid};
       // quem envia os avisos são as funções do servidor (pasta firebase/functions), que leem os RDOs e as assinaturas
       const PUSH=doc(db,'rdo_config','push'),PT=doc(db,'push_tokens',user.uid);let msgI=null;
       const msg=async()=>{if(msgI)return msgI;if(!(await msgSupported().catch(()=>false)))throw new Error('Este navegador não recebe avisos. No iPhone, instale o app na tela de início (Compartilhar > Adicionar à Tela de Início) e abra por lá.');msgI=getMessaging(app);return msgI};
@@ -419,6 +419,8 @@ onAuthStateChanged(auth,async user=>{
         desativar:async()=>{let t=null;try{t=await tokAtual();await deleteToken(await msg())}catch(e){}
           const cur=await window.PushDB.meu();if(!cur)return true;const toks=(cur.tokens||[]).filter(x=>x!==t);
           if(!toks.length){await deleteDoc(PT);return true}await updateDoc(PT,{tokens:toks,atualizado_em:Date.now()});return true}};
+    }
+    if(isAdm||prd.view||ppv.view){
       window.RdoDB={subscribe:cb=>onSnapshot(collection(db,'rdo_envios'),{includeMetadataChanges:true},s=>cb(s.docs.map(d=>({...d.data(),id:d.id,__pend:d.metadata.hasPendingWrites}))),e=>cb(null,e)),
         save:(sum,raw)=>{const b=writeBatch(db);b.set(doc(db,'rdo_envios',sum.id),{...sum,status:'aguardando',enviado_por:user.email,enviado_em:Date.now()});b.set(doc(db,'rdo_envios_arq',sum.id),{id:sum.id,json:raw,enviado_por:user.email});return track(b.commit())},
         exists:async id=>{try{return (await getDoc(doc(db,'rdo_envios',id))).exists()}catch(e){return false}},
