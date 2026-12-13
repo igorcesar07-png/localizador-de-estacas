@@ -7019,6 +7019,67 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     if(x.rid){$('rddData').value=x.data;if([...$('rddEq').options].some(o=>o.value===x.equipe))$('rddEq').value=x.equipe;await rddBuscar();if(RDDR&&(RDDR.sh||RDDR.progs.length))await rddAbrir();else toast('O RDO compartilhado desta cópia não foi encontrado. Use Baixar arquivo e depois Abrir arquivo no menu ⋯.',7000);return}
     if(!confirm(`Abrir a cópia de ${brD(x.data)} (${x.equipe||'sem equipe'}) guardada em ${dhm(x.em)}? O RDO aberto agora também fica guardado.`))return;
     const d=JSON.parse(x.cm);delete d.rid;delete d.ridA;delete d.vis;cmLoad(d,false);rddShow();toast('Cópia aberta.',3000)}
+  /* ---------- Painel de pendências: RDOs por dia e equipe, coloridos pela pior situação (RDO e RMPs do dia) ---------- */
+  const PDN={de:'',ate:'',eq:'',st:''},PDNP=new Map();let PDNSIG='',PDNBUSY=0;
+  const pdnHoje=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  const pdnAdd=(d,n)=>{const t=new Date(d+'T12:00');t.setDate(t.getDate()+n);return t.toISOString().slice(0,10)};
+  const PDNC={r:'Devolvido',g:'Incompleto',y:'Aguardando assinatura',v:'Tudo assinado'},PDNO={r:0,g:1,y:2,v:3};
+  const pdnEqK=e=>norm(EQ_CURTO(e||''));
+  // situação de um envio do RDO: devolvido / aguardando / assinado
+  function pdnEnvSt(e){const a=ASS[e.id]||{},ps=['eng','enc','fis'].map(p=>a[p]).filter(Boolean);
+    if(e.status==='devolvido'||ps.some(x=>x.status==='devolvido')){const x=ps.find(x=>x.status==='devolvido');return {c:'r',mot:e.validacao_obs||(x&&x.devolvido_motivo)||'devolvido para correção',por:x&&x.devolvido_nome||e.validado_por||''}}
+    if(ps.length?ps.length===3&&ps.every(x=>x.status==='assinado'):e.status==='validado')return {c:'v'};
+    const f=['eng','enc','fis'].filter(p=>!(a[p]&&a[p].status==='assinado')).map(p=>({eng:'engenheiro',enc:'encarregado',fis:'fiscal'})[p]);return {c:'y',falta:f}}
+  // programações do período (servidor + aparelho), guardadas por dia
+  async function pdnProgs(d){if(PDNP.has(d)&&d!==pdnHoje())return PDNP.get(d);const M=new Map();
+    try{if(window.HistDB&&window.HistDB.byDate)for(const s of (await rddTo(window.HistDB.byDate(d),9000,[]))||[])M.set(s.id,s)}catch(e){}
+    try{for(const s of (window.HistStore?window.HistStore.all():[]))if(s.data===d&&!M.has(s.id))M.set(s.id,s)}catch(e){}
+    const L=[...M.values()].filter(s=>!s.excluido).map(s=>rddEqOf(s)).filter(Boolean);PDNP.set(d,L);return L}
+  function pdnRmps(){let L=[];try{L=rmpList()}catch(e){}return L.map(r=>{let st='Sem envio';try{st=rmAssSt(RMPC.get(r.id))}catch(e){}
+    return {r,d:r.data,eq:pdnEqK(eqOf(r)),c:st==='Devolvido'?'r':st==='Assinado'?'v':st==='Aguardando'?'y':'g',st}})}
+  async function pdnBuild(){const de=PDN.de,ate=PDN.ate,days=[];for(let d=ate;d>=de&&days.length<62;d=pdnAdd(d,-1))days.push(d);
+    const G=new Map(),get=(d,eq)=>{const k=d+'|'+pdnEqK(eq);if(!G.has(k))G.set(k,{d,eq,envs:[],prog:false,local:false,rm:[]});return G.get(k)};
+    // envios (sem os que foram substituídos por um reenvio)
+    const R=new Set();for(const e of RDOS||[])for(const x of e.substitui||[])R.add(x);
+    for(const e of RDOS||[])if(!R.has(e.id)&&e.data>=de&&e.data<=ate)get(e.data,e.equipe).envs.push(e);
+    for(const d of days)for(const eq of await pdnProgs(d))get(d,eq).prog=true;
+    try{if(CM&&CM.date>=de&&CM.date<=ate&&CM.equipe&&rddHas(CM))get(CM.date,CM.equipe).local=true}catch(e){}
+    for(const x of pdnRmps())if(x.d>=de&&x.d<=ate){const k=x.d+'|'+x.eq;(G.get(k)||get(x.d,(x.r&&eqOf(x.r))||x.eq)).rm.push(x)}
+    const out=[];for(const g of G.values()){if(PDN.eq&&pdnEqK(g.eq)!==pdnEqK(PDN.eq))continue;
+      g.envs.sort((a,b)=>(b.enviado_em||0)-(a.enviado_em||0));const es=g.envs.map(e=>({e,s:pdnEnvSt(e)}));
+      // RDO: devolvido > sem envio (incompleto) > aguardando > assinado; dia com cópia local ainda não enviada conta como incompleto
+      let c=es.some(x=>x.s.c==='r')?'r':!es.length?'g':es.some(x=>x.s.c==='y')?'y':'v';
+      try{if(c!=='r'&&g.local&&CM&&(CM.fres||[]).concat(CM.drn||[]).some(x=>!x.envio))c=PDNO.g<PDNO[c]?'g':c}catch(e){}
+      g.rdo=c;g.es=es;g.c=g.rm.reduce((m,x)=>PDNO[x.c]<PDNO[m]?x.c:m,c);out.push(g)}
+    return out.sort((a,b)=>PDNO[a.c]-PDNO[b.c]||(b.d.localeCompare(a.d))||a.eq.localeCompare(b.eq))}
+  function pdnCard(g,i){const n={r:0,g:0,y:0,v:0};g.rm.forEach(x=>n[x.c]++);
+    const rm=g.rm.length?`${g.rm.length} RMP${g.rm.length>1?'s':''}: ${[n.v?n.v+' assinado'+(n.v>1?'s':''):'',n.y?n.y+' aguardando':'',n.r?n.r+' devolvido'+(n.r>1?'s':''):'',n.g?n.g+' sem envio':''].filter(Boolean).join(', ')}`:'Sem RMP neste dia';
+    const ev=g.es.length?g.es.map(({e,s})=>s.c==='r'?`<span class="pdn-mot">Devolvido${s.por?' por '+esc(s.por):''}: ${esc(String(s.mot).slice(0,200))}</span>`:s.c==='y'?`<span>Enviado ${e.enviado_em?new Date(e.enviado_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):''} · falta assinar: ${esc(s.falta.join(', '))}</span>`:`<span>Enviado e assinado por todos</span>`).join('')
+      :`<span>${g.local?'Aberto neste aparelho, ainda não enviado':'Programado, sem RDO enviado'}</span>`;
+    return `<div class="pdn-c ${g.c}"><div class="pdn-h"><b>${esc(brD(g.d))} · ${esc(EQ_CURTO(g.eq))}</b><span><i class="pdn-i ${g.c}" style="width:10px;height:10px;border-radius:50%;display:inline-block"></i> ${PDNC[g.c]}</span></div>${ev}<small>RDO: ${PDNC[g.rdo]} · ${esc(rm)}</small>
+      <div class="pd-acts"><button type="button" class="pd-b pri" data-pdn-open="${i}">Abrir RDO do dia</button>${g.rm.length?`<button type="button" class="pd-b" data-pdn-rm="${i}" aria-expanded="false">Ver RMPs</button>`:''}${g.es[0]?`<button type="button" class="pd-b" data-rdpdf="${esc(g.es[0].e.id)}">PDF</button>`:''}</div><div class="pdn-rm" id="pdnRm${i}" hidden></div></div>`}
+  let PDNL=[];
+  async function pdnRender(force){const box=$('pdnList');if(!box||Router.cur()!=='rdo')return;
+    const sig=[PDN.de,PDN.ate,PDN.eq,PDN.st,(RDOS||[]).length,(RDOS||[]).map(e=>e.status).join(''),ASSL.length,ASSL.map(a=>a.status||'').join(''),RMPC.size,CM&&CM.date,CM&&CM.equipe].join('|');
+    if(!force&&sig===PDNSIG)return;PDNSIG=sig;const my=++PDNBUSY;if(!box.innerHTML)box.innerHTML='<p class="pd-note">Carregando…</p>';
+    let L;try{L=await pdnBuild()}catch(e){box.innerHTML=`<p class="pd-erro">Não foi possível montar o painel: ${esc(e.message||e)}</p>`;return}if(my!==PDNBUSY)return;
+    const n={r:0,g:0,y:0,v:0};L.forEach(g=>n[g.c]++);
+    $('pdnCnt').innerHTML=Object.keys(PDNC).map(k=>`<button type="button" data-pdn-st="${k}" aria-pressed="${PDN.st===k}"><i class="pdn-i ${k}"></i>${n[k]} ${PDNC[k].toLowerCase()}</button>`).join('')+(PDN.st?'<button type="button" data-pdn-st="">Mostrar todos</button>':'');
+    PDNL=PDN.st?L.filter(g=>g.c===PDN.st):L;
+    box.innerHTML=PDNL.length?PDNL.slice(0,60).map(pdnCard).join('')+(PDNL.length>60?`<p class="pd-note">Mostrando 60 de ${PDNL.length}. Diminua o período ou escolha a equipe.</p>`:''):'<p class="pd-note">Nenhum RDO nem programação neste período.</p>'}
+  function pdnInit(){if(!$('pdnCard')||pdnInit.ok)return;pdnInit.ok=1;const h=pdnHoje(),sv=store.get('pdn.f',null)||{};
+    PDN.ate=h;PDN.de=pdnAdd(h,-6);PDN.eq=sv.eq!=null?sv.eq:(CM&&CM.equipe||'');
+    $('pdnDe').value=PDN.de;$('pdnAte').value=PDN.ate;$('pdnEq').innerHTML='<option value="">Todas as equipes</option>'+EQUIPES.map(e=>`<option>${esc(e)}</option>`).join('');$('pdnEq').value=EQUIPES.includes(PDN.eq)?PDN.eq:'';PDN.eq=$('pdnEq').value;
+    $('pdnCard').addEventListener('change',e=>{const k={pdnDe:'de',pdnAte:'ate',pdnEq:'eq'}[e.target.id];if(!k)return;PDN[k]=e.target.value;if(PDN.de>PDN.ate){if(k==='de')PDN.ate=PDN.de;else PDN.de=PDN.ate;$('pdnDe').value=PDN.de;$('pdnAte').value=PDN.ate}
+      if(k==='eq')store.set('pdn.f',{eq:PDN.eq});pdnRender(true)});
+    $('pdnCard').addEventListener('click',e=>{const b=e.target.closest('[data-pdn-st],[data-pdn-open],[data-pdn-rm]');if(!b)return;
+      if(b.dataset.pdnSt!=null){PDN.st=PDN.st===b.dataset.pdnSt?'':b.dataset.pdnSt;pdnRender(true);return}
+      const g=PDNL[+(b.dataset.pdnOpen??b.dataset.pdnRm)];if(!g)return;
+      if(b.dataset.pdnOpen!=null){$('rddData').value=g.d;if(!EQUIPES.includes(g.eq)){const m=EQUIPES.find(x=>pdnEqK(x)===pdnEqK(g.eq));if(m)g.eq=m}$('rddEq').value=g.eq;rddBuscar();$('rddCard').scrollIntoView({behavior:'smooth',block:'start'});return}
+      const box=$('pdnRm'+b.dataset.pdnRm),op=box.hidden;box.hidden=!op;b.setAttribute('aria-expanded',String(op));b.textContent=op?'Ocultar RMPs':'Ver RMPs';
+      if(op)box.innerHTML=g.rm.slice().sort((a,b)=>PDNO[a.c]-PDNO[b.c]).map(x=>`<div><i class="pdn-i ${x.c}" style="width:9px;height:9px;border-radius:50%;flex:none"></i><span>${esc((()=>{try{return `Estaca ${val(x.r,'ini')} a ${val(x.r,'fim')} · ${val(x.r,'pista')} · ${val(x.r,'faixa')}`}catch(e){return x.r.id}})())} · ${esc(x.st)}</span></div>`).join('')+'<p class="pd-acts"><a class="pd-b" href="#rmp">Abrir Controle de RMPs</a></p>'});
+    pdnRender(true);setInterval(()=>pdnRender(false),6000)}
+  on('page',p=>{if(p==='rdo'){pdnInit();pdnRender(true)}});
   function rddInit(){if(!$('rddCard')||rddInit.ok)return;rddInit.ok=1;$('rddData').value=CM&&CM.date||new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
     $('rddEq').innerHTML=EQUIPES.map(e=>`<option>${esc(e)}</option>`).join('');const e0=CM&&CM.equipe||store.get('rdd.eq','');if(EQUIPES.includes(e0))$('rddEq').value=e0;
     $('rddBusca').onclick=rddBuscar;$('rddHoje').onclick=()=>{$('rddData').value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);rddBuscar()};
@@ -7547,7 +7608,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='13/12/2026 01:42';
+  const CUR_VER='13/12/2026 09:07';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
