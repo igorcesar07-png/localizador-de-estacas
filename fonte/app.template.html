@@ -643,6 +643,7 @@ table.an-t td small{color:var(--muted)}table.an-t tr.an-on td{background:color-m
 .pd-st{display:flex;gap:10px;align-items:flex-start}.pd-st i{flex:none;width:12px;height:12px;border-radius:50%;margin-top:4px}.pd-st b{font:700 16px var(--body)}.pd-st p{margin:2px 0 0;font-size:14px;color:var(--muted)}
 .pd-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.pd-kv div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
 .pd-kv span{font-size:12px;color:var(--muted)}.pd-kv b{font:700 15px var(--body)}.pd-kv small{font-size:12px;color:var(--muted)}
+.psh-l{display:flex;gap:8px;align-items:flex-start;margin:6px 0;line-height:1.35}.psh-l input{width:20px;height:20px;flex:none;margin-top:1px}
 .pd-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}.pd-b{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:700 14px var(--body);padding:0 14px;cursor:pointer;display:inline-flex;align-items:center}
 .pd-b.pri{background:var(--ink);color:var(--surface);border-color:var(--ink)}.pd-b:disabled{opacity:.55}.pd-note{font-size:13px;color:var(--muted);margin:6px 0 0}
 .pd-blocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:12px 0}.pd-blk{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
@@ -1677,6 +1678,17 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
       <div class="pd-f pdn-f"><div class="fld"><label for="pdnDe">De</label><input id="pdnDe" type="date"></div><div class="fld"><label for="pdnAte">Até</label><input id="pdnAte" type="date"></div><div class="fld"><label for="pdnEq">Equipe</label><select id="pdnEq"></select></div></div>
       <div class="pdn-cnt" id="pdnCnt" role="group" aria-label="Filtrar por situação"></div>
       <div id="pdnList"></div>
+    </div>
+    <div class="card pd-c" id="pshCard" hidden><h2>Avisos no celular</h2>
+      <p class="pd-note">Receba um aviso neste aparelho, mesmo com o app fechado. Cada aparelho liga os próprios avisos. No iPhone, só funciona com o app instalado na tela de início.</p>
+      <label class="psh-l"><input type="checkbox" id="pshFis"> RDO ou RMP liberado para a assinatura do fiscal</label>
+      <label class="psh-l"><input type="checkbox" id="pshApo"> RDO da minha equipe devolvido para correção ou ainda não enviado <small id="pshEqN"></small></label>
+      <div class="pd-acts"><button type="button" class="pd-b pri" id="pshOn">Ativar avisos neste aparelho</button><button type="button" class="pd-b" id="pshOff" hidden>Desligar neste aparelho</button></div>
+      <p class="pd-note" id="pshMsg" role="status"></p>
+      <div id="pshAdm" hidden><p class="pd-note"><b>Administrador:</b> cole a chave pública de avisos (Firebase › Configurações do projeto › Cloud Messaging › Certificados push da Web › par de chaves). Ela não é segredo.</p>
+        <div class="fld"><label for="pshKey">Chave pública (par de chaves)</label><input id="pshKey" autocomplete="off" spellcheck="false" maxlength="200"></div>
+        <label class="psh-l"><input type="checkbox" id="pshLem"> Lembrar o apontador às 18h30 (segunda a sábado) quando o RDO do dia da equipe ainda não foi enviado</label>
+        <div class="pd-acts"><button type="button" class="pd-b" id="pshSave">Salvar</button></div></div>
     </div>
     <div class="card pd-c rdd" id="rddCard"><h2>RDO do dia</h2>
       <div id="rddCur"></div>
@@ -8590,7 +8602,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     for(const d of days)for(const eq of await pdnProgs(d))get(d,eq).prog=true;
     try{if(CM&&CM.date>=de&&CM.date<=ate&&CM.equipe&&rddHas(CM))get(CM.date,CM.equipe).local=true}catch(e){}
     for(const x of pdnRmps())if(x.d>=de&&x.d<=ate){const k=x.d+'|'+x.eq;(G.get(k)||get(x.d,(x.r&&eqOf(x.r))||x.eq)).rm.push(x)}
-    const out=[];for(const g of G.values()){if(PDN.eq&&pdnEqK(g.eq)!==pdnEqK(PDN.eq))continue;
+    const out=[];for(const g of G.values()){{const fq=pdnMeuEq()||PDN.eq;if(fq&&pdnEqK(g.eq)!==pdnEqK(fq))continue}
       g.envs.sort((a,b)=>(b.enviado_em||0)-(a.enviado_em||0));const es=g.envs.map(e=>({e,s:pdnEnvSt(e)}));
       // RDO: devolvido > sem envio (incompleto) > aguardando > assinado; dia com cópia local ainda não enviada conta como incompleto
       let c=es.some(x=>x.s.c==='r')?'r':!es.length?'g':es.some(x=>x.s.c==='y')?'y':'v';
@@ -8612,9 +8624,12 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     $('pdnCnt').innerHTML=Object.keys(PDNC).map(k=>`<button type="button" data-pdn-st="${k}" aria-pressed="${PDN.st===k}"><i class="pdn-i ${k}"></i>${n[k]} ${PDNC[k].toLowerCase()}</button>`).join('')+(PDN.st?'<button type="button" data-pdn-st="">Mostrar todos</button>':'');
     PDNL=PDN.st?L.filter(g=>g.c===PDN.st):L;
     box.innerHTML=PDNL.length?PDNL.slice(0,60).map(pdnCard).join('')+(PDNL.length>60?`<p class="pd-note">Mostrando 60 de ${PDNL.length}. Diminua o período ou escolha a equipe.</p>`:''):'<p class="pd-note">Nenhum RDO nem programação neste período.</p>'}
+  const pdnMeuEq=()=>{const a=window.ACL;return a&&!a.admin&&typeof a.equipe==='string'?a.equipe.trim():''};
   function pdnInit(){if(!$('pdnCard')||pdnInit.ok)return;pdnInit.ok=1;const h=pdnHoje(),sv=store.get('pdn.f',null)||{};
     PDN.ate=h;PDN.de=pdnAdd(h,-6);PDN.eq=sv.eq!=null?sv.eq:(CM&&CM.equipe||'');
     $('pdnDe').value=PDN.de;$('pdnAte').value=PDN.ate;$('pdnEq').innerHTML='<option value="">Todas as equipes</option>'+EQUIPES.map(e=>`<option>${esc(e)}</option>`).join('');$('pdnEq').value=EQUIPES.includes(PDN.eq)?PDN.eq:'';PDN.eq=$('pdnEq').value;
+    // apontador com equipe marcada pelo administrador (Administração > Usuários): vê só a própria equipe
+    const meuEq=pdnMeuEq();if(meuEq){if(!EQUIPES.includes(meuEq))$('pdnEq').insertAdjacentHTML('beforeend',`<option>${esc(meuEq)}</option>`);$('pdnEq').value=meuEq;PDN.eq=meuEq;$('pdnEq').disabled=true;$('pdnEq').title='Equipe marcada pelo administrador'}
     $('pdnCard').addEventListener('change',e=>{const k={pdnDe:'de',pdnAte:'ate',pdnEq:'eq'}[e.target.id];if(!k)return;PDN[k]=e.target.value;if(PDN.de>PDN.ate){if(k==='de')PDN.ate=PDN.de;else PDN.de=PDN.ate;$('pdnDe').value=PDN.de;$('pdnAte').value=PDN.ate}
       if(k==='eq')store.set('pdn.f',{eq:PDN.eq});pdnRender(true)});
     $('pdnCard').addEventListener('click',e=>{const b=e.target.closest('[data-pdn-st],[data-pdn-open],[data-pdn-rm]');if(!b)return;
@@ -8624,7 +8639,22 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       const box=$('pdnRm'+b.dataset.pdnRm),op=box.hidden;box.hidden=!op;b.setAttribute('aria-expanded',String(op));b.textContent=op?'Ocultar RMPs':'Ver RMPs';
       if(op)box.innerHTML=g.rm.slice().sort((a,b)=>PDNO[a.c]-PDNO[b.c]).map(x=>`<div><i class="pdn-i ${x.c}" style="width:9px;height:9px;border-radius:50%;flex:none"></i><span>${esc((()=>{try{return `Estaca ${val(x.r,'ini')} a ${val(x.r,'fim')} · ${val(x.r,'pista')} · ${val(x.r,'faixa')}`}catch(e){return x.r.id}})())} · ${esc(x.st)}</span></div>`).join('')+'<p class="pd-acts"><a class="pd-b" href="#rmp">Abrir Controle de RMPs</a></p>'});
     pdnRender(true);setInterval(()=>pdnRender(false),6000)}
-  on('page',p=>{if(p==='rdo'){pdnInit();pdnRender(true)}});
+  // Avisos no celular: o aparelho liga ou desliga; as funções do servidor mandam os avisos
+  async function pshRender(){const c=$('pshCard'),P=window.PushDB;if(!c||!P){if(c)c.hidden=true;return}c.hidden=false;
+    const a=window.ACL||{},eq=pdnMeuEq(),adm=!!a.admin,m=await P.meu(),perm=P.permissao(),sup=await P.suportado();
+    $('pshEqN').textContent=eq?`(${eq})`:'(sem equipe marcada: só os RDOs que você enviou)';
+    if(!pshRender.ok){pshRender.ok=1;$('pshFis').checked=m?!!(m.avisos&&m.avisos.fis):!eq;$('pshApo').checked=m?!!(m.avisos&&m.avisos.apo):!!eq}
+    const on=!!(m&&m.tokens&&m.tokens.length)&&perm==='granted';
+    $('pshOn').textContent=on?'Salvar escolha dos avisos':'Ativar avisos neste aparelho';$('pshOff').hidden=!on;
+    $('pshMsg').textContent=!sup?'Este navegador não recebe avisos. No iPhone, instale o app na tela de início (Compartilhar › Adicionar à Tela de Início) e abra por lá.'
+      :perm==='denied'?'As notificações do app estão bloqueadas neste aparelho: libere nas configurações do navegador.':on?'Avisos ligados neste aparelho.':'Avisos desligados neste aparelho.';
+    $('pshAdm').hidden=!adm;if(adm&&!pshRender.adm){pshRender.adm=1;const k=await P.cfg();$('pshKey').value=k.vapid||'';$('pshLem').checked=k.lembrete_envio===true}}
+  function pshInit(){if(!$('pshCard')||pshInit.ok)return;pshInit.ok=1;
+    $('pshOn').onclick=async()=>{const b=$('pshOn');b.disabled=true;$('pshMsg').textContent='Ligando os avisos…';
+      try{await window.PushDB.ativar({fis:$('pshFis').checked,apo:$('pshApo').checked});toast('Avisos ligados neste aparelho.',4000)}catch(e){$('pshMsg').textContent=e.message||String(e);b.disabled=false;return}b.disabled=false;pshRender()};
+    $('pshOff').onclick=async()=>{try{await window.PushDB.desativar();toast('Avisos desligados neste aparelho.',4000)}catch(e){toast('Não foi possível desligar: '+(e.message||e),6000)}pshRender()};
+    $('pshSave').onclick=async()=>{try{await window.PushDB.setCfg({vapid:$('pshKey').value,lembrete_envio:$('pshLem').checked});toast('Configuração dos avisos salva.',4000)}catch(e){toast('Não foi possível salvar: '+(e.message||e),6000)}}}
+  on('page',p=>{if(p==='rdo'){pdnInit();pdnRender(true);pshInit();pshRender().catch(()=>{})}});
   function rddInit(){if(!$('rddCard')||rddInit.ok)return;rddInit.ok=1;$('rddData').value=CM&&CM.date||new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
     $('rddEq').innerHTML=EQUIPES.map(e=>`<option>${esc(e)}</option>`).join('');const e0=CM&&CM.equipe||store.get('rdd.eq','');if(EQUIPES.includes(e0))$('rddEq').value=e0;
     $('rddBusca').onclick=rddBuscar;$('rddHoje').onclick=()=>{$('rddData').value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);rddBuscar()};

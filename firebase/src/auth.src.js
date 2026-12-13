@@ -5,7 +5,8 @@ import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWith
   createUserWithEmailAndPassword,sendPasswordResetEmail,sendEmailVerification,signOut,connectAuthEmulator,updateProfile,
   setPersistence,indexedDBLocalPersistence,browserLocalPersistence} from 'firebase/auth';
 import {initializeFirestore,persistentLocalCache,persistentSingleTabManager,memoryLocalCache,doc,getDoc,getDocFromServer,setDoc,collection,getDocs,
-  updateDoc,deleteDoc,arrayUnion,runTransaction,serverTimestamp,connectFirestoreEmulator,onSnapshot,query,where,orderBy,limit,writeBatch,getDocFromCache,waitForPendingWrites,enableNetwork,setLogLevel,startAfter,deleteField} from 'firebase/firestore';
+  updateDoc,deleteDoc,arrayUnion,arrayRemove,runTransaction,serverTimestamp,connectFirestoreEmulator,onSnapshot,query,where,orderBy,limit,writeBatch,getDocFromCache,waitForPendingWrites,enableNetwork,setLogLevel,startAfter,deleteField} from 'firebase/firestore';
+import {getMessaging,getToken,deleteToken,isSupported as msgSupported} from 'firebase/messaging';
 import {getStorage,ref as sRef,uploadBytes,getDownloadURL,deleteObject} from 'firebase/storage';
 
 const doSignOut=()=>{try{window.NATIVE&&NATIVE.googleSignOut&&NATIVE.googleSignOut()}catch(e){}return signOut(auth)};
@@ -234,7 +235,7 @@ async function ensureUserDoc(user){const ref=doc(db,'users',user.uid);let s;
   s=await fresh(ref,null,sigJson);
   if(s.exists())return s.data();
   const key=normEmail(user.email);let inv=null;try{const i=await getDoc(doc(db,'invites',key));if(i.exists())inv=i.data()}catch(e){}
-  const data=inv?{email:user.email,name:inv.name||user.displayName||window.__pendingName||'',profile:inv.profile??null,custom:inv.custom===true,perms:inv.perms||{},active:inv.active===true,invited:true,createdAt:serverTimestamp()}
+  const data=inv?{email:user.email,name:inv.name||user.displayName||window.__pendingName||'',profile:inv.profile??null,custom:inv.custom===true,perms:inv.perms||{},active:inv.active===true,invited:true,...(inv.equipe?{equipe:String(inv.equipe)}:{}),createdAt:serverTimestamp()}
     :{email:user.email,name:user.displayName||window.__pendingName||'',profile:null,custom:true,perms:{},active:false,invited:false,createdAt:serverTimestamp()};
   await setDoc(ref,data);return data}
 
@@ -280,7 +281,9 @@ onAuthStateChanged(auth,async user=>{
       if(!anyView(perms)){waitScreen(user,'Sem páginas liberadas.','O administrador ainda não autorizou nenhuma página para você.');watchUser(user);return}}
     else if(normEmail(user.email)===ADMIN&&!user.emailVerified){waitScreen(user,'E-mail não verificado.','Entre com o Google para usar o acesso de administrador.');return}
     window.ACL={admin:isAdm,perms:isAdm?Object.fromEntries(PAGES.map(p=>[p.k,Object.fromEntries(p.acts.map(a=>[a,true]))])):perms,
-      user:{uid:user.uid,email:user.email,name:(ud&&ud.name)||user.displayName||''},pages:PAGES,renderAdmin,signOut:()=>doSignOut(),
+      user:{uid:user.uid,email:user.email,name:(ud&&ud.name)||user.displayName||''},
+      // equipe do apontador, marcada pelo administrador no cadastro do usuário (vazia = vê todas as equipes)
+      equipe:(!isAdm&&ud&&typeof ud.equipe==='string')?ud.equipe:'',pages:PAGES,renderAdmin,signOut:()=>doSignOut(),
       // seriais dos apontamentos importados pelo administrador: compartilhados com os outros usuários
       saveShared:async(id,obj)=>{if(!isAdm||id!=='seriais')throw new Error('sem permissão');const txt=JSON.stringify(obj);if(new Blob([txt]).size>1000000)throw new Error('arquivo grande demais');await soft(setDoc(doc(db,'base','seriais'),{json:txt,version:new Date().toLocaleString('pt-BR'),rows:(obj.recs||[]).length,updatedAt:serverTimestamp(),by:auth.currentUser.email}))}};
     let base=null;try{base=await loadBase()}catch(e){if(e.code==='permission-denied'){waitScreen(user,'Acesso negado pelo servidor.','Seu usuário não tem permissão para a base do projeto.');return}throw e}
@@ -385,6 +388,28 @@ onAuthStateChanged(auth,async user=>{
     // RDO de massa: envios do fim do dia (resumo + segmentos compactos) e o arquivo original, separados; nada é alterado depois de enviado
     const prd=window.ACL.perms.rdo||{};
     if(isAdm||prd.view||ppv.view){
+      // avisos no celular (notificações): cada aparelho guarda o próprio endereço de aviso em push_tokens/{uid};
+      // quem envia os avisos são as funções do servidor (pasta firebase/functions), que leem os RDOs e as assinaturas
+      const PUSH=doc(db,'rdo_config','push'),PT=doc(db,'push_tokens',user.uid);let msgI=null;
+      const msg=async()=>{if(msgI)return msgI;if(!(await msgSupported().catch(()=>false)))throw new Error('Este navegador não recebe avisos. No iPhone, instale o app na tela de início (Compartilhar > Adicionar à Tela de Início) e abra por lá.');msgI=getMessaging(app);return msgI};
+      const vapid=async()=>{const s=await getDoc(PUSH).catch(()=>null);const k=s&&s.exists()?String(s.data().vapid||''):'';if(!k)throw new Error('O administrador ainda não colou a chave pública de avisos (Firebase > Configurações do projeto > Cloud Messaging).');return k};
+      const tokAtual=async()=>{if(!('serviceWorker' in navigator))throw new Error('Este navegador não recebe avisos.');const reg=await navigator.serviceWorker.ready;return getToken(await msg(),{vapidKey:await vapid(),serviceWorkerRegistration:reg})};
+      window.PushDB={
+        suportado:async()=>'Notification' in window&&'serviceWorker' in navigator&&!!(await msgSupported().catch(()=>false)),
+        permissao:()=>('Notification' in window)?Notification.permission:'unsupported',
+        cfg:async()=>{try{const s=await getDoc(PUSH);return s.exists()?s.data():{}}catch(e){return {}}},
+        setCfg:o=>isAdm?track(setDoc(PUSH,{vapid:String(o.vapid||'').trim().slice(0,200),lembrete_envio:o.lembrete_envio===true,by:user.email,em:Date.now()})):Promise.reject(new Error('só o administrador')),
+        meu:async()=>{try{const s=await getDoc(PT);return s.exists()?s.data():null}catch(e){return null}},
+        // liga os avisos neste aparelho; avisos = {fis: RDO/RMP liberado para a assinatura do fiscal, apo: RDO da equipe devolvido ou pendente}
+        ativar:async avisos=>{if(!('Notification' in window))throw new Error('Este navegador não recebe avisos.');
+          const p=await Notification.requestPermission();if(p!=='granted')throw new Error('Os avisos foram bloqueados neste aparelho. Libere as notificações do app nas configurações do navegador e tente de novo.');
+          const t=await tokAtual();const eq=window.ACL&&window.ACL.equipe||null;
+          const cur=await window.PushDB.meu();const toks=[...new Set([t,...((cur&&cur.tokens)||[])])].slice(0,10);
+          await setDoc(PT,{uid:user.uid,email:user.email,equipe:eq,avisos:{fis:!!(avisos&&avisos.fis),apo:!!(avisos&&avisos.apo)},tokens:toks,atualizado_em:Date.now()});return true},
+        // desliga só neste aparelho (os outros aparelhos da pessoa continuam recebendo)
+        desativar:async()=>{let t=null;try{t=await tokAtual();await deleteToken(await msg())}catch(e){}
+          const cur=await window.PushDB.meu();if(!cur)return true;const toks=(cur.tokens||[]).filter(x=>x!==t);
+          if(!toks.length){await deleteDoc(PT);return true}await updateDoc(PT,{tokens:toks,atualizado_em:Date.now()});return true}};
       window.RdoDB={subscribe:cb=>onSnapshot(collection(db,'rdo_envios'),{includeMetadataChanges:true},s=>cb(s.docs.map(d=>({...d.data(),id:d.id,__pend:d.metadata.hasPendingWrites}))),e=>cb(null,e)),
         save:(sum,raw)=>{const b=writeBatch(db);b.set(doc(db,'rdo_envios',sum.id),{...sum,status:'aguardando',enviado_por:user.email,enviado_em:Date.now()});b.set(doc(db,'rdo_envios_arq',sum.id),{id:sum.id,json:raw,enviado_por:user.email});return track(b.commit())},
         exists:async id=>{try{return (await getDoc(doc(db,'rdo_envios',id))).exists()}catch(e){return false}},
@@ -550,6 +575,7 @@ function userEditor(B,root,u){const isNew=u.kind==='new';const custom=isNew?fals
   B.innerHTML=`<div class="adm-card"><h2>${isNew?'Novo usuário':'Usuário'} <span class="adm-st ${c}">${t}</span></h2>
     <div class="adm-form"><label>Nome<input id="uName" value="${esc(u.name||'')}" autocomplete="off"></label>
       <label>E-mail<input id="uEmail" type="email" value="${esc(u.email||'')}" ${isNew?'':'disabled'} autocomplete="off"></label>
+      <label>Equipe do apontador<select id="uEq"><option value="">Nenhuma (vê todas as equipes)</option>${[...new Set([...(window.__EQUIPES||[]),...(u.equipe?[u.equipe]:[])])].map(q=>`<option ${u.equipe===q?'selected':''}>${esc(q)}</option>`).join('')}</select></label>
       <label>Perfil de acesso<select id="uProf"><option value="">Permissões próprias (definidas abaixo)</option>${ADM.profiles.map(p=>`<option value="${esc(p.id)}" ${!custom&&u.profile===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label></div>
     <label class="adm-toggle"><input type="checkbox" id="uAct" ${u.active?'checked':''}> Usuário ativo (pode entrar no aplicativo)</label>
     <div id="uMx"></div>
@@ -559,7 +585,7 @@ function userEditor(B,root,u){const isNew=u.kind==='new';const custom=isNew?fals
   const drawMx=()=>{const pid=$('uProf').value;const p=pid?(ADM.profiles.find(x=>x.id===pid)||{}).perms:perms;$('uMx').innerHTML=(pid?`<p class="adm-note">Permissões do perfil <b>${esc(profName(pid))}</b> (edite em Perfis de acesso):</p>`:'')+matrix(p,!pid);bindMatrix($('uMx'))};
   $('uProf').onchange=drawMx;drawMx();
   $('uBack').onclick=()=>{ADM.sel=null;renderAdmin(root)};
-  $('uSave').onclick=async()=>{const pid=$('uProf').value||null;const data={name:$('uName').value.trim(),profile:pid,custom:!pid,perms:pid?{}:readMatrix($('uMx')),active:$('uAct').checked};
+  $('uSave').onclick=async()=>{const pid=$('uProf').value||null;const data={name:$('uName').value.trim(),profile:pid,custom:!pid,perms:pid?{}:readMatrix($('uMx')),active:$('uAct').checked,equipe:$('uEq').value||null};
     try{if(isNew){const e=normEmail($('uEmail').value);if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){msgA('Informe um e-mail válido.','bad');return}
         if(e===ADMIN){msgA('Este é o e-mail do administrador principal.','bad');return}
         if(ADM.users.some(x=>normEmail(x.email)===e)){msgA('Já existe um usuário com este e-mail.','bad');return}

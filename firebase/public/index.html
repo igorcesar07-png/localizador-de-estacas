@@ -1318,6 +1318,7 @@ table.an-t td small{color:var(--muted)}table.an-t tr.an-on td{background:color-m
 .pd-st{display:flex;gap:10px;align-items:flex-start}.pd-st i{flex:none;width:12px;height:12px;border-radius:50%;margin-top:4px}.pd-st b{font:700 16px var(--body)}.pd-st p{margin:2px 0 0;font-size:14px;color:var(--muted)}
 .pd-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.pd-kv div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
 .pd-kv span{font-size:12px;color:var(--muted)}.pd-kv b{font:700 15px var(--body)}.pd-kv small{font-size:12px;color:var(--muted)}
+.psh-l{display:flex;gap:8px;align-items:flex-start;margin:6px 0;line-height:1.35}.psh-l input{width:20px;height:20px;flex:none;margin-top:1px}
 .pd-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}.pd-b{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:700 14px var(--body);padding:0 14px;cursor:pointer;display:inline-flex;align-items:center}
 .pd-b.pri{background:var(--ink);color:var(--surface);border-color:var(--ink)}.pd-b:disabled{opacity:.55}.pd-note{font-size:13px;color:var(--muted);margin:6px 0 0}
 .pd-blocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:12px 0}.pd-blk{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
@@ -2029,7 +2030,7 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
     </div></section>
     <p class="nnone" id="navNone" hidden>Nenhuma página encontrada.</p>
   </div>
-  <div class="dfoot">Versão 13/12/2026 09:13 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
+  <div class="dfoot">Versão 13/12/2026 09:35 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
 </nav>
 <template id="menuIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></template>
 
@@ -2420,6 +2421,17 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
       <div class="pd-f pdn-f"><div class="fld"><label for="pdnDe">De</label><input id="pdnDe" type="date"></div><div class="fld"><label for="pdnAte">Até</label><input id="pdnAte" type="date"></div><div class="fld"><label for="pdnEq">Equipe</label><select id="pdnEq"></select></div></div>
       <div class="pdn-cnt" id="pdnCnt" role="group" aria-label="Filtrar por situação"></div>
       <div id="pdnList"></div>
+    </div>
+    <div class="card pd-c" id="pshCard" hidden><h2>Avisos no celular</h2>
+      <p class="pd-note">Receba um aviso neste aparelho, mesmo com o app fechado. Cada aparelho liga os próprios avisos. No iPhone, só funciona com o app instalado na tela de início.</p>
+      <label class="psh-l"><input type="checkbox" id="pshFis"> RDO ou RMP liberado para a assinatura do fiscal</label>
+      <label class="psh-l"><input type="checkbox" id="pshApo"> RDO da minha equipe devolvido para correção ou ainda não enviado <small id="pshEqN"></small></label>
+      <div class="pd-acts"><button type="button" class="pd-b pri" id="pshOn">Ativar avisos neste aparelho</button><button type="button" class="pd-b" id="pshOff" hidden>Desligar neste aparelho</button></div>
+      <p class="pd-note" id="pshMsg" role="status"></p>
+      <div id="pshAdm" hidden><p class="pd-note"><b>Administrador:</b> cole a chave pública de avisos (Firebase › Configurações do projeto › Cloud Messaging › Certificados push da Web › par de chaves). Ela não é segredo.</p>
+        <div class="fld"><label for="pshKey">Chave pública (par de chaves)</label><input id="pshKey" autocomplete="off" spellcheck="false" maxlength="200"></div>
+        <label class="psh-l"><input type="checkbox" id="pshLem"> Lembrar o apontador às 18h30 (segunda a sábado) quando o RDO do dia da equipe ainda não foi enviado</label>
+        <div class="pd-acts"><button type="button" class="pd-b" id="pshSave">Salvar</button></div></div>
     </div>
     <div class="card pd-c rdd" id="rddCard"><h2>RDO do dia</h2>
       <div id="rddCur"></div>
@@ -2860,10 +2872,10 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
 
 <script src="lib/leaflet.js"></script>
 <script src="lib/leaflet-rotate-src.js"></script>
-<script>window.APP_BUILD="20261213121353";</script>
-<script src="native.js?v=20261213121353"></script>
-<script src="firebase-config.js?v=20261213121353"></script>
-<script src="auth.js?v=20261213121353"></script>
+<script>window.APP_BUILD="20261213123507";</script>
+<script src="native.js?v=20261213123507"></script>
+<script src="firebase-config.js?v=20261213123507"></script>
+<script src="auth.js?v=20261213123507"></script>
 
 </body>
 </html>

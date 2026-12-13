@@ -7081,7 +7081,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     for(const d of days)for(const eq of await pdnProgs(d))get(d,eq).prog=true;
     try{if(CM&&CM.date>=de&&CM.date<=ate&&CM.equipe&&rddHas(CM))get(CM.date,CM.equipe).local=true}catch(e){}
     for(const x of pdnRmps())if(x.d>=de&&x.d<=ate){const k=x.d+'|'+x.eq;(G.get(k)||get(x.d,(x.r&&eqOf(x.r))||x.eq)).rm.push(x)}
-    const out=[];for(const g of G.values()){if(PDN.eq&&pdnEqK(g.eq)!==pdnEqK(PDN.eq))continue;
+    const out=[];for(const g of G.values()){{const fq=pdnMeuEq()||PDN.eq;if(fq&&pdnEqK(g.eq)!==pdnEqK(fq))continue}
       g.envs.sort((a,b)=>(b.enviado_em||0)-(a.enviado_em||0));const es=g.envs.map(e=>({e,s:pdnEnvSt(e)}));
       // RDO: devolvido > sem envio (incompleto) > aguardando > assinado; dia com cópia local ainda não enviada conta como incompleto
       let c=es.some(x=>x.s.c==='r')?'r':!es.length?'g':es.some(x=>x.s.c==='y')?'y':'v';
@@ -7103,9 +7103,12 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     $('pdnCnt').innerHTML=Object.keys(PDNC).map(k=>`<button type="button" data-pdn-st="${k}" aria-pressed="${PDN.st===k}"><i class="pdn-i ${k}"></i>${n[k]} ${PDNC[k].toLowerCase()}</button>`).join('')+(PDN.st?'<button type="button" data-pdn-st="">Mostrar todos</button>':'');
     PDNL=PDN.st?L.filter(g=>g.c===PDN.st):L;
     box.innerHTML=PDNL.length?PDNL.slice(0,60).map(pdnCard).join('')+(PDNL.length>60?`<p class="pd-note">Mostrando 60 de ${PDNL.length}. Diminua o período ou escolha a equipe.</p>`:''):'<p class="pd-note">Nenhum RDO nem programação neste período.</p>'}
+  const pdnMeuEq=()=>{const a=window.ACL;return a&&!a.admin&&typeof a.equipe==='string'?a.equipe.trim():''};
   function pdnInit(){if(!$('pdnCard')||pdnInit.ok)return;pdnInit.ok=1;const h=pdnHoje(),sv=store.get('pdn.f',null)||{};
     PDN.ate=h;PDN.de=pdnAdd(h,-6);PDN.eq=sv.eq!=null?sv.eq:(CM&&CM.equipe||'');
     $('pdnDe').value=PDN.de;$('pdnAte').value=PDN.ate;$('pdnEq').innerHTML='<option value="">Todas as equipes</option>'+EQUIPES.map(e=>`<option>${esc(e)}</option>`).join('');$('pdnEq').value=EQUIPES.includes(PDN.eq)?PDN.eq:'';PDN.eq=$('pdnEq').value;
+    // apontador com equipe marcada pelo administrador (Administração > Usuários): vê só a própria equipe
+    const meuEq=pdnMeuEq();if(meuEq){if(!EQUIPES.includes(meuEq))$('pdnEq').insertAdjacentHTML('beforeend',`<option>${esc(meuEq)}</option>`);$('pdnEq').value=meuEq;PDN.eq=meuEq;$('pdnEq').disabled=true;$('pdnEq').title='Equipe marcada pelo administrador'}
     $('pdnCard').addEventListener('change',e=>{const k={pdnDe:'de',pdnAte:'ate',pdnEq:'eq'}[e.target.id];if(!k)return;PDN[k]=e.target.value;if(PDN.de>PDN.ate){if(k==='de')PDN.ate=PDN.de;else PDN.de=PDN.ate;$('pdnDe').value=PDN.de;$('pdnAte').value=PDN.ate}
       if(k==='eq')store.set('pdn.f',{eq:PDN.eq});pdnRender(true)});
     $('pdnCard').addEventListener('click',e=>{const b=e.target.closest('[data-pdn-st],[data-pdn-open],[data-pdn-rm]');if(!b)return;
@@ -7115,7 +7118,22 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       const box=$('pdnRm'+b.dataset.pdnRm),op=box.hidden;box.hidden=!op;b.setAttribute('aria-expanded',String(op));b.textContent=op?'Ocultar RMPs':'Ver RMPs';
       if(op)box.innerHTML=g.rm.slice().sort((a,b)=>PDNO[a.c]-PDNO[b.c]).map(x=>`<div><i class="pdn-i ${x.c}" style="width:9px;height:9px;border-radius:50%;flex:none"></i><span>${esc((()=>{try{return `Estaca ${val(x.r,'ini')} a ${val(x.r,'fim')} · ${val(x.r,'pista')} · ${val(x.r,'faixa')}`}catch(e){return x.r.id}})())} · ${esc(x.st)}</span></div>`).join('')+'<p class="pd-acts"><a class="pd-b" href="#rmp">Abrir Controle de RMPs</a></p>'});
     pdnRender(true);setInterval(()=>pdnRender(false),6000)}
-  on('page',p=>{if(p==='rdo'){pdnInit();pdnRender(true)}});
+  // Avisos no celular: o aparelho liga ou desliga; as funções do servidor mandam os avisos
+  async function pshRender(){const c=$('pshCard'),P=window.PushDB;if(!c||!P){if(c)c.hidden=true;return}c.hidden=false;
+    const a=window.ACL||{},eq=pdnMeuEq(),adm=!!a.admin,m=await P.meu(),perm=P.permissao(),sup=await P.suportado();
+    $('pshEqN').textContent=eq?`(${eq})`:'(sem equipe marcada: só os RDOs que você enviou)';
+    if(!pshRender.ok){pshRender.ok=1;$('pshFis').checked=m?!!(m.avisos&&m.avisos.fis):!eq;$('pshApo').checked=m?!!(m.avisos&&m.avisos.apo):!!eq}
+    const on=!!(m&&m.tokens&&m.tokens.length)&&perm==='granted';
+    $('pshOn').textContent=on?'Salvar escolha dos avisos':'Ativar avisos neste aparelho';$('pshOff').hidden=!on;
+    $('pshMsg').textContent=!sup?'Este navegador não recebe avisos. No iPhone, instale o app na tela de início (Compartilhar › Adicionar à Tela de Início) e abra por lá.'
+      :perm==='denied'?'As notificações do app estão bloqueadas neste aparelho: libere nas configurações do navegador.':on?'Avisos ligados neste aparelho.':'Avisos desligados neste aparelho.';
+    $('pshAdm').hidden=!adm;if(adm&&!pshRender.adm){pshRender.adm=1;const k=await P.cfg();$('pshKey').value=k.vapid||'';$('pshLem').checked=k.lembrete_envio===true}}
+  function pshInit(){if(!$('pshCard')||pshInit.ok)return;pshInit.ok=1;
+    $('pshOn').onclick=async()=>{const b=$('pshOn');b.disabled=true;$('pshMsg').textContent='Ligando os avisos…';
+      try{await window.PushDB.ativar({fis:$('pshFis').checked,apo:$('pshApo').checked});toast('Avisos ligados neste aparelho.',4000)}catch(e){$('pshMsg').textContent=e.message||String(e);b.disabled=false;return}b.disabled=false;pshRender()};
+    $('pshOff').onclick=async()=>{try{await window.PushDB.desativar();toast('Avisos desligados neste aparelho.',4000)}catch(e){toast('Não foi possível desligar: '+(e.message||e),6000)}pshRender()};
+    $('pshSave').onclick=async()=>{try{await window.PushDB.setCfg({vapid:$('pshKey').value,lembrete_envio:$('pshLem').checked});toast('Configuração dos avisos salva.',4000)}catch(e){toast('Não foi possível salvar: '+(e.message||e),6000)}}}
+  on('page',p=>{if(p==='rdo'){pdnInit();pdnRender(true);pshInit();pshRender().catch(()=>{})}});
   function rddInit(){if(!$('rddCard')||rddInit.ok)return;rddInit.ok=1;$('rddData').value=CM&&CM.date||new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
     $('rddEq').innerHTML=EQUIPES.map(e=>`<option>${esc(e)}</option>`).join('');const e0=CM&&CM.equipe||store.get('rdd.eq','');if(EQUIPES.includes(e0))$('rddEq').value=e0;
     $('rddBusca').onclick=rddBuscar;$('rddHoje').onclick=()=>{$('rddData').value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);rddBuscar()};
@@ -7644,7 +7662,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='13/12/2026 09:13';
+  const CUR_VER='13/12/2026 09:35';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';

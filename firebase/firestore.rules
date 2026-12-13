@@ -426,6 +426,18 @@ service cloud.firestore {
     }
 
     // Usuários
+    // Avisos no celular: cada pessoa guarda só o próprio endereço de aviso; a equipe é a marcada pelo administrador no cadastro
+    // (ninguém se inscreve nos avisos de outra equipe). Quem lê e envia os avisos são as funções do servidor.
+    match /push_tokens/{uid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid && rdoRead()
+                    && request.resource.data.keys().hasOnly(['uid', 'email', 'equipe', 'avisos', 'tokens', 'atualizado_em'])
+                    && request.resource.data.uid == uid && request.resource.data.email == request.auth.token.email
+                    && request.resource.data.tokens is list && request.resource.data.tokens.size() <= 10
+                    && request.resource.data.avisos is map && request.resource.data.avisos.keys().hasOnly(['fis', 'apo'])
+                    && request.resource.data.get('equipe', null) == (exists(/databases/$(database)/documents/users/$(uid))
+                         ? get(/databases/$(database)/documents/users/$(uid)).data.get('equipe', null) : null);
+    }
     match /users/{uid} {
       allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
       allow update, delete: if isAdmin();
@@ -435,19 +447,21 @@ service cloud.firestore {
       allow create: if isAdmin() || (
         signedIn() && request.auth.uid == uid
         && request.resource.data.email == request.auth.token.email
-        && request.resource.data.keys().hasOnly(['email','name','profile','custom','perms','active','createdAt','invited'])
+        && request.resource.data.keys().hasOnly(['email','name','profile','custom','perms','active','createdAt','invited','equipe'])
         && (
           (exists(/databases/$(database)/documents/invites/$(emailKey()))
             && request.resource.data.profile == get(/databases/$(database)/documents/invites/$(emailKey())).data.profile
             && request.resource.data.custom == get(/databases/$(database)/documents/invites/$(emailKey())).data.custom
             && request.resource.data.perms == get(/databases/$(database)/documents/invites/$(emailKey())).data.perms
             && request.resource.data.active == get(/databases/$(database)/documents/invites/$(emailKey())).data.active
+            && request.resource.data.get('equipe', null) == get(/databases/$(database)/documents/invites/$(emailKey())).data.get('equipe', null)
             && request.resource.data.invited == true)
           ||
           (request.resource.data.active == false
             && request.resource.data.profile == null
             && request.resource.data.custom == true
             && request.resource.data.perms == {}
+            && !('equipe' in request.resource.data)
             && request.resource.data.invited == false)
         )
       );

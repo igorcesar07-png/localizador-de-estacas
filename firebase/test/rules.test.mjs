@@ -20,6 +20,7 @@ await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
   await setDoc(doc(d,'users','inativo'),{email:'inativo@x.com',name:'Inativo',profile:null,custom:true,perms:P_MAPA,active:false,invited:true});
   await setDoc(doc(d,'users','semperm'),{email:'semperm@x.com',name:'Sem',profile:null,custom:true,perms:{},active:true,invited:false});
   await setDoc(doc(d,'invites','convidado@x.com'),{email:'convidado@x.com',name:'Conv',profile:'campo',custom:false,perms:{},active:true});
+  await setDoc(doc(d,'invites','apont@x.com'),{email:'apont@x.com',name:'Ap',profile:'campo',custom:false,perms:{},active:true,equipe:'Equipe de Dreno Sandro'});
   await setDoc(doc(d,'base','r08'),{json:'{"codes":[],"rows":[]}',version:'t'});
 });
 
@@ -91,6 +92,12 @@ const cv=ctx('conv','convidado@x.com');
 await t('convidado cria cadastro com o perfil do convite',()=>assertSucceeds(setDoc(doc(cv,'users','conv'),{email:'convidado@x.com',name:'Conv',profile:'campo',custom:false,perms:{},active:true,invited:true})));
 const cv2=ctx('conv2','convidado@x.com');
 await t('convidado não altera o perfil do convite',()=>assertFails(setDoc(doc(cv2,'users','conv2'),{email:'convidado@x.com',name:'Conv',profile:'vazio',custom:true,perms:{relatorios:{view:true}},active:true,invited:true})));
+const ap=ctx('apont','apont@x.com');
+await t('apontador convidado recebe a equipe marcada no convite',()=>assertSucceeds(setDoc(doc(ap,'users','apont'),{email:'apont@x.com',name:'Ap',profile:'campo',custom:false,perms:{},active:true,invited:true,equipe:'Equipe de Dreno Sandro'})));
+await t('convidado não escolhe outra equipe',()=>assertFails(setDoc(doc(ctx('apont2','apont@x.com'),'users','apont2'),{email:'apont@x.com',name:'Ap',profile:'campo',custom:false,perms:{},active:true,invited:true,equipe:'Equipe Pavimentação Raimundo'})));
+await t('novo usuário sem convite não se põe numa equipe',()=>assertFails(setDoc(doc(nu2,'users','novo2'),{email:'novo2@x.com',name:'N',profile:null,custom:true,perms:{},active:false,invited:false,equipe:'Equipe de Dreno Sandro'})));
+await t('usuário não troca a própria equipe',()=>assertFails(updateDoc(doc(ctx('ativo','ativo@x.com'),'users','ativo'),{equipe:'Equipe de Dreno Sandro'})));
+await t('administrador marca a equipe do apontador',()=>assertSucceeds(updateDoc(doc(admin,'users','ativo'),{equipe:'Equipe de Dreno Sandro'})));
 await t('usuário não altera o próprio cadastro',()=>assertFails(updateDoc(doc(ctx('ativo','ativo@x.com'),'users','ativo'),{perms:{relatorios:{view:true}}})));
 await t('usuário não se reativa',()=>assertFails(updateDoc(doc(ctx('inativo','inativo@x.com'),'users','inativo'),{active:true})));
 
@@ -367,6 +374,21 @@ await t('RDO: configuração só o administrador grava',()=>assertFails(setDoc(d
   await t('Fotos por usuário: o aparelho grava a própria contagem',()=>assertSucceeds(setDoc(doc(C,'fotos_stats','fgcam_d1'),S({}))));
   await t('Fotos por usuário: não grava a contagem de outro usuário',()=>assertFails(setDoc(doc(V,'fotos_stats','fgcam_d2'),S({}))));
   await t('Fotos por usuário: quem tem "Histórico de fotos" lê; quem não tem, não',async()=>{await assertSucceeds(getDocs(collection(V,'fotos_stats')));await assertFails(getDocs(collection(C,'fotos_stats')))})}
+// Avisos no celular (push_tokens)
+await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
+  await setDoc(doc(d,'users','pusha'),{email:'pusha@x.com',name:'PA',profile:null,custom:true,perms:{rdo:{view:true,create:true}},active:true,invited:true,equipe:'Equipe de Dreno Sandro'});
+  await setDoc(doc(d,'users','pushf'),{email:'pushf@x.com',name:'PF',profile:null,custom:true,perms:{rdo:{view:true}},active:true,invited:true});
+  await setDoc(doc(d,'users','pushx'),{email:'pushx@x.com',name:'PX',profile:null,custom:true,perms:{mapa:{view:true}},active:true,invited:true})});
+{const pa=ctx('pusha','pusha@x.com'),pf=ctx('pushf','pushf@x.com'),px=ctx('pushx','pushx@x.com');
+  const T=(uid,email,eq,av)=>({uid,email,equipe:eq,avisos:av||{fis:false,apo:true},tokens:['tok-'+uid],atualizado_em:1});
+  await t('apontador liga os avisos da própria equipe',()=>assertSucceeds(setDoc(doc(pa,'push_tokens','pusha'),T('pusha','pusha@x.com','Equipe de Dreno Sandro'))));
+  await t('apontador não se inscreve nos avisos de outra equipe',()=>assertFails(setDoc(doc(pa,'push_tokens','pusha'),T('pusha','pusha@x.com','Equipe Pavimentação Raimundo'))));
+  await t('fiscal sem equipe liga os avisos de assinatura',()=>assertSucceeds(setDoc(doc(pf,'push_tokens','pushf'),T('pushf','pushf@x.com',null,{fis:true,apo:false}))));
+  await t('quem não tem equipe não se põe numa equipe nos avisos',()=>assertFails(setDoc(doc(pf,'push_tokens','pushf'),T('pushf','pushf@x.com','Equipe de Dreno Sandro'))));
+  await t('não grava o endereço de aviso de outra pessoa',()=>assertFails(setDoc(doc(pa,'push_tokens','pushf'),T('pushf','pushf@x.com',null))));
+  await t('não lê os avisos de outra pessoa',()=>assertFails(getDoc(doc(pa,'push_tokens','pushf'))));
+  await t('quem não vê RDO não liga avisos',()=>assertFails(setDoc(doc(px,'push_tokens','pushx'),T('pushx','pushx@x.com',null))));
+  await t('desliga os próprios avisos',()=>assertSucceeds(deleteDoc(doc(pa,'push_tokens','pusha'))));}
 await env.cleanup();
 const ok=results.filter(r=>r[0]==='OK').length;
 const txt=`Regras do Firestore: ${ok}/${results.length} testes OK\n\n`+results.map(r=>r.join('  ')).join('\n')+'\n';

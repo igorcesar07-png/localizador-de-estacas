@@ -74,6 +74,13 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;c
   if(page){e.respondWith(timeout(fetch(u.href,{cache:'no-store',credentials:'same-origin'}),9000).then(x=>put(new Request('index.html'),x)).catch(()=>caches.match('index.html').then(x=>x||caches.match('./'))));return}
   // demais arquivos: do aparelho; se faltar, busca e guarda
   e.respondWith(caches.match(r).then(hit=>hit||fetch(r).then(x=>put(r,x)).catch(()=>same?new Response('',{status:504}):undefined)))});
+// Avisos no celular: as funções do servidor mandam só dados (título, texto, página); o aviso é montado aqui.
+self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(_){}const x=d.data||d||{},n=d.notification||{};
+  const t=x.title||n.title||'Localizador de estacas',o={body:x.body||n.body||'',icon:'icon-192.png',badge:'icon-192.png',tag:x.tag||undefined,renotify:!!x.tag,data:{url:x.url||'/#rdo'}};
+  e.waitUntil(self.registration.showNotification(t,o))});
+self.addEventListener('notificationclick',e=>{e.notification.close();const u=new URL((e.notification.data&&e.notification.data.url)||'/#rdo',self.location.origin);
+  if(u.origin!==self.location.origin)return;
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{for(const c of l)if(new URL(c.url).origin===u.origin&&'focus' in c){c.navigate(u.href).catch(()=>{});return c.focus()}return self.clients.openWindow(u.href)}))});
 ''' % (BUILD,json.dumps(CORE),json.dumps(['lib/'+f for f in VEND])))
 if not os.path.exists(OUT+'/firebase-config.js'):
     open(OUT+'/firebase-config.js','w').write('// gerado na publicação (GitHub Actions)\nwindow.FIREBASE_CONFIG=null;\n')
