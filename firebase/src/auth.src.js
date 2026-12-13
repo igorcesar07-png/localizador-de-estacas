@@ -442,7 +442,9 @@ onAuthStateChanged(auth,async user=>{
         rmpReg:r=>track(setDoc(doc(db,'rmp_controle',r.id),{...r,atualizado_por:user.email,atualizado_em:Date.now()})),
         // responsáveis pelas assinaturas (cadastro): cada pessoa tem um endereço próprio com as assinaturas pendentes
         pesSubscribe:cb=>onSnapshot(collection(db,'assinantes'),{includeMetadataChanges:true},s=>cb(s.docs.map(d=>({...d.data(),id:d.id,__pend:d.metadata.hasPendingWrites}))),e=>cb(null,e)),
-        pesCreate:p=>track(setDoc(doc(db,'assinantes',p.id),{id:p.id,nome:String(p.nome||'').slice(0,120),funcao:String(p.funcao||'').slice(0,80),papel:p.papel,ativo:true,docs:[],criado_por:user.email,criado_em:Date.now()})),
+        pesCreate:p=>track(setDoc(doc(db,'assinantes',p.id),{id:p.id,nome:String(p.nome||'').slice(0,120),funcao:String(p.funcao||'').slice(0,80),papel:p.papel,ativo:true,docs:[],...(p.email?{email:String(p.email).trim().toLowerCase()}:{}),criado_por:user.email,criado_em:Date.now()})),
+        // e-mail para criar uma nova senha (quem entra na página de assinaturas com e-mail e senha)
+        pesReset:em=>sendPasswordResetEmail(auth,String(em||'').trim().toLowerCase()),
         pesUpd:(id,o)=>track(updateDoc(doc(db,'assinantes',id),o)),
         pesDel:id=>track(deleteDoc(doc(db,'assinantes',id))),
         // quem altera os segmentos do RDO compartilhado de cada equipe (apontador e engenheiro); os demais só fotos, RMP e comentários
