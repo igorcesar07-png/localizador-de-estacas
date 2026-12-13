@@ -402,10 +402,17 @@ onAuthStateChanged(auth,async user=>{
         meu:async()=>{try{const s=await getDoc(PT);return s.exists()?s.data():null}catch(e){return null}},
         // liga os avisos neste aparelho; avisos = {fis: RDO/RMP liberado para a assinatura do fiscal, apo: RDO da equipe devolvido ou pendente}
         ativar:async avisos=>{if(!('Notification' in window))throw new Error('Este navegador não recebe avisos.');
-          const p=await Notification.requestPermission();if(p!=='granted')throw new Error('Os avisos foram bloqueados neste aparelho. Libere as notificações do app nas configurações do navegador e tente de novo.');
+          const p=await Notification.requestPermission();
+          // bloqueou: fica registrado para o administrador ver (sem endereço de aviso)
+          if(p==='denied'){try{const cur=await window.PushDB.meu();await setDoc(PT,{uid:user.uid,email:user.email,equipe:window.ACL&&window.ACL.equipe||null,avisos:{fis:!!(avisos&&avisos.fis),apo:!!(avisos&&avisos.apo)},tokens:(cur&&cur.tokens)||[],atualizado_em:Date.now(),permissao:'denied'})}catch(e){}}
+          if(p!=='granted')throw new Error('Os avisos foram bloqueados neste aparelho. Libere as notificações do app nas configurações do navegador e tente de novo.');
           const t=await tokAtual();const eq=window.ACL&&window.ACL.equipe||null;
           const cur=await window.PushDB.meu();const toks=[...new Set([t,...((cur&&cur.tokens)||[])])].slice(0,10);
-          await setDoc(PT,{uid:user.uid,email:user.email,equipe:eq,avisos:{fis:!!(avisos&&avisos.fis),apo:!!(avisos&&avisos.apo)},tokens:toks,atualizado_em:Date.now()});return true},
+          await setDoc(PT,{uid:user.uid,email:user.email,equipe:eq,avisos:{fis:!!(avisos&&avisos.fis),apo:!!(avisos&&avisos.apo)},tokens:toks,atualizado_em:Date.now(),permissao:'granted'});return true},
+        // administrador: cada usuário ativo e a situação dos avisos dele (ligado, bloqueou ou ainda não ativou)
+        lista:async()=>{if(!isAdm)return [];const [u,t]=await Promise.all([getDocs(collection(db,'users')),getDocs(collection(db,'push_tokens'))]);const T=new Map(t.docs.map(d=>[d.id,d.data()]));
+          return u.docs.map(d=>({uid:d.id,...d.data()})).filter(x=>x.email&&x.active===true).map(x=>{const p=T.get(x.uid)||null,n=p&&Array.isArray(p.tokens)?p.tokens.length:0;
+            return {email:normEmail(x.email),nome:x.name||x.email,equipe:x.equipe||'',st:n?'on':p&&p.permissao==='denied'?'neg':'nao',n,avisos:p&&p.avisos||{},em:p&&p.atualizado_em||0}})},
         // desliga só neste aparelho (os outros aparelhos da pessoa continuam recebendo)
         desativar:async()=>{let t=null;try{t=await tokAtual();await deleteToken(await msg())}catch(e){}
           const cur=await window.PushDB.meu();if(!cur)return true;const toks=(cur.tokens||[]).filter(x=>x!==t);

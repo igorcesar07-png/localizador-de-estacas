@@ -429,9 +429,12 @@ service cloud.firestore {
     // Avisos no celular: cada pessoa guarda só o próprio endereço de aviso; a equipe é a marcada pelo administrador no cadastro
     // (ninguém se inscreve nos avisos de outra equipe). Quem lê e envia os avisos são as funções do servidor.
     match /push_tokens/{uid} {
-      allow read, delete: if signedIn() && request.auth.uid == uid;
+      // o administrador vê quem ligou ou bloqueou os avisos (Avisos no RDO)
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow delete: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn() && request.auth.uid == uid && rdoRead()
-                    && request.resource.data.keys().hasOnly(['uid', 'email', 'equipe', 'avisos', 'tokens', 'atualizado_em'])
+                    && request.resource.data.keys().hasOnly(['uid', 'email', 'equipe', 'avisos', 'tokens', 'atualizado_em', 'permissao'])
+                    && request.resource.data.get('permissao', 'granted') in ['granted', 'denied']
                     && request.resource.data.uid == uid && request.resource.data.email == request.auth.token.email
                     && request.resource.data.tokens is list && request.resource.data.tokens.size() <= 10
                     && request.resource.data.avisos is map && request.resource.data.avisos.keys().hasOnly(['fis', 'apo'])

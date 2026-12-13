@@ -1330,7 +1330,11 @@ table.an-t td small{color:var(--muted)}table.an-t tr.an-on td{background:color-m
 .rd-tabs button[aria-selected="true"]{background:#C8101A;border-color:#C8101A;color:#fff}
 .rd-tabs b{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:#fff;color:#C8101A;font-size:12px}.rd-tabs b:empty{display:none}
 #rdRoot[data-tab="dia"] #pdnCard,#rdRoot[data-tab="dia"] #pshCard,#rdRoot[data-tab="pend"] #pshCard,#rdRoot[data-tab="pend"] #rddCard,#rdRoot[data-tab="pend"] .cm-card,#rdRoot[data-tab="av"] #pdnCard,#rdRoot[data-tab="av"] #rddCard,#rdRoot[data-tab="av"] .cm-card{display:none!important}
+#rdRoot.psh-mini[data-tab="dia"] #pshCard{display:block!important}#rdRoot[data-tab="pend"] .psh-mini-d{display:none!important}
+.psh-mini-d{margin:4px 0 10px}.psh-mini-d>summary{cursor:pointer;color:var(--muted,#5F6A64);font-size:14px;padding:8px 2px}
 #rddCard.rdd-compacto .rdd-f,#rddCard.rdd-compacto .rdd-b,#rddCard.rdd-compacto .rdd-arq{display:none!important}
+.psh-u{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)}.psh-u>span:last-child{display:flex;flex-direction:column;gap:1px;min-width:0}.psh-u small{color:var(--muted,#5F6A64);overflow-wrap:anywhere}
+.psh-st{flex:none;min-width:96px;text-align:center;border-radius:8px;padding:3px 8px;font-size:12.5px;font-weight:700}.psh-on{background:#1E7A4C;color:#fff}.psh-neg{background:#C8101A;color:#fff}.psh-nao{background:var(--surface-2);color:var(--ink);border:1px solid var(--line)}
 .psh-l{display:flex;gap:8px;align-items:flex-start;margin:6px 0;line-height:1.35}.psh-l input{width:20px;height:20px;flex:none;margin-top:1px}
 .pd-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}.pd-b{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:700 14px var(--body);padding:0 14px;cursor:pointer;display:inline-flex;align-items:center}
 .pd-b.pri{background:var(--ink);color:var(--surface);border-color:var(--ink)}.pd-b:disabled{opacity:.55}.pd-note{font-size:13px;color:var(--muted);margin:6px 0 0}
@@ -2043,7 +2047,7 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
     </div></section>
     <p class="nnone" id="navNone" hidden>Nenhuma página encontrada.</p>
   </div>
-  <div class="dfoot">Versão 13/12/2026 10:12 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
+  <div class="dfoot">Versão 13/12/2026 10:21 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
 </nav>
 <template id="menuIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></template>
 
@@ -2445,7 +2449,9 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
       <div id="pshAdm" hidden><p class="pd-note"><b>Administrador:</b> cole a chave pública de avisos (Firebase › Configurações do projeto › Cloud Messaging › Certificados push da Web › par de chaves). Ela não é segredo.</p>
         <div class="fld"><label for="pshKey">Chave pública (par de chaves)</label><input id="pshKey" autocomplete="off" spellcheck="false" maxlength="200"></div>
         <label class="psh-l"><input type="checkbox" id="pshLem"> Lembrar o apontador às 18h30 (segunda a sábado) quando o RDO do dia da equipe ainda não foi enviado</label>
-        <div class="pd-acts"><button type="button" class="pd-b" id="pshSave">Salvar</button></div></div>
+        <div class="pd-acts"><button type="button" class="pd-b" id="pshSave">Salvar</button></div>
+        <h3 style="margin:14px 0 4px;font-size:16px">Quem ligou os avisos</h3><p class="pd-note" id="pshUsN"></p><div id="pshUs"></div>
+        <div class="pd-acts"><button type="button" class="pd-b" id="pshUsAt">Atualizar a lista</button></div></div>
     </div>
     <div class="card pd-c rdd" id="rddCard"><h2>RDO do dia</h2>
       <div id="rddCur"></div>
@@ -2886,10 +2892,10 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
 
 <script src="lib/leaflet.js"></script>
 <script src="lib/leaflet-rotate-src.js"></script>
-<script>window.APP_BUILD="20261213131215";</script>
-<script src="native.js?v=20261213131215"></script>
-<script src="firebase-config.js?v=20261213131215"></script>
-<script src="auth.js?v=20261213131215"></script>
+<script>window.APP_BUILD="20261213132154";</script>
+<script src="native.js?v=20261213132154"></script>
+<script src="firebase-config.js?v=20261213132154"></script>
+<script src="auth.js?v=20261213132154"></script>
 
 </body>
 </html>

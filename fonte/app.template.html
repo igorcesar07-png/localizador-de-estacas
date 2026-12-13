@@ -655,7 +655,11 @@ table.an-t td small{color:var(--muted)}table.an-t tr.an-on td{background:color-m
 .rd-tabs button[aria-selected="true"]{background:#C8101A;border-color:#C8101A;color:#fff}
 .rd-tabs b{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:#fff;color:#C8101A;font-size:12px}.rd-tabs b:empty{display:none}
 #rdRoot[data-tab="dia"] #pdnCard,#rdRoot[data-tab="dia"] #pshCard,#rdRoot[data-tab="pend"] #pshCard,#rdRoot[data-tab="pend"] #rddCard,#rdRoot[data-tab="pend"] .cm-card,#rdRoot[data-tab="av"] #pdnCard,#rdRoot[data-tab="av"] #rddCard,#rdRoot[data-tab="av"] .cm-card{display:none!important}
+#rdRoot.psh-mini[data-tab="dia"] #pshCard{display:block!important}#rdRoot[data-tab="pend"] .psh-mini-d{display:none!important}
+.psh-mini-d{margin:4px 0 10px}.psh-mini-d>summary{cursor:pointer;color:var(--muted,#5F6A64);font-size:14px;padding:8px 2px}
 #rddCard.rdd-compacto .rdd-f,#rddCard.rdd-compacto .rdd-b,#rddCard.rdd-compacto .rdd-arq{display:none!important}
+.psh-u{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)}.psh-u>span:last-child{display:flex;flex-direction:column;gap:1px;min-width:0}.psh-u small{color:var(--muted,#5F6A64);overflow-wrap:anywhere}
+.psh-st{flex:none;min-width:96px;text-align:center;border-radius:8px;padding:3px 8px;font-size:12.5px;font-weight:700}.psh-on{background:#1E7A4C;color:#fff}.psh-neg{background:#C8101A;color:#fff}.psh-nao{background:var(--surface-2);color:var(--ink);border:1px solid var(--line)}
 .psh-l{display:flex;gap:8px;align-items:flex-start;margin:6px 0;line-height:1.35}.psh-l input{width:20px;height:20px;flex:none;margin-top:1px}
 .pd-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}.pd-b{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:700 14px var(--body);padding:0 14px;cursor:pointer;display:inline-flex;align-items:center}
 .pd-b.pri{background:var(--ink);color:var(--surface);border-color:var(--ink)}.pd-b:disabled{opacity:.55}.pd-note{font-size:13px;color:var(--muted);margin:6px 0 0}
@@ -1702,7 +1706,9 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
       <div id="pshAdm" hidden><p class="pd-note"><b>Administrador:</b> cole a chave pública de avisos (Firebase › Configurações do projeto › Cloud Messaging › Certificados push da Web › par de chaves). Ela não é segredo.</p>
         <div class="fld"><label for="pshKey">Chave pública (par de chaves)</label><input id="pshKey" autocomplete="off" spellcheck="false" maxlength="200"></div>
         <label class="psh-l"><input type="checkbox" id="pshLem"> Lembrar o apontador às 18h30 (segunda a sábado) quando o RDO do dia da equipe ainda não foi enviado</label>
-        <div class="pd-acts"><button type="button" class="pd-b" id="pshSave">Salvar</button></div></div>
+        <div class="pd-acts"><button type="button" class="pd-b" id="pshSave">Salvar</button></div>
+        <h3 style="margin:14px 0 4px;font-size:16px">Quem ligou os avisos</h3><p class="pd-note" id="pshUsN"></p><div id="pshUs"></div>
+        <div class="pd-acts"><button type="button" class="pd-b" id="pshUsAt">Atualizar a lista</button></div></div>
     </div>
     <div class="card pd-c rdd" id="rddCard"><h2>RDO do dia</h2>
       <div id="rddCur"></div>
@@ -8691,6 +8697,15 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       if(op)box.innerHTML=g.rm.slice().sort((a,b)=>PDNO[a.c]-PDNO[b.c]).map(x=>`<div><i class="pdn-i ${x.c}" style="width:9px;height:9px;border-radius:50%;flex:none"></i><span>${esc((()=>{try{return `Estaca ${val(x.r,'ini')} a ${val(x.r,'fim')} · ${val(x.r,'pista')} · ${val(x.r,'faixa')}`}catch(e){return x.r.id}})())} · ${esc(x.st)}</span></div>`).join('')+'<p class="pd-acts"><a class="pd-b" href="#rmp">Abrir Controle de RMPs</a></p>'});
     pdnRender(true);setInterval(()=>pdnRender(false),6000)}
   // Avisos no celular: o aparelho liga ou desliga; as funções do servidor mandam os avisos
+  // administrador: lista dos usuários ativos com a situação dos avisos no celular
+  let PSHU=null;
+  async function pshUsers(force){const box=$('pshUs'),P=window.PushDB;if(!box||!P||!P.lista||!(window.ACL&&window.ACL.admin))return;if(PSHU&&!force){pshUsDraw();return}
+    box.innerHTML='<p class="pd-note">Carregando…</p>';try{PSHU=await P.lista()}catch(e){box.innerHTML=`<p class="pd-erro">Não foi possível ler a lista: ${esc(e.message||e)}</p>`;return}pshUsDraw()}
+  function pshUsDraw(){const L=(PSHU||[]).slice(),O={on:0,neg:1,nao:2},n={on:0,neg:0,nao:0};L.forEach(u=>n[u.st]++);L.sort((a,b)=>O[a.st]-O[b.st]||String(a.nome).localeCompare(String(b.nome),'pt'));
+    $('pshUsN').textContent=`${n.on} com avisos ligados · ${n.neg} bloquearam no aparelho · ${n.nao} não ligaram`;
+    const T={on:['psh-on','Ligado'],neg:['psh-neg','Bloqueou'],nao:['psh-nao','Não ligou']};
+    $('pshUs').innerHTML=L.length?L.map(u=>{const t=T[u.st],tp=[u.avisos.fis?'fiscal':'',u.avisos.apo?'equipe':''].filter(Boolean).join(' e ');
+      return `<div class="psh-u"><span class="psh-st ${t[0]}">${t[1]}${u.st==='on'&&u.n>1?' · '+u.n+' aparelhos':''}</span><span><b>${esc(u.nome)}</b> <small>${esc(u.email)}${u.equipe?' · '+esc(u.equipe):''}</small>${u.st==='on'&&tp?`<small>Avisos de ${esc(tp)}${u.em?' · desde '+esc(new Date(u.em).toLocaleDateString('pt-BR')):''}</small>`:''}</span></div>`}).join(''):'<p class="pd-note">Nenhum usuário ativo.</p>'}
   async function pshRender(){const c=$('pshCard'),P=window.PushDB;if(!c||!P){if(c)c.hidden=true;return}c.hidden=false;
     const a=window.ACL||{},eq=pdnMeuEq(),adm=!!a.admin,m=await P.meu(),perm=P.permissao(),sup=await P.suportado();
     $('pshEqN').textContent=eq?`(${eq})`:'(sem equipe marcada: só os RDOs que você enviou)';
@@ -8704,13 +8719,17 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     $('pshOn').onclick=async()=>{const b=$('pshOn');b.disabled=true;$('pshMsg').textContent='Ligando os avisos…';
       try{await window.PushDB.ativar({fis:$('pshFis').checked,apo:$('pshApo').checked});toast('Avisos ligados neste aparelho.',4000)}catch(e){$('pshMsg').textContent=e.message||String(e);b.disabled=false;return}b.disabled=false;pshRender()};
     $('pshOff').onclick=async()=>{try{await window.PushDB.desativar();toast('Avisos desligados neste aparelho.',4000)}catch(e){toast('Não foi possível desligar: '+(e.message||e),6000)}pshRender()};
+    $('pshUsAt').onclick=()=>pshUsers(true);
     $('pshSave').onclick=async()=>{try{await window.PushDB.setCfg({vapid:$('pshKey').value,lembrete_envio:$('pshLem').checked});toast('Configuração dos avisos salva.',4000)}catch(e){toast('Não foi possível salvar: '+(e.message||e),6000)}}}
   on('page',p=>{if(p==='rdo'){pdnInit();pdnRender(true);pshInit();pshRender().catch(()=>{})}});
   // abas do RDO: o dia (panos e segmentos) em cima; pendências e avisos em abas separadas
-  function rdTab(t){const r=$('rdRoot');if(!r)return;if(!['dia','pend','av'].includes(t)||(t==='av'&&!window.PushDB))t='dia';r.dataset.tab=t;store.set('rdo.tab',t);
+  // aba Avisos só para o administrador; os demais ligam os avisos do próprio aparelho num item recolhido no fim da aba do dia
+  const rdAvAdm=()=>!!(window.PushDB&&window.ACL&&window.ACL.admin);
+  function rdTab(t){const r=$('rdRoot');if(!r)return;if(!['dia','pend','av'].includes(t)||(t==='av'&&!rdAvAdm()))t='dia';r.dataset.tab=t;store.set('rdo.tab',t);if(t==='av')pshUsers(false);
     r.querySelectorAll('[data-rdtab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.rdtab===t)))}
   window.__rdTab=rdTab;
-  {const r=$('rdRoot');if(r){const av=r.querySelector('[data-rdtab="av"]');if(av)av.hidden=!window.PushDB;
+  {const r=$('rdRoot');if(r){const av=r.querySelector('[data-rdtab="av"]');if(av)av.hidden=!rdAvAdm();
+    if(window.PushDB&&!rdAvAdm()){const pc=$('pshCard');if(pc){const dt=document.createElement('details');dt.className='psh-mini-d';dt.innerHTML='<summary>Avisos no celular</summary>';r.appendChild(dt);dt.appendChild(pc);r.classList.add('psh-mini')}}
     r.querySelector('.rd-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-rdtab]');if(b){rdTab(b.dataset.rdtab);const sc=r.closest('.cscroll');if(sc)sc.scrollTop=0}});rdTab(store.get('rdo.tab','dia'))}}
   function rddInit(){if(!$('rddCard')||rddInit.ok)return;rddInit.ok=1;$('rddData').value=CM&&CM.date||new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
     $('rddEq').innerHTML=EQUIPES.map(e=>`<option>${esc(e)}</option>`).join('');const e0=CM&&CM.equipe||store.get('rdd.eq','');if(EQUIPES.includes(e0))$('rddEq').value=e0;

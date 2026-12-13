@@ -388,6 +388,12 @@ await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
   await t('não grava o endereço de aviso de outra pessoa',()=>assertFails(setDoc(doc(pa,'push_tokens','pushf'),T('pushf','pushf@x.com',null))));
   await t('não lê os avisos de outra pessoa',()=>assertFails(getDoc(doc(pa,'push_tokens','pushf'))));
   await t('quem não vê RDO não liga avisos',()=>assertFails(setDoc(doc(px,'push_tokens','pushx'),T('pushx','pushx@x.com',null))));
+  await t('apontador que bloqueou fica registrado sem endereço',()=>assertSucceeds(setDoc(doc(pa,'push_tokens','pusha'),{...T('pusha','pusha@x.com','Equipe de Dreno Sandro'),tokens:[],permissao:'denied'})));
+  await t('situação de permissão inválida é recusada',()=>assertFails(setDoc(doc(pa,'push_tokens','pusha'),{...T('pusha','pusha@x.com','Equipe de Dreno Sandro'),permissao:'talvez'})));
+  await t('administrador vê os avisos de todos',()=>assertSucceeds(getDoc(doc(admin,'push_tokens','pushf'))));
+  await t('administrador lista os avisos',()=>assertSucceeds(getDocs(collection(admin,'push_tokens'))));
+  await t('apontador não lista os avisos dos outros',()=>assertFails(getDocs(collection(pa,'push_tokens'))));
+  await t('administrador não grava avisos no lugar de outra pessoa',()=>assertFails(setDoc(doc(admin,'push_tokens','pushf'),T('pushf','pushf@x.com',null))));
   await t('desliga os próprios avisos',()=>assertSucceeds(deleteDoc(doc(pa,'push_tokens','pusha'))));}
 await env.cleanup();
 const ok=results.filter(r=>r[0]==='OK').length;

@@ -7156,6 +7156,15 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       if(op)box.innerHTML=g.rm.slice().sort((a,b)=>PDNO[a.c]-PDNO[b.c]).map(x=>`<div><i class="pdn-i ${x.c}" style="width:9px;height:9px;border-radius:50%;flex:none"></i><span>${esc((()=>{try{return `Estaca ${val(x.r,'ini')} a ${val(x.r,'fim')} · ${val(x.r,'pista')} · ${val(x.r,'faixa')}`}catch(e){return x.r.id}})())} · ${esc(x.st)}</span></div>`).join('')+'<p class="pd-acts"><a class="pd-b" href="#rmp">Abrir Controle de RMPs</a></p>'});
     pdnRender(true);setInterval(()=>pdnRender(false),6000)}
   // Avisos no celular: o aparelho liga ou desliga; as funções do servidor mandam os avisos
+  // administrador: lista dos usuários ativos com a situação dos avisos no celular
+  let PSHU=null;
+  async function pshUsers(force){const box=$('pshUs'),P=window.PushDB;if(!box||!P||!P.lista||!(window.ACL&&window.ACL.admin))return;if(PSHU&&!force){pshUsDraw();return}
+    box.innerHTML='<p class="pd-note">Carregando…</p>';try{PSHU=await P.lista()}catch(e){box.innerHTML=`<p class="pd-erro">Não foi possível ler a lista: ${esc(e.message||e)}</p>`;return}pshUsDraw()}
+  function pshUsDraw(){const L=(PSHU||[]).slice(),O={on:0,neg:1,nao:2},n={on:0,neg:0,nao:0};L.forEach(u=>n[u.st]++);L.sort((a,b)=>O[a.st]-O[b.st]||String(a.nome).localeCompare(String(b.nome),'pt'));
+    $('pshUsN').textContent=`${n.on} com avisos ligados · ${n.neg} bloquearam no aparelho · ${n.nao} não ligaram`;
+    const T={on:['psh-on','Ligado'],neg:['psh-neg','Bloqueou'],nao:['psh-nao','Não ligou']};
+    $('pshUs').innerHTML=L.length?L.map(u=>{const t=T[u.st],tp=[u.avisos.fis?'fiscal':'',u.avisos.apo?'equipe':''].filter(Boolean).join(' e ');
+      return `<div class="psh-u"><span class="psh-st ${t[0]}">${t[1]}${u.st==='on'&&u.n>1?' · '+u.n+' aparelhos':''}</span><span><b>${esc(u.nome)}</b> <small>${esc(u.email)}${u.equipe?' · '+esc(u.equipe):''}</small>${u.st==='on'&&tp?`<small>Avisos de ${esc(tp)}${u.em?' · desde '+esc(new Date(u.em).toLocaleDateString('pt-BR')):''}</small>`:''}</span></div>`}).join(''):'<p class="pd-note">Nenhum usuário ativo.</p>'}
   async function pshRender(){const c=$('pshCard'),P=window.PushDB;if(!c||!P){if(c)c.hidden=true;return}c.hidden=false;
     const a=window.ACL||{},eq=pdnMeuEq(),adm=!!a.admin,m=await P.meu(),perm=P.permissao(),sup=await P.suportado();
     $('pshEqN').textContent=eq?`(${eq})`:'(sem equipe marcada: só os RDOs que você enviou)';
@@ -7169,13 +7178,17 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     $('pshOn').onclick=async()=>{const b=$('pshOn');b.disabled=true;$('pshMsg').textContent='Ligando os avisos…';
       try{await window.PushDB.ativar({fis:$('pshFis').checked,apo:$('pshApo').checked});toast('Avisos ligados neste aparelho.',4000)}catch(e){$('pshMsg').textContent=e.message||String(e);b.disabled=false;return}b.disabled=false;pshRender()};
     $('pshOff').onclick=async()=>{try{await window.PushDB.desativar();toast('Avisos desligados neste aparelho.',4000)}catch(e){toast('Não foi possível desligar: '+(e.message||e),6000)}pshRender()};
+    $('pshUsAt').onclick=()=>pshUsers(true);
     $('pshSave').onclick=async()=>{try{await window.PushDB.setCfg({vapid:$('pshKey').value,lembrete_envio:$('pshLem').checked});toast('Configuração dos avisos salva.',4000)}catch(e){toast('Não foi possível salvar: '+(e.message||e),6000)}}}
   on('page',p=>{if(p==='rdo'){pdnInit();pdnRender(true);pshInit();pshRender().catch(()=>{})}});
   // abas do RDO: o dia (panos e segmentos) em cima; pendências e avisos em abas separadas
-  function rdTab(t){const r=$('rdRoot');if(!r)return;if(!['dia','pend','av'].includes(t)||(t==='av'&&!window.PushDB))t='dia';r.dataset.tab=t;store.set('rdo.tab',t);
+  // aba Avisos só para o administrador; os demais ligam os avisos do próprio aparelho num item recolhido no fim da aba do dia
+  const rdAvAdm=()=>!!(window.PushDB&&window.ACL&&window.ACL.admin);
+  function rdTab(t){const r=$('rdRoot');if(!r)return;if(!['dia','pend','av'].includes(t)||(t==='av'&&!rdAvAdm()))t='dia';r.dataset.tab=t;store.set('rdo.tab',t);if(t==='av')pshUsers(false);
     r.querySelectorAll('[data-rdtab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.rdtab===t)))}
   window.__rdTab=rdTab;
-  {const r=$('rdRoot');if(r){const av=r.querySelector('[data-rdtab="av"]');if(av)av.hidden=!window.PushDB;
+  {const r=$('rdRoot');if(r){const av=r.querySelector('[data-rdtab="av"]');if(av)av.hidden=!rdAvAdm();
+    if(window.PushDB&&!rdAvAdm()){const pc=$('pshCard');if(pc){const dt=document.createElement('details');dt.className='psh-mini-d';dt.innerHTML='<summary>Avisos no celular</summary>';r.appendChild(dt);dt.appendChild(pc);r.classList.add('psh-mini')}}
     r.querySelector('.rd-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-rdtab]');if(b){rdTab(b.dataset.rdtab);const sc=r.closest('.cscroll');if(sc)sc.scrollTop=0}});rdTab(store.get('rdo.tab','dia'))}}
   function rddInit(){if(!$('rddCard')||rddInit.ok)return;rddInit.ok=1;$('rddData').value=CM&&CM.date||new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
     $('rddEq').innerHTML=EQUIPES.map(e=>`<option>${esc(e)}</option>`).join('');const e0=CM&&CM.equipe||store.get('rdd.eq','');if(EQUIPES.includes(e0))$('rddEq').value=e0;
@@ -7710,7 +7723,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='13/12/2026 10:12';
+  const CUR_VER='13/12/2026 10:21';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
