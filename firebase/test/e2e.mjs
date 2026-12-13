@@ -139,41 +139,62 @@ try{
   ok(await c.evaluate(()=>getComputedStyle(document.getElementById('cRep')).display==='none'),'sem "Criar" na Calculadora, botão de emitir programação fica oculto');
   await c.shot('7-convidado');
   for(const p of [u,a,c])if(p.errs.length)ok(false,'erros de JavaScript: '+p.errs.join(' | '));
-  // 8. assinatura do RDO por link, sem login: engenheiro primeiro, depois encarregado
-  {const TE='a1'.repeat(16),TC='c3'.repeat(16),TP='f5'.repeat(16);const W=(col,id,f)=>fetch(`${FS}/${col}/${id}`,{method:'PATCH',headers:{'Authorization':'Bearer owner','Content-Type':'application/json'},body:JSON.stringify({fields:f})});
+  // 8. assinatura do RDO por link: exige login (e-mail confirmado); só a pessoa cadastrada no documento assina
+  {const TE='a1'.repeat(16),TC='c3'.repeat(16),TP='f5'.repeat(16),PE='e1'.repeat(16),PC='e2'.repeat(16);const W=(col,id,f)=>fetch(`${FS}/${col}/${id}`,{method:'PATCH',headers:{'Authorization':'Bearer owner','Content-Type':'application/json'},body:JSON.stringify({fields:f})});
     const S=v=>({stringValue:v}),RS={mapValue:{fields:{numero:S('470'),data:S('2026-11-25'),obra:S('BR-373'),equipe:S('Equipe Pavimentação Johonatan'),n:{integerValue:'2'},usinado:{doubleValue:90.63},aplicado:{doubleValue:79.38},sobra:{doubleValue:11.25}}}};
     const PDF='data:application/pdf;base64,'+Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF').toString('base64');
+    const mkUser=async(email,pass)=>{const r=await (await fetch(`${AU}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pass,returnSecureToken:true})})).json();
+      await fetch(`${AU}/identitytoolkit.googleapis.com/v1/projects/${PJ}/accounts:update`,{method:'POST',headers:{'Authorization':'Bearer owner','Content-Type':'application/json'},body:JSON.stringify({localId:r.localId,emailVerified:true})})};
+    for(const m of ['eng@e2e.com','enc@e2e.com','fiscal@e2e.com'])await mkUser(m,'senha123');
+    const PES=(id,nome,papel,email,docs)=>({id:S(id),nome:S(nome),funcao:S(nome),papel:S(papel),ativo:{booleanValue:true},email:S(email),docs:{arrayValue:{values:docs.map(S)}}});
+    await W('assinantes',PE,PES(PE,'Eng. Teste','eng','eng@e2e.com',[TE]));await W('assinantes',PC,PES(PC,'Encarregado Teste','enc','enc@e2e.com',[TC]));
     await W('rdo_pdf',TP,{pdf:S(PDF),envio:S('r-e2e')});
-    await W('rdo_assin',TE,{tok:S(TE),papel:S('eng'),nome:S('Eng. Teste'),dep:{nullValue:null},envio:S('r-e2e'),pdf:S(TP),resumo:RS,status:S('pendente')});
-    await W('rdo_assin',TC,{tok:S(TC),papel:S('enc'),nome:S('Encarregado Teste'),dep:S(TE),envio:S('r-e2e'),pdf:S(TP),resumo:RS,status:S('pendente')});
-    const s=await session('assinatura');const draw=async()=>{await s.waitForFunction(()=>{const e=document.getElementById('pdfs');return !e||e.textContent||/não/i.test((document.getElementById('pdfv')||{}).textContent||'')},null,{timeout:8000}).catch(()=>{});await sleep(300);
+    await W('rdo_assin',TE,{tok:S(TE),papel:S('eng'),nome:S('Eng. Teste'),dep:{nullValue:null},envio:S('r-e2e'),pdf:S(TP),resumo:RS,status:S('pendente'),pessoa:S(PE)});
+    await W('rdo_assin',TC,{tok:S(TC),papel:S('enc'),nome:S('Encarregado Teste'),dep:S(TE),envio:S('r-e2e'),pdf:S(TP),resumo:RS,status:S('pendente'),pessoa:S(PC)});
+    const U='http://127.0.0.1:5000/assinar.html',SS=[];const sess=async n=>{const p=await session(n);SS.push(p);return p};
+    const login=async(p,email,pass='senha123')=>{await p.waitForSelector('#lgF');await p.fill('#lgE',email);await p.fill('#lgS',pass);await p.click('#lgB')};
+    const draw=async s=>{await s.waitForFunction(()=>{const e=document.getElementById('pdfs');return !e||e.textContent||/não/i.test((document.getElementById('pdfv')||{}).textContent||'')},null,{timeout:8000}).catch(()=>{});await sleep(300);
       await s.$('#cv').then(x=>x.scrollIntoViewIfNeeded());const b=await s.$('#cv').then(x=>x.boundingBox());await s.mouse.move(b.x+20,b.y+30);await s.mouse.down();await s.mouse.move(b.x+120,b.y+60,{steps:8});await s.mouse.move(b.x+220,b.y+25,{steps:8});await s.mouse.up()};
-    await s.goto(`http://127.0.0.1:5000/assinar.html?t=${TC}&emu=1`);await s.waitForSelector('#sig');await sleep(800);
-    ok(/aguarda a assinatura do Engenheiro/i.test(await s.textContent('#sig'))&&!(await s.$('#go')),'link do encarregado bloqueado até o engenheiro assinar');
-    await s.goto(`http://127.0.0.1:5000/assinar.html?t=${TE}&emu=1`);await s.waitForSelector('#go');ok(/RDO 470/.test(await s.textContent('h1')),'link do engenheiro abre o RDO sem login');
-    await draw();await s.check('#ok');await s.click('#go');await s.waitForSelector('#sig .am.ok',{timeout:15000});await s.shot('8-eng-assinou');
+    // sem login: pede para entrar e não mostra o documento
+    const x=await sess('assinatura-anon');await x.goto(`${U}?t=${TE}&emu=1`);await x.waitForSelector('#lgF');
+    ok(/Entre para ver e assinar/.test(await x.textContent('h1'))&&!(await x.$('#go'))&&!(await x.$('#pdfv')),'link de assinatura sem login pede para entrar e não mostra o documento');await x.shot('8-login');
+    await x.fill('#lgE','eng@e2e.com');await x.click('#lgEsq');await x.waitForSelector('#lgM.ok',{timeout:10000});ok(/nova senha/.test(await x.textContent('#lgM')),'"Esqueci minha senha" manda o e-mail para criar uma nova senha');
+    await x.fill('#lgS','errada1');await x.click('#lgB');await x.waitForSelector('#lgM.bad',{timeout:10000});ok(/não conferem/.test(await x.textContent('#lgM'))&&!(await x.$('#go')),'senha errada não entra');
+    {const n=await sess('assinatura-nova');await n.goto(`${U}?t=${TE}&emu=1`);await n.waitForSelector('#lgF');await n.click('#lgNovo');await n.fill('#lgE','novo@e2e.com');await n.fill('#lgS','senha123');await n.click('#lgB');
+      await n.waitForSelector('#vfOk',{timeout:15000});ok(/Confirme o seu e-mail/.test(await n.textContent('h1'))&&!(await n.$('#go')),'conta nova com senha precisa confirmar o e-mail antes de abrir o documento');await n.shot('8-confirmar-email')}
+    // encarregado: bloqueado até o engenheiro; no link do engenheiro, vê mas não assina
+    const c=await sess('assinatura-enc');await c.goto(`${U}?t=${TC}&emu=1`);await login(c,'enc@e2e.com');await c.waitForSelector('#sig h2',{timeout:15000});await sleep(800);
+    ok(/aguarda a assinatura do Engenheiro/i.test(await c.textContent('#sig'))&&!(await c.$('#go')),'link do encarregado bloqueado até o engenheiro assinar');
+    await c.goto(`${U}?t=${TE}&emu=1`);await c.waitForSelector('#sig h2',{timeout:15000});await sleep(500);
+    ok(/Só Eng\. Teste pode assinar/.test(await c.textContent('#sig'))&&!(await c.$('#go')),'outra pessoa com o link do engenheiro não consegue assinar');await c.shot('8-outra-pessoa');
+    // engenheiro entra com o e-mail dele e assina
+    const e=await sess('assinatura-eng');await e.goto(`${U}?t=${TE}&emu=1`);await login(e,'eng@e2e.com');await e.waitForSelector('#go',{timeout:15000});ok(/RDO 470/.test(await e.textContent('h1')),'o engenheiro entra com o e-mail dele e abre o RDO');
+    await draw(e);await e.check('#ok');await e.click('#go');await e.waitForSelector('#sig .am.ok',{timeout:15000});await e.shot('8-eng-assinou');
     const de=await (await fetch(`${FS}/rdo_assin/${TE}`,{headers:{'Authorization':'Bearer owner'}})).json();ok(de.fields.status.stringValue==='assinado'&&/^data:image\/png/.test(de.fields.assinatura.stringValue),'assinatura do engenheiro gravada');
-    await s.goto(`http://127.0.0.1:5000/assinar.html?t=${TE}&emu=1`);await s.waitForSelector('#sig');ok(/Assinado como/.test(await s.textContent('#sig'))&&!(await s.$('#go')),'o mesmo link não assina de novo');
-    await s.goto(`http://127.0.0.1:5000/assinar.html?t=${TC}&emu=1`);await s.waitForSelector('#go');
-    await s.waitForFunction(()=>/assinatura/.test((document.getElementById('pdfs')||{}).textContent||''),null,{timeout:10000}).catch(()=>{});
-    ok(/1 assinatura já feita/.test(await s.textContent('#pdfs').catch(()=>''))&&!(await s.$('a[download]')),'PDF atual com a assinatura do engenheiro, visto na página (sem baixar)');
-    await draw();await s.check('#ok');await s.click('#go');await s.waitForSelector('#sig .am.ok',{timeout:15000});await s.shot('8-enc-assinou');
-    const dc=await (await fetch(`${FS}/rdo_assin/${TC}`,{headers:{'Authorization':'Bearer owner'}})).json();ok(dc.fields.status.stringValue==='assinado','depois do engenheiro, o encarregado assina pelo link');
+    await e.goto(`${U}?t=${TE}&emu=1`);await e.waitForSelector('#sig h2',{timeout:15000});ok(/Assinado como/.test(await e.textContent('#sig'))&&!(await e.$('#go')),'o mesmo link não assina de novo');
+    await c.goto(`${U}?t=${TC}&emu=1`);await c.waitForSelector('#go',{timeout:15000});
+    await c.waitForFunction(()=>/assinatura/.test((document.getElementById('pdfs')||{}).textContent||''),null,{timeout:10000}).catch(()=>{});
+    ok(/1 assinatura já feita/.test(await c.textContent('#pdfs').catch(()=>''))&&!(await c.$('a[download]')),'PDF atual com a assinatura do engenheiro, visto na página (sem baixar)');
+    await draw(c);await c.check('#ok');await c.click('#go');await c.waitForSelector('#sig .am.ok',{timeout:15000});await c.shot('8-enc-assinou');
+    const dc=await (await fetch(`${FS}/rdo_assin/${TC}`,{headers:{'Authorization':'Bearer owner'}})).json();ok(dc.fields.status.stringValue==='assinado','depois do engenheiro, o encarregado assina entrando com o e-mail dele');
     // links "JSON" e "Excel" do rodapé do PDF: baixam os arquivos do RDO sem login
     {const TA='d7'.repeat(16);await W('rdo_arq',TA,{json:S('{"job":"BR373","fres":[]}'),xlsx:S(Buffer.from('PK teste').toString('base64')),nome:S('RDO-470-BR373-2026-11-25'),envio:S('r-e2e')});
-      for(const f of ['json','xlsx']){const dl=s.waitForEvent('download',{timeout:15000}).catch(()=>null);await s.goto(`http://127.0.0.1:5000/assinar.html?a=${TA}&f=${f}&emu=1`);const d=await dl;
+      for(const f of ['json','xlsx']){const dl=x.waitForEvent('download',{timeout:15000}).catch(()=>null);await x.goto(`${U}?a=${TA}&f=${f}&emu=1`);const d=await dl;
         ok(d&&d.suggestedFilename()===`RDO-470-BR373-2026-11-25.${f}`,`link ${f==='json'?'JSON':'Excel'} do PDF baixa o arquivo do RDO sem login`)}
-      await s.shot('8-arquivos-rdo')}
-    // página pessoal do responsável cadastrado: 1º acesso (cadastro) e assinatura com a assinatura padrão
+      await x.shot('8-arquivos-rdo')}
+    // página pessoal do responsável cadastrado: só abre com o e-mail do cadastro; 1º acesso (cadastro) e assinatura com a assinatura padrão
     {const PID='b7'.repeat(16),TF='d9'.repeat(16);
       await W('rdo_assin',TF,{tok:S(TF),papel:S('fis'),nome:S('Fiscal Teste'),dep:S(TE),envio:S('r-e2e'),pdf:S(TP),resumo:RS,status:S('pendente'),tipo:S('RDO'),pessoa:S(PID)});
-      await W('assinantes',PID,{id:S(PID),nome:S('Fiscal'),funcao:S('Fiscal'),papel:S('fis'),ativo:{booleanValue:true},docs:{arrayValue:{values:[S(TF)]}}});
-      await s.goto(`http://127.0.0.1:5000/assinar.html?p=${PID}&emu=1`);await s.waitForSelector('#sv');
-      await s.fill('#nm','Fiscal Teste Silva');await s.fill('#fn','Fiscal da Via Araucária');await draw();await s.click('#sv');await s.waitForSelector('#lp [data-open]',{timeout:15000});
-      const dp=await (await fetch(`${FS}/assinantes/${PID}`,{headers:{'Authorization':'Bearer owner'}})).json();ok(dp.fields.nome.stringValue==='Fiscal Teste Silva'&&/^data:image\/png/.test(dp.fields.assinatura.stringValue),'página pessoal: a pessoa grava nome completo, função e assinatura padrão sem login');
-      await s.click('#lp [data-open]');await s.waitForSelector('#go');await s.check('#ok');await s.click('#go');await s.waitForSelector('#sig .am.ok',{timeout:15000});await s.shot('8-fis-pagina-pessoal');
+      await W('assinantes',PID,{id:S(PID),nome:S('Fiscal'),funcao:S('Fiscal'),papel:S('fis'),ativo:{booleanValue:true},email:S('fiscal@e2e.com'),docs:{arrayValue:{values:[S(TF)]}}});
+      await c.goto(`${U}?p=${PID}&emu=1`);await c.waitForSelector('#nmeu',{timeout:15000});await c.waitForSelector('#nmGo',{timeout:10000}).catch(()=>{});
+      ok(/não está ligado ao e-mail/.test(await c.textContent('#as'))&&!(await c.$('#lp')),'outra pessoa não abre a página de assinaturas do fiscal');
+      ok(!!(await c.$('#nmGo')),'quem entrou com outro e-mail vê o atalho para a própria página');
+      const f=await sess('assinatura-fiscal');await f.goto(`${U}?p=${PID}&emu=1`);await login(f,'fiscal@e2e.com');await f.waitForSelector('#sv',{timeout:15000});
+      await f.fill('#nm','Fiscal Teste Silva');await f.fill('#fn','Fiscal da Via Araucária');await draw(f);await f.click('#sv');await f.waitForSelector('#lp [data-open]',{timeout:15000});
+      const dp=await (await fetch(`${FS}/assinantes/${PID}`,{headers:{'Authorization':'Bearer owner'}})).json();ok(dp.fields.nome.stringValue==='Fiscal Teste Silva'&&/^data:image\/png/.test(dp.fields.assinatura.stringValue),'página pessoal: o fiscal entra com o e-mail dele e grava nome completo, função e assinatura padrão');
+      await f.click('#lp [data-open]');await f.waitForSelector('#go');await f.check('#ok');await f.click('#go');await f.waitForSelector('#sig .am.ok',{timeout:15000});await f.shot('8-fis-pagina-pessoal');
       const df=await (await fetch(`${FS}/rdo_assin/${TF}`,{headers:{'Authorization':'Bearer owner'}})).json();ok(df.fields.status.stringValue==='assinado'&&df.fields.assinado_funcao.stringValue==='Fiscal da Via Araucária','página pessoal: RDO pendente assinado com a assinatura padrão e a função')}
-    if(s.errs.length)ok(false,'erros de JavaScript na assinatura: '+s.errs.join(' | '))}
+    for(const p of SS)if(p.errs.length)ok(false,'erros de JavaScript na assinatura: '+p.errs.join(' | '))}
 }catch(e){ok(false,'erro no teste: '+(e.stack||e))}
 await browser.close();
 const n=results.filter(r=>r[0]==='OK').length;
