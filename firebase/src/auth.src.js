@@ -34,6 +34,7 @@ export const PAGES=[
   {k:'rmp',t:'Controle de RMPs',acts:['view','create'],help:{view:'Ver os RMPs da produção executada, o que falta em cada um e exportar o relatório de pendências',create:'Registrar o motivo e as fotos dos RMPs (RMP assinado, patologia e espessura)'}},
   {k:'rdo',t:'RDO de massa',acts:['view','create','edit'],help:{view:'Abrir o RDO de massa, ver os envios, conferir com a planilha de produção e exportar a planilha',create:'Apontar e enviar o RDO do dia para validação',edit:'Validar ou devolver os RDOs enviados (validado = produção executada)'},
     feats:[{g:'RDO compartilhado da equipe no dia'},{k:'seg',t:'Alterar os segmentos e os dados do RDO (precisa de "Criar")'},{k:'foto',t:'Adicionar fotos aos segmentos (antes, durante e depois)'},{k:'coment',t:'Enviar comentários e mensagens no RDO'}]},
+  {k:'rdcad',t:'Cadastros e assinaturas (gerência)',acts:['view'],help:{view:'Central de RDOs, validação dos envios, responsáveis e assinaturas, projetos de massa e quem altera os segmentos de cada equipe (a validação também precisa de "Editar" no RDO de massa)'}},
   {k:'relatorios',t:'Relatórios',acts:['view','create','edit','delete'],help:{view:'Ver e exportar PDF/Excel',create:'Importar planilha e concluir programações',edit:'Reabrir programações',delete:'Remover dados importados e registros'}}];
 const ACTS={view:'Visualizar',create:'Criar',edit:'Editar',delete:'Excluir'};
 
@@ -311,6 +312,9 @@ onAuthStateChanged(auth,async user=>{
         sub:(cb,de,ate)=>onSnapshot(query(collection(db,'fotos_geo'),where('t','>=',de),where('t','<',ate)),s=>cb(s.docs.map(d=>({...d.data(),id:d.id}))),e=>cb(null,e)),
         del:async f=>{if(f.path)try{await deleteObject(sRef(stg,f.path))}catch(e){}await deleteDoc(doc(db,'fotos_geo',f.id))},
         img:stGet,
+        // contagem por aparelho: fotos em "Fotos do app" e quantas já subiram para o banco geral
+        stat:o=>setDoc(doc(db,'fotos_stats',`${user.uid}_${String(o.dev).slice(0,40)}`),{uid:user.uid,por:user.email,nome,dev:String(o.dev).slice(0,40),disp:String(o.disp||'').slice(0,120),total:Math.max(0,Math.round(o.total)),nuvem:Math.max(0,Math.round(o.nuvem)),ult:o.ult||null,em:Date.now()}),
+        stats:cb=>onSnapshot(collection(db,'fotos_stats'),s=>cb(s.docs.map(d=>({...d.data(),id:d.id}))),e=>cb(null,e)),
         // fotos grandes do RDO ainda no Firestore (para o botão do administrador)
         migrarRdo:()=>isAdm&&window.RdoDB&&window.RdoDB.dia?window.RdoDB.dia.migrar:null}}
     // histórico de programações: resumo (lista) + dados completos (lidos ao abrir), gravados juntos
@@ -366,6 +370,10 @@ onAuthStateChanged(auth,async user=>{
         claimMail:id=>runTransaction(db,async tx=>{const r=doc(db,C,id),s=await tx.get(r);if(!s.exists())return false;const d=s.data(),m=d.email||{};
           if(m.st==='enviado'||(m.st==='enviando'&&Date.now()-(m.em||0)<600000))return false;
           tx.set(r,{...d,email:{st:'enviando',por:user.email,em:Date.now()},atualizado_por:user.email,atualizado_em:Date.now()});return true}),
+        // reserva o envio automático para assinatura de um RMP vindo do RDO (um aparelho só): não reserva se já foi enviado ou outro aparelho reservou há menos de 10 min
+        claimAss:id=>runTransaction(db,async tx=>{const r=doc(db,C,id),s=await tx.get(r);if(!s.exists())return false;const d=s.data(),a=d.arq||{},k=d.autoAss||{};
+          if(a.env||(k.em&&Date.now()-k.em<600000))return false;
+          tx.set(r,{...d,autoAss:{por:user.email,em:Date.now()},atualizado_por:user.email,atualizado_em:Date.now()});return true}),
         // assinaturas do RMP (solicitante → fiscal) na mesma página de assinaturas do RDO
         assSubscribe:cb=>onSnapshot(collection(db,'rdo_assin'),{includeMetadataChanges:true},s=>cb(s.docs.map(d=>({...d.data(),id:d.id,__pend:d.metadata.hasPendingWrites}))),e=>cb(null,e)),
         assCreate:(docs,pdf)=>{const b=writeBatch(db);for(const o of docs)b.set(doc(db,'rdo_assin',o.tok),{...o,status:'pendente',criado_por:user.email,criado_em:Date.now()});
@@ -525,8 +533,14 @@ function usersTab(B,root){const rows=[...ADM.users.map(u=>({...u,kind:'user'})),
   if(ADM.sel)return userEditor(B,root,ADM.sel);
   B.innerHTML=`<div class="adm-card"><h2>Usuários <button type="button" class="adm-btn yel" id="admNew">+ Novo usuário</button></h2>
     <div class="adm-list"><div class="adm-row" style="cursor:default"><div><b>${esc(window.ACL.user.name||'Administrador principal')}</b><small>${esc(ADMIN)} · todas as páginas e o gerenciamento</small></div><span class="adm-st st-adm">Administrador</span></div>
-    ${rows.map((u,k)=>{const [c,t]=stOf(u);const pr=u.custom||!u.profile?'Permissões próprias · '+permsSummary(u.perms):'Perfil: '+(profName(u.profile)||'(excluído)');
-      return `<button type="button" class="adm-row" data-k="${k}"><div><b>${esc(u.name||'(sem nome)')}</b><small>${esc(u.email)}</small><small>${esc(pr)}</small></div><span class="adm-st ${c}">${t}</span></button>`}).join('')}
+    ${(()=>{// separados por perfil: aguardando autorização primeiro, depois cada perfil (A–Z) e por fim permissões próprias; dentro do grupo, ativos antes dos inativos
+      const gOf=u=>u.kind!=='invite'&&!u.active&&!u.invited?'0|Aguardando autorização':u.custom||!u.profile?'2|Permissões próprias':'1|'+(profName(u.profile)||'(perfil excluído)');
+      const G=new Map();rows.forEach((u,k)=>{const g=gOf(u);if(!G.has(g))G.set(g,[]);G.get(g).push([u,k])});
+      const ord=[...G.keys()].sort((a,b)=>a.localeCompare(b,'pt'));const rk=u=>u.active?0:u.kind==='invite'?1:2;
+      return ord.map(g=>{const L=G.get(g).sort((a,b)=>rk(a[0])-rk(b[0])||String(a[0].name||a[0].email).localeCompare(String(b[0].name||b[0].email),'pt')),na=L.filter(x=>x[0].active).length,ni=L.length-na;
+        return `<div style="display:flex;align-items:baseline;gap:10px;margin:18px 2px 6px;padding-bottom:4px;border-bottom:2px solid #141715"><b style="font-size:15px;letter-spacing:.02em">${esc(g.slice(2))}</b><small style="color:#667">${L.length} usuário(s) · ${na} ativo(s)${ni?` · ${ni} inativo(s)/convite(s)`:''}</small></div>`
+          +L.map(([u,k])=>{const [c,t]=stOf(u);const pr=u.custom||!u.profile?'Permissões próprias · '+permsSummary(u.perms):'';
+            return `<button type="button" class="adm-row" data-k="${k}"${u.active?'':' style="opacity:.75"'}><div><b>${esc(u.name||'(sem nome)')}</b><small>${esc(u.email)}</small>${pr?`<small>${esc(pr)}</small>`:''}</div><span class="adm-st ${c}">${t}</span></button>`}).join('')}).join('')})()}
     ${rows.length?'':'<p class="adm-note">Nenhum usuário além do administrador. Toque em "Novo usuário" para cadastrar, ou peça para a pessoa criar a conta: ela aparece aqui aguardando autorização.</p>'}</div></div>`;
   $('admNew').onclick=()=>{ADM.sel={kind:'new'};renderAdmin(root)};
   B.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ADM.sel=rows[+b.dataset.k];renderAdmin(root)})}
