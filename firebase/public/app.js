@@ -5561,6 +5561,11 @@ const PROD=(function(){
     for(const [k,h] of Object.entries(o.hor||{}))if(h&&(h.i||h.f||h.o)){const c=r.hor[k];if(!c||!(c.i||c.f||c.o)){r.hor[k]={i:h.i||'',f:h.f||'',o:h.o||''};m=true}}
     const dv=(o.dest||[]).filter(x=>x&&(x.l||x.c));if(dv.length&&!(r.dest||[]).some(x=>x&&(x.l||x.c))){r.dest=[0,1,2].map(i=>dv[i]?{l:dv[i].l||'',c:dv[i].c||''}:{l:'',c:''});m=true}
     return m}
+  // RDO compartilhado: informações gerais (horários, clima, massa, bota-espera, caminhões…) que ficaram em branco voltam do último RDO enviado dele
+  // (até esta versão, o app apagava essas informações do RDO compartilhado depois do envio; o RDO enviado e o PDF sempre as guardaram)
+  function relEnvFill(){if(!CM||!CM.rid||!Array.isArray(RDOS))return false;
+    const u=RDOS.filter(x=>x&&x.rid===CM.rid&&x.rel&&(x.status||'aguardando')!=='devolvido').sort((a,b)=>(b.enviado_em||0)-(a.enviado_em||0))[0];
+    return u?relVolta(u):false}
   // RDO devolvido (pelo validador ou por quem assina): os segmentos/drenos voltam a ser editáveis, com o envio devolvido guardado em devEnv para o reenvio
   function rdEnvSync(ok){if(!RDRAW||!ASSL)return;const l=rdoEff(RDRAW);
     try{let ch=false;const DEV=new Set();for(const f of CM.fres){if(!f.envio)continue;const e=l.find(x=>x.id===f.envio.id);if(!e){if(RDSEEN.has(f.envio.id)){f.devolvido='RDO excluído pelo validador: lance de novo se foi executado';f.envio=null;ch=true}continue}const st=e.status||'aguardando';
@@ -5571,6 +5576,7 @@ const PROD=(function(){
         if(st==='devolvido'){d.devolvido=e.validacao_obs||devMot(e)||'devolvido para correção';d.devEnv=e.id;d.envio=null;ch=true;DEV.add(e)}else if(d.envio.st!==st){d.envio.st=st;ch=true}}
       // informações gerais do RDO devolvido (horários, chuva, encarregado, observações, destinos…) voltam para o RDO, sem apagar o que já foi preenchido de novo
       for(const e of DEV)if(relVolta(e))ch=true;
+      if(relEnvFill())ch=true;
       if(ch){cmStore();if(!ok)setTimeout(cmRender,0)}}catch(e){}}
   function rdOnList(){const l=rdoEff(RDRAW);RDOS=l;window.__RDOS=l;
     // situação dos segmentos enviados (aguardando, validado ou devolvido) volta para o RDO do aparelho
@@ -5752,7 +5758,7 @@ const PROD=(function(){
       // RDO cuja programação mudou de data: o documento da data nova só aponta (ali) para o RDO de verdade
       if(t==='h'&&data&&data.ali&&data.ali!==rid){rdFollow(rid,data.ali);return}
       if((t==='h'||t==='it')&&RS.tm&&!RS.first){clearTimeout(RS.tm);rdFlush()}
-      if(t==='h'){RS.hdr=data;if(!(meta&&meta.cache)||navigator.onLine===false)RS.hgot=true;if(RS.first&&RS.hgot&&RS.pd){const l=RS.pd;RS.pd=null;rdDecide(l);return}if(!RS.first&&rdApplyH(data))rdRemote();return}
+      if(t==='h'){RS.hdr=data;if(!(meta&&meta.cache)||navigator.onLine===false)RS.hgot=true;if(RS.first&&RS.hgot&&RS.pd){const l=RS.pd;RS.pd=null;rdDecide(l);return}if(!RS.first&&rdApplyH(data)){relEnvFill();rdRemote()}return}
       if(t==='ft'){RS.ft=data||[];const ids=new Set(RS.ft.map(f=>f.id));RS.loc=RS.loc.filter(f=>!ids.has(f.id));rdPhCounts();const d=$('cmPhDlg');if(d&&!d.hidden&&d.__draw)d.__draw();return}
       if(t==='msg'){const old=new Set(RS.msg.map(m=>m.id)),me=D.me.email;RS.msg=data||[];const nw=RS.msg.filter(m=>!old.has(m.id)&&m.por!==me&&!m.__pend);
         if(old.size&&nw.length&&!($('cmMsgDlg')&&!$('cmMsgDlg').hidden))toast(`Nova mensagem no RDO de ${nw[0].nome||nw[0].por}: ${String(nw[0].txt).slice(0,80)}`,6000);
@@ -5782,7 +5788,7 @@ const PROD=(function(){
     if(!RS.hgot&&navigator.onLine!==false){RS.pd=list;if(!RS.pdt)RS.pdt=setTimeout(()=>{if(RS&&RS.first&&RS.pd){RS.hgot=true;const l=RS.pd;RS.pd=null;rdDecide(l)}},8000);return}
     clearTimeout(RS.pdt);RS.pd=null;RS.first=false;const real=(list||[]).filter(x=>!x.__pend);
     if(!real.length&&!RS.hdr&&CM.vis){toast('Este RDO não está no RDO compartilhado (foi gerado antes dele ou por arquivo). Use o PDF da Central de RDOs.',7000);rdRemote();return}
-    if(real.length||RS.hdr){CM.fres=[];CM.drn=[];CM.rdo={};RS.bi={};RS.br={};rdApplyH(RS.hdr);rdApplyI(list,true);rdRemote();toast('RDO compartilhado da equipe carregado: todos veem e editam o mesmo RDO.',4500)}
+    if(real.length||RS.hdr){CM.fres=[];CM.drn=[];CM.rdo={};RS.bi={};RS.br={};rdApplyH(RS.hdr);rdApplyI(list,true);relEnvFill();rdRemote();toast('RDO compartilhado da equipe carregado: todos veem e editam o mesmo RDO.',4500)}
     else rdFlush()}
   function rdApplyH(d){if(!d||!d.h)return false;let ch=false;
     // "rel" inteiro (gravado por versões anteriores) primeiro; depois os campos rel.* por cima
@@ -6723,7 +6729,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       if(window.RdoDB.assCreate)await window.RdoDB.assCreate([{tok:tk.eng,papel:'eng',nome:sum.rel.eng,dep:null},{tok:tk.enc,papel:'enc',nome:sum.rel.encarregado,dep:tk.eng},{tok:tk.fis,papel:'fis',nome:sum.rel.fis,dep:tk.eng}]
         .map(o=>{const x=pesById(RL[o.papel+'P']);return {...o,...(x?{pessoa:x.id,nome:x.nome}:{}),tipo:'RDO',envio:id,pdf:tp,resumo,grupo:{eng:tk.eng,enc:tk.enc,fis:tk.fis}}}),{tok:tp,data:pdf,envio:id,lay:2},arq);
       store.set('rdoResp',Object.assign({},store.get('rdoResp',{})||{},{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||''}));
-      relSnap();for(const d of ex){d.envio={id,st:'aguardando'};delete d.devolvido;delete d.devEnv}CM.rel=Object.assign(relNew(),{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||''});cmStore();cmRender();
+      relSnap();for(const d of ex){d.envio={id,st:'aguardando'};delete d.devolvido;delete d.devEnv}if(!CM.rid)CM.rel=Object.assign(relNew(),{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||''});cmStore();cmRender();
       const m2=$('cmMsg');if(m2)m2.textContent=`RDO de dreno enviado: ${ex.length} dreno(s), ${fmt(T.dr+T.dp+T.sm,2)} m. Os links de assinatura estão na Central de assinaturas.`}
     catch(e){msg.textContent='Não foi possível enviar: '+(e.message||e)}}
   // envio do RDO de dreno (sem id): o mesmo para a prévia e para o envio
@@ -6780,7 +6786,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
         const rid='RDO-'+String(id).slice(-12)+'-'+f.id;
         Promise.resolve(window.RdoDB.rmpReg({id:rid,seg:rid,k:CM.job==='BR373'?'B4':'B23',data:CM.date||'',origem:'RDO',tipos:rmpTipos(f).slice(0,3),patologias:c.patologias.slice(0,10),fotos:{patologia:c.fotos.patologia,espessura:c.fotos.espessura,assinado:[]},th:c.th}))
           .catch(x=>toast(`O RMP do pano ${f.start} não foi registrado no Controle de RMPs: ${x.message||x}`,7000))}
-      relSnap();for(const f of ex){f.envio={id,st:'aguardando'};delete f.devolvido;delete f.devEnv}CM.rel=Object.assign(relNew(),{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||'',usina:RL.usina,projeto:RL.projeto,massa:RL.massa});cmStore();cmRender();
+      relSnap();for(const f of ex){f.envio={id,st:'aguardando'};delete f.devolvido;delete f.devEnv}if(!CM.rid)CM.rel=Object.assign(relNew(),{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||'',usina:RL.usina,projeto:RL.projeto,massa:RL.massa});cmStore();cmRender();
       const pe=pesById(RL.engP),url=pe?pesUrl(pe.id):assUrl(tk.eng);setTimeout(()=>{const m=$('cmMsg');if(!m)return;if(pe){m.innerHTML=`RDO de ${brD(CM.date)} (${esc(sum.rel.numero)}) gerado: ${segs.length} segmento(s), ${fmt(t,1)} t. Já está pendente na página de assinaturas de <b>${esc(pe.nome)}</b> (Engenheiro de Produção)${RL.encP||RL.fisP?'; encarregado e fiscal recebem na página deles quando ele assinar':''}. <button type="button" class="pd-b rd-v" data-pslk="${esc(pe.id)}">Copiar endereço dele</button> <a class="pd-b rd-v" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('RDO de '+brD(CM.date)+' ('+EQ_CURTO(CM.equipe||'')+')'+' aguardando a sua assinatura: '+url)}">Avisar no WhatsApp</a>. Acompanhe na Central de RDOs.`;return}
         m.innerHTML=`RDO de ${brD(CM.date)} (${esc(sum.rel.numero)}) gerado: ${segs.length} segmento(s), ${fmt(t,1)} t. Envie o link ao Engenheiro de Produção: <button type="button" class="pd-b rd-v" data-rdlk="${tk.eng}" data-p="eng" data-e="${esc(id)}">Copiar link</button> <a class="pd-b rd-v" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('RDO de '+brD(CM.date)+' ('+EQ_CURTO(CM.equipe||'')+')'+' – assinatura do Engenheiro de Produção: '+url)}">WhatsApp</a>. Acompanhe na Central de RDOs. Sem internet, sobe quando houver conexão.`},30)}
     catch(e){msg.textContent='Não foi possível enviar: '+(e.message||e)}}
@@ -7736,7 +7742,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='13/12/2026 17:58';
+  const CUR_VER='13/12/2026 20:00';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
