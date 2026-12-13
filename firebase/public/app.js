@@ -7440,15 +7440,22 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     const l=rmpList().filter(r=>{if(r.origem!=='RDO'||String(r.data||'')<RM_AUTO_DESDE)return false;const c=RMPC.get(r.id);if(!c||(c.arq&&c.arq.env)||c.__pend)return false;const f=c.fotos||{};
       return (c.tipos||[]).length&&(c.patologias||[]).length&&(f.patologia||[]).length&&(f.espessura||[]).length});
     if(!l.length)return;RMAA=true;
-    try{for(const r of l){const c=RMPC.get(r.id)||{},au=rmAutoDados(r);if(!au.solP||!au.fiscalP)continue;let ok=false;try{ok=await window.RmpDB.claimAss(r.id)}catch(e){}if(!ok)continue;
+    try{for(const r of l){const c=RMPC.get(r.id)||{},au=rmAutoDados(r);if(!au.solP||!au.fiscalP)continue;
+        // as fotos do celular do apontador podem ainda estar subindo: espera todas chegarem ao servidor antes de gerar o PDF
+        {const f=c.fotos||{},ids=[].concat(f.patologia||[],f.espessura||[]);const ms=await Promise.all(ids.map(i=>rmMedia(i)));if(ms.some(m=>!m))continue}
+        let ok=false;try{ok=await window.RmpDB.claimAss(r.id)}catch(e){}if(!ok)continue;
         const A=Object.assign({},au,c.arq||{});const a=Object.assign({},A,{anexos:A.anexos||`Anexo 1 – Foto(s) da patologia (${(c.fotos.patologia||[]).length}).\nAnexo 2 – Foto(s) da linha mostrando a espessura (${(c.fotos.espessura||[]).length}).`,motivacao:A.motivacao||rmMot(r,c,A),rdo:au.rdo,contrato:ctOf(r).c,auto:true});
         try{await rmEnviarAss(r,a);toast(`RMP ${val(r,'ini')} enviado para assinatura (${a.sol} → ${a.fiscal}).`,4000)}catch(x){console.log('RMP automático',r.id,x)}}}
     finally{RMAA=false}}
   const rmAutoAll=()=>{try{rmAuto()}catch(e){}try{rmAutoAss()}catch(e){}};
+  setInterval(()=>{try{rmAutoAss()}catch(e){}},300000);   // tenta de novo os RMPs que esperavam as fotos chegarem
   async function rmEnviarAss(r,a){const D=window.RmpDB;if(!D||!D.assCreate)throw new Error('sem conexão com o servidor do app');const c=RMPC.get(r.id)||{},K=r.k==='B4'?'B4':'B23',CT=CONTR[K];
     const seq=a.seq||rmSeq(K),numero=a.numero||`RMP-${CT.n}-${String(seq).padStart(3,'0')}`,versao=(+a.versao||0)+1,env=`RMP:${r.id}:${versao}`,tk={sol:tokNew(),fis:tokNew()},tp=tokNew();
     const arq=Object.assign({},a,{numero,seq,contrato:CT.c,versao,env,ass:tk,pdf:tp,enviado_em:Date.now(),enviado_por:userName()});const c2=Object.assign({},c,{arq});
-    let pdf=(await rmpPdf(r,c2,{},{small:true})).output('datauristring');if(pdf.length>990000)pdf=(await rmpPdf(r,c2,{},{semFotos:true})).output('datauristring');
+    // o PDF vai num documento do banco (limite ~1 MB): se passar, reduz as fotos em etapas; sem fotos só em último caso
+    let pdf=(await rmpPdf(r,c2,{},{small:true})).output('datauristring');
+    for(const o of [{side:720,q:0.5},{side:560,q:0.45},{side:420,q:0.4},{side:320,q:0.35}]){if(pdf.length<=990000)break;pdf=(await rmpPdf(r,c2,{},o)).output('datauristring')}
+    if(pdf.length>990000)pdf=(await rmpPdf(r,c2,{},{semFotos:true})).output('datauristring');
     const resumo={numero,data:r.data,obra:rodBlk(r),equipe:eqOf(r),trecho:`${a.estIni} a ${a.estFim} · ${a.pista} · ${a.faixa}`};
     const sp=pesById(a.solP),fp=pesById(a.fiscalP);
     const docs=[{tok:tk.sol,papel:'sol',nome:sp?sp.nome:a.sol,dep:null,...(sp?{pessoa:sp.id}:{})},{tok:tk.fis,papel:'fis',nome:fp?fp.nome:a.fiscal,dep:tk.sol,...(fp?{pessoa:fp.id}:{})}].map(o=>({...o,tipo:'RMP',envio:env,pdf:tp,resumo,grupo:{sol:tk.sol,fis:tk.fis}}));
@@ -7504,8 +7511,9 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     // baixa as fotos em paralelo (antes era uma por vez)
     if(!opt.semFotos)await Promise.all([].concat(...['patologia','espessura','assinado'].map(k=>(c.fotos||{})[k]||[])).map(i=>rmMedia(i)));
     if(!opt.semFotos){let ax=0;for(const [k,t] of [['patologia','FOTO DA PATOLOGIA'],['espessura','FOTO DA LINHA MOSTRANDO A ESPESSURA'],['assinado','RMP ASSINADO EM PAPEL']]){const ids=(c.fotos||{})[k]||[];if(!ids.length)continue;ax++;
-      for(let i=0;i<ids.length;i++){const m=await rmMedia(ids[i]);if(!m)continue;if(i%2===0){doc.addPage();T(`ANEXO ${ax} – ${t}${ids.length>1?` (${i+1}${i+1<ids.length?'–'+(i+2):''} de ${ids.length})`:''}`,105,14,{s:9,b:true,a:'center'});T(`${a.numero||'RMP'} · ${rodBlk(r)} · ${a.estIni||val(r,'ini')} a ${a.estFim||val(r,'fim')} · ${brD(r.data)}`,105,19,{s:7,a:'center',c:80})}
-        try{const im=opt.small?await jpgSmall(m.data,900,0.55):await jpgSmall(m.data,1600,0.8);const bw=186,bh=125,sc=Math.min(bw/im.w,bh/im.h),w=im.w*sc,h=im.h*sc;doc.addImage(im.d,'JPEG',105-w/2,(i%2===0?24:154)+(bh-h)/2,w,h)}catch(e){}}}}
+      // foto ainda não chegou ao servidor: usa a miniatura guardada no RMP em vez de deixar o anexo vazio
+      for(let i=0;i<ids.length;i++){let m=await rmMedia(ids[i]);if(!m&&c.th&&c.th[ids[i]])m={data:c.th[ids[i]]};if(!m)continue;if(i%2===0){doc.addPage();T(`ANEXO ${ax} – ${t}${ids.length>1?` (${i+1}${i+1<ids.length?'–'+(i+2):''} de ${ids.length})`:''}`,105,14,{s:9,b:true,a:'center'});T(`${a.numero||'RMP'} · ${rodBlk(r)} · ${a.estIni||val(r,'ini')} a ${a.estFim||val(r,'fim')} · ${brD(r.data)}`,105,19,{s:7,a:'center',c:80})}
+        try{const im=opt.side?await jpgSmall(m.data,opt.side,opt.q||0.5):opt.small?await jpgSmall(m.data,900,0.55):await jpgSmall(m.data,1600,0.8);const bw=186,bh=125,sc=Math.min(bw/im.w,bh/im.h),w=im.w*sc,h=im.h*sc;doc.addImage(im.d,'JPEG',105-w/2,(i%2===0?24:154)+(bh-h)/2,w,h)}catch(e){}}}}
     return doc}
   async function rmPdfDl(id){const r=resolve().all.find(x=>x.id===id);if(!r)return;const c=RMPC.get(id)||{};try{$('rmMsg').textContent='Gerando o PDF…';const d=await rmpPdf(r,c,rmAss(c),{});d.save(rmNome(r,c)+'.pdf');$('rmMsg').textContent=''}catch(x){$('rmMsg').textContent='Não foi possível gerar o PDF: '+(x.message||x)}}
   const b64Of=d=>String(d||'').split(',')[1]||'';
@@ -7723,7 +7731,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='13/12/2026 10:21';
+  const CUR_VER='13/12/2026 11:01';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';
