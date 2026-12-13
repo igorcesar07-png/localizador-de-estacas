@@ -4592,14 +4592,42 @@ function utmToLL(E,N,zone,south){const a=6378137,f=1/298.257222101,k0=0.9996,e2=
     const i=Math.max(0,Math.min(S.N-1,Math.floor((r.s-S.Data.ODO0)/20+1e-9))),L=panosAt(k,i);
     say('prBMsg',L.length?`Panos na estaca ${S.Data.R[i][0]}:`:`Nenhum pano de projeto na estaca ${S.Data.R[i][0]}.`);$('prRes').innerHTML=L.map(p=>pBtn(pInfo(k,p))).join('')}
   $('prBusca').onclick=busca;['prKm','prTag'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();busca()}}));
-  $('prComReg').onclick=()=>{const k=$('prObra').value,ix=tagIdx(k),L=[...BYP.keys()].filter(q=>q.startsWith(k+'|')).map(q=>ix.get(q.slice(k.length+1).toUpperCase())).filter(Boolean).sort((a,b)=>a.i0-b.i0||a.L-b.L);
-    say('prBMsg',L.length?`${L.length} pano(s) com registros em ${OBRA[k]}.`:`Nenhum pano com registros em ${OBRA[k]} ainda.`);$('prRes').innerHTML=L.map(p=>pBtn(pInfo(k,p))).join('')};
+  $('prComReg').onclick=()=>{const k=$('prObra').value,ix=tagIdx(k),Q=[...BYP.keys()].filter(q=>q.startsWith(k+'|')).map(q=>q.slice(k.length+1)),L=Q.map(t=>ix.get(t.toUpperCase())).filter(Boolean).sort((a,b)=>a.i0-b.i0||a.L-b.L);
+    const F=Q.filter(t=>!ix.get(t.toUpperCase())).map(t=>infoFor(k,t)).filter(Boolean),n=L.length+F.length;
+    say('prBMsg',n?`${n} pano(s) com registros em ${OBRA[k]}.`:`Nenhum pano com registros em ${OBRA[k]} ainda.`);$('prRes').innerHTML=L.map(p=>pBtn(pInfo(k,p))).join('')+F.map(pBtn).join('')};
+  // segmentos fora do projeto (adicional, TRO, monitoramento…) que vieram nos RDOs enviados
+  $('prExtra').onclick=()=>{const k=$('prObra').value;let X=[];try{X=consIdx().X.filter(o=>o.k===k)}catch(e){}const seen=new Set();X=X.filter(o=>!seen.has(o.code)&&seen.add(o.code)).sort((a,b)=>String(b.e.data).localeCompare(String(a.e.data)));
+    $('prExMsg').textContent=X.length?`${X.length} segmento(s) fora do projeto nos RDOs enviados de ${OBRA[k]}${X.length>80?' (os 80 mais recentes)':''}.`:(window.__RDOS?`Nenhum segmento fora do projeto nos RDOs enviados de ${OBRA[k]}.`:'Os RDOs enviados não estão disponíveis neste aparelho (precisa da página RDO).');
+    $('prExRes').innerHTML=X.slice(0,80).map(o=>pBtn(segInfo(o))).join('')};
   document.querySelector('#pPano .pr-wrap').addEventListener('click',e=>{const b=e.target.closest('[data-pt]');if(b)openPano(b.dataset.pk,b.dataset.pt)});
 
   /* ---------- pano aberto ---------- */
   let CUR=null;   // {k,tag,I}
+  /* ---------- consolidação: o pano vira definitivo com a assinatura do fiscal no RDO; antes disso é provisório ---------- */
+  const LNN={1:'Faixa 1',2:'Faixa 2',3:'Faixa 3',4:'Acostamento'};
+  const h36=t=>{let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36).toUpperCase().padStart(6,'0').slice(-6)};
+  // código permanente para segmento sem código do unifilar (adicional, TRO, monitoramento): data + equipe + segmento do RDO (não muda no reenvio)
+  const segCode=(e,sg)=>`SEG-${String(e.data||'').replace(/-/g,'').slice(2)}-${h36(nrm(e.equipe||'')+'|'+(sg.sid||''))}`;
+  const foraProj=sg=>!sg.tag||!!sg.extra||(sg.cls&&!/^proj/i.test(sg.cls))||!!(sg.rmp&&sg.rmp.add);
+  let CONS=null,CONSIG='';
+  function consIdx(){const L=window.__RDOS||[],A=window.__RDASS?window.__RDASS():{},sig=L.length+'|'+L.map(e=>e.status).join('')+'|'+Object.keys(A).length+'|'+Object.values(A).map(a=>((a.fis||{}).status||'')).join('');
+    if(CONS&&sig===CONSIG)return CONS;CONSIG=sig;const R=new Set();for(const e of L)for(const x of e.substitui||[])R.add(x);const M=new Map(),X=[];
+    for(const e of L){if(R.has(e.id))continue;const k=e.obra==='BR-373'?'B4':'277',a=A[e.id]||{},fis=a.fis;
+      const st=fis&&fis.status==='assinado'?'def':(e.status==='devolvido'||Object.values(a).some(x=>x&&x.status==='devolvido'))?'dev':'prov';const EX=new Set(e.excl||[]);
+      for(const sg of (e.segs||[])){if(EX.has(sg.sid))continue;const code=sg.tag?String(sg.tag):segCode(e,sg),q=key(k,code),o={st,e,sg,k,code,fisEm:st==='def'?fis.assinado_em:null,fisNome:st==='def'?(fis.assinado_nome||''):''};
+        const c=M.get(q);if(!c||(o.st==='def'&&c.st!=='def')||(o.st===c.st&&(e.enviado_em||0)>(c.e.enviado_em||0)))M.set(q,o);if(foraProj(sg))X.push(o)}}
+    CONS={M,X};return CONS}
+  function segInfo(o){const sg=o.sg,e=o.e,ln=LNN[sg.lane]||(sg.lane!=null?String(sg.lane):'');
+    return {k:o.k,tag:o.code,sol:sg.sol||'',desc:`${sg.cls||(sg.tag?'Segmento':'Segmento fora do projeto')} · RDO de ${brD(e.data)} · ${e.equipe||''}`,color:'#7C3AED',ink:'#fff',sentido:sg.side||'',faixa:ln,lane:`${sg.side==='D'?'Decrescente':'Crescente'} · ${ln}`,ini:sg.ini||'',fim:sg.fim||'',ext:sg.len?Math.round(sg.len*10)/10:null,lote:null,fora:true}}
+  function consHtml(k,tag){let o=null;try{o=consIdx().M.get(key(k,tag))}catch(e){}
+    if(!o)return '<p class="pr-cons prov"><b>Provisório</b> · ainda não está em nenhum RDO enviado. Vira definitivo quando o fiscal assinar o RDO.</p>';
+    const rd=`RDO${o.e.rel&&o.e.rel.numero?' nº '+esc(o.e.rel.numero):''} de ${esc(brD(o.e.data))}`;
+    return o.st==='def'?`<p class="pr-cons def"><b>Definitivo</b> · assinado pelo fiscal${o.fisNome?' ('+esc(o.fisNome)+')':''}${o.fisEm?' em '+fmtDT(o.fisEm):''} no ${rd}. Alterações depois disso ficam como revisão.</p>`
+      :o.st==='dev'?`<p class="pr-cons dev"><b>Provisório</b> · o ${rd} foi devolvido para correção.</p>`:`<p class="pr-cons prov"><b>Provisório</b> · ${rd} enviado, aguardando a assinatura do fiscal.</p>`}
+  function infoFor(k,tag){const p=tagIdx(k).get(String(tag).toUpperCase());if(p)return pInfo(k,p);let o=null;try{o=consIdx().M.get(key(k,tag))}catch(e){}if(o)return segInfo(o);return null}
   function openPano(k,tag){const p=tagIdx(k).get(String(tag).toUpperCase());let I;
-    if(p)I=pInfo(k,p);else{const r=(BYP.get(key(k,tag))||[])[0];if(!r){toast('Pano não encontrado na base atual.',3000);return}I={k,tag,sol:r.sol||'',desc:'',color:'#888',ink:'#fff',sentido:r.sentido,faixa:r.faixa,lane:`${r.sentido==='D'?'Decrescente':'Crescente'} · ${r.faixa||''}`,ini:r.est_ini,fim:r.est_fim,ext:null,antigo:true}}
+    if(!p){const o=(()=>{try{return consIdx().M.get(key(k,tag))}catch(e){return null}})();if(o)I=segInfo(o)}
+    if(p)I=pInfo(k,p);else if(!I){const r=(BYP.get(key(k,tag))||[])[0];if(!r){toast('Pano não encontrado na base atual.',3000);return}I={k,tag,sol:r.sol||'',desc:'',color:'#888',ink:'#fff',sentido:r.sentido,faixa:r.faixa,lane:`${r.sentido==='D'?'Decrescente':'Crescente'} · ${r.faixa||''}`,ini:r.est_ini,fim:r.est_fim,ext:null,antigo:true}}
     CUR={k,tag,I};$('prDet').hidden=false;renderDet();$('prDet').scrollIntoView({behavior:'smooth',block:'start'})}
   $('prDX').onclick=()=>{CUR=null;$('prDet').hidden=true};
   function recHtml(r,showPano){const mine=r.criado_por===me().email,ed=!r.excluido&&((canC()&&mine)||canE()||canD());
@@ -4607,10 +4635,11 @@ function utmToLL(E,N,zone,south){const a=6378137,f=1/298.257222101,k0=0.9996,e2=
     return `<div class="pr-rec${r.excluido?' exc':''}"><div class="pr-rh"><b>${esc(brD(r.data))}</b><span class="pr-tp">${esc(TIPOS[r.tipo]||r.tipo)}</span>${showPano?`<button type="button" class="pr-lk" data-pk="${esc(r.k)}" data-pt="${esc(r.pano)}">${esc(r.pano)}</button>`:''}${r.__pend?'<small class="pr-pend">aguardando internet</small>':''}${r.excluido?'<small class="pr-pend">excluído</small>':''}</div>
       ${r.texto?`<p>${esc(r.texto).replace(/\n/g,'<br>')}</p>`:''}${fts?`<div class="pr-fts">${fts}</div>`:''}
       <small class="pd-note">${esc(r.criado_por_nome||r.criado_por)} · ${fmtDT(r.criado_em)}${r.estaca?' · na estaca '+esc(r.estaca):''}${r.atualizado_em&&r.atualizado_em!==r.criado_em?' · corrigido em '+fmtDT(r.atualizado_em):''}</small>
+      ${(r.revs||[]).length?`<details class="pr-revs"><summary>${r.revs.length} revisão(ões) guardada(s)</summary>${r.revs.slice().reverse().map(v=>`<div><b>${fmtDT(v.em)}</b> · ${esc(v.por_nome||v.por)}${v.mot?' · motivo: '+esc(v.mot):''}<br><small>Antes: ${esc(TIPOS[(v.antes||{}).tipo]||(v.antes||{}).tipo||'')} · ${esc(brD((v.antes||{}).data||''))} · ${((v.antes||{}).fotos||[]).length} foto(s)${(v.antes||{}).texto?' · '+esc(String(v.antes.texto).slice(0,240)):''}</small></div>`).join('')}</details>`:''}
       ${ed?`<div class="pd-acts"><button type="button" class="pd-b" data-ed="${esc(r.id)}">Corrigir</button></div>`:''}</div>`}
   function renderDet(){if(!CUR)return;const I=CUR.I;$('prDT').textContent=`Pano ${I.tag}`;
     $('prDSub').innerHTML=`${chip(I)} <span>${esc(I.desc)}</span>`;
-    $('prDInfo').innerHTML=`<div><small>Obra</small><b>${esc(OBRA[I.k])}</b></div><div><small>Pista e faixa</small><b>${esc(I.lane)}</b></div><div><small>Estacas</small><b>${esc(I.ini)} a ${esc(I.fim)}</b></div>${I.ext?`<div><small>Extensão</small><b>${I.ext} m</b></div>`:''}${I.antigo?'<p class="pd-note">Este pano não existe mais na base atual do projeto; os registros continuam guardados.</p>':''}`;
+    $('prDInfo').innerHTML=`<div><small>Obra</small><b>${esc(OBRA[I.k])}</b></div><div><small>Pista e faixa</small><b>${esc(I.lane)}</b></div><div><small>Estacas</small><b>${esc(I.ini)} a ${esc(I.fim)}</b></div>${I.ext?`<div><small>Extensão</small><b>${I.ext} m</b></div>`:''}${I.antigo?'<p class="pd-note">Este pano não existe mais na base atual do projeto; os registros continuam guardados.</p>':''}${I.fora?'<p class="pd-note">Segmento fora do projeto: o código acima é permanente e foi gerado pelo app a partir do RDO.</p>':''}${consHtml(I.k,I.tag)}`;
     const L=(BYP.get(key(I.k,I.tag))||[]).slice().sort((a,b)=>(b.data||'').localeCompare(a.data||'')||b.criado_em-a.criado_em);
     $('prNovo').hidden=!canC();
     $('prDList').innerHTML=!READY?'<p class="pd-note">Carregando registros…</p>':L.length?L.map(r=>recHtml(r,false)).join(''):'<p class="pd-note">Nenhum registro neste pano ainda.</p>'}
@@ -4648,7 +4677,7 @@ function utmToLL(E,N,zone,south){const a=6378137,f=1/298.257222101,k0=0.9996,e2=
         criado_por:me().email,criado_por_nome:me().name,criado_em:Date.now(),excluido:false,excluido_em:null,excluido_por:null,excluido_motivo:null}}
     ED={r:{...r},novo,fotos:(r.fotos||[]).map(f=>({...f}))};
     $('prEdT').textContent=novo?'Novo registro':'Corrigir registro';$('prEdP').textContent=`Pano ${r.pano} · ${r.sol||''} · estacas ${r.est_ini} a ${r.est_fim}`;
-    $('prEdTipo').value=r.tipo;$('prEdData').value=r.data;$('prEdTxt').value=r.texto||'';say('prEdMsg','');edFts();
+    $('prEdTipo').value=r.tipo;$('prEdData').value=r.data;$('prEdTxt').value=r.texto||'';$('prEdMotF').hidden=novo;$('prEdMot').value='';say('prEdMsg','');edFts();
     $('prEdDel').hidden=novo||!(canD()||(canC()&&r.criado_por===me().email));$('prEdCam').hidden=!window.FotoGeo;$('prEd').hidden=false}
   $('prNovo').onclick=()=>openEd(null);
   document.querySelector('#pPano .pr-wrap').addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(b){const r=ALL.find(x=>x.id===b.dataset.ed);if(r)openEd(r)}});
@@ -4661,6 +4690,8 @@ function utmToLL(E,N,zone,south){const a=6378137,f=1/298.257222101,k0=0.9996,e2=
     $('prEdOk').disabled=true;try{const D=DB(),me0=me();
       // fotos novas: foto grande na coleção de mídia (sem internet fica na fila e segue quando a conexão voltar)
       for(const f of ED.fotos.filter(f=>f.data)){const p=D.saveMedia({id:f.id,reg:r.id,tipo:'foto',mime:'image/jpeg',data:f.data,bytes:Math.round(f.data.length*0.75),criado_em:Date.now(),criado_por:me0.email});if(p&&p.catch)p.catch(e=>toast('Foto não gravada no servidor: '+errT(e),5000));delete f.data}
+      // correção: a versão anterior fica guardada em revs (quem, quando, motivo e o que estava antes); o histórico nunca encolhe
+      if(!ED.novo){const old=ALL.find(x=>x.id===r.id);if(old){const rv=(old.revs||[]).slice();if(rv.length<40)rv.push({em:Date.now(),por:me0.email,por_nome:me0.name||me0.email,mot:$('prEdMot').value.trim().slice(0,300),antes:{tipo:old.tipo,data:old.data,texto:String(old.texto||'').slice(0,4000),fotos:(old.fotos||[]).map(f=>f.id)}});r.revs=rv}}
       r.fotos=ED.fotos.map(f=>({id:f.id,th:f.th}));r.atualizado_em=Date.now();r.atualizado_por=me0.email;
       const p=D.save(clean(r));if(p&&p.catch)p.catch(e=>toast('Registro não gravado no servidor: '+errT(e),6000));
       if(D.local&&!ALL.some(x=>x.id===r.id))setAll([...ALL,r]);
@@ -6440,7 +6471,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     fres_cam:r.fres_cam===''||r.fres_cam==null?'':+r.fres_cam,dest:(r.dest||[]).filter(d=>String(d.l||'').trim()).map(d=>({l:String(d.l).slice(0,80),c:d.c===''?0:+d.c||0})),
     eng:String(r.eng||'').slice(0,120),fis:String(r.fis||'').slice(0,120),usinado:us,aplicado:apl,sobra:Math.round((us-apl)*100)/100}}
   // ----- central de acompanhamento -----
-  let RDRAW=[],ASS={},ASSL=[],PES=[],CONV=[];
+  let RDRAW=[],ASS={},ASSL=[],PES=[],CONV=[];window.__RDASS=()=>ASS;
   const PAPEL_P={eng:'Engenheiro de Produção',enc:'Encarregado',fis:'Fiscal',apt:'Apontador',outro:'Outro'};
   const pesAt=()=>PES.filter(x=>x.ativo!==false).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt-BR'));
   const pesById=id=>PES.find(x=>x.id===id&&x.ativo!==false)||null;
@@ -7608,7 +7639,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='13/12/2026 09:07';
+  const CUR_VER='13/12/2026 09:10';
   async function checkVer(){if(location.protocol!=='https:')return;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);
     if(m&&m[1].trim()!==CUR_VER.trim()&&!$('updBar')){const b=document.createElement('button');b.id='updBar';b.type='button';b.textContent=`Nova versão disponível (${m[1]}). Toque para atualizar.`;
       b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5000;min-height:52px;border:0;border-radius:12px;background:#C8101A;color:#fff;font:700 15px var(--body);box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer';

@@ -1293,6 +1293,7 @@ table.an-t td small{color:var(--muted)}table.an-t tr.an-on td{background:color-m
 .pdn-c{border:1px solid var(--line);border-left:6px solid #9CA3AF;border-radius:10px;padding:10px 12px;margin-bottom:8px;background:var(--surface-2);display:flex;flex-direction:column;gap:4px}.pdn-c small{color:var(--muted);font-size:12.5px}.pdn-c .pdn-h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.pdn-c .pd-acts{margin:4px 0 0}
 .pdn-c.r{border-left-color:#DC2626}.pdn-c.g{border-left-color:#9CA3AF}.pdn-c.y{border-left-color:#D97706}.pdn-c.v{border-left-color:#16A34A}.pdn-i.r{background:#DC2626}.pdn-i.g{background:#9CA3AF}.pdn-i.y{background:#D97706}.pdn-i.v{background:#16A34A}
 .pdn-mot{color:var(--bad,#B91C1C);font-weight:600}.pdn-rm{display:grid;gap:3px;margin-top:4px;padding-top:6px;border-top:1px dashed var(--line)}.pdn-rm div{display:flex;gap:6px;align-items:center;font-size:13px}
+.pr-cons{margin:6px 0 0;padding:8px 10px;border-radius:8px;border:1px solid var(--line);font-size:13.5px}.pr-cons.def{border-color:#16A34A;background:rgba(22,163,74,.08)}.pr-cons.prov{border-color:#D97706;background:rgba(217,119,6,.08)}.pr-cons.dev{border-color:#DC2626;background:rgba(220,38,38,.08)}.pr-revs{margin-top:4px;font-size:13px}.pr-revs>div{border-top:1px dashed var(--line);padding:4px 0}
 .rdd-ok{color:var(--ok,#15803D)}.rdd-w{color:var(--warn,#B45309)}.rdd-e{color:var(--bad,#B91C1C)}
 .rdd-res{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px;margin-top:6px}.rdd-res>div{display:flex;flex-direction:column;gap:2px}.rdd-res small{color:var(--muted);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
 .rdd-res ul,.rdd-arql{list-style:none;margin:0;padding:0;display:grid;gap:6px}.rdd-res li,.rdd-arql li{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.rdd-arql li span:first-child{display:flex;flex-direction:column}.rdd-arql small{color:var(--muted);font-size:12.5px}
@@ -2028,7 +2029,7 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
     </div></section>
     <p class="nnone" id="navNone" hidden>Nenhuma página encontrada.</p>
   </div>
-  <div class="dfoot">Versão 13/12/2026 09:07 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
+  <div class="dfoot">Versão 13/12/2026 09:10 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
 </nav>
 <template id="menuIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></template>
 
@@ -2361,6 +2362,12 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
       <p class="pd-note" id="prBMsg"></p>
       <div class="pr-plist" id="prRes"></div>
     </div>
+    <div class="card pd-c"><h2>Segmentos fora do projeto</h2>
+      <p class="pd-note">Adicionais, TRO, monitoramento e outros sem código do unifilar, tirados dos RDOs enviados. Cada um recebe um código permanente (SEG-…) para guardar registros e fotos. Usa a obra escolhida acima.</p>
+      <div class="pd-acts"><button type="button" class="pd-b" id="prExtra">Mostrar segmentos</button></div>
+      <p class="pd-note" id="prExMsg"></p>
+      <div class="pr-plist" id="prExRes"></div>
+    </div>
     <div class="card pd-c" id="prDet" hidden>
       <div class="pr-dh"><div><h2 id="prDT">Pano</h2><div class="pr-dsub" id="prDSub"></div></div><button type="button" class="pd-b" id="prDX" aria-label="Fechar pano">✕</button></div>
       <div class="pr-dinfo" id="prDInfo"></div>
@@ -2381,6 +2388,7 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
   <h3 id="prEdT">Novo registro</h3><div class="pd-note" id="prEdP"></div>
   <div class="pd-f"><div class="fld"><label for="prEdTipo">Tipo</label><select id="prEdTipo"></select></div><div class="fld"><label for="prEdData">Data</label><input id="prEdData" type="date"></div></div>
   <div class="fld"><label for="prEdTxt">Informações</label><textarea id="prEdTxt" rows="4" maxlength="4000" placeholder="O que foi visto, feito ou medido neste pano"></textarea></div>
+  <div class="fld" id="prEdMotF" hidden><label for="prEdMot">Motivo da correção <em>(ex.: pedido da qualidade)</em></label><input id="prEdMot" maxlength="300" autocomplete="off"></div>
   <div class="pr-fts" id="prEdFts"></div>
   <div class="pd-acts"><button type="button" class="pd-b" id="prEdCam">Tirar foto</button><label class="pd-b">Escolher fotos<input id="prEdFile" type="file" accept="image/*" multiple hidden></label></div>
   <p class="pd-note" id="prEdMsg"></p>
@@ -2852,10 +2860,10 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
 
 <script src="lib/leaflet.js"></script>
 <script src="lib/leaflet-rotate-src.js"></script>
-<script>window.APP_BUILD="20261213120727";</script>
-<script src="native.js?v=20261213120727"></script>
-<script src="firebase-config.js?v=20261213120727"></script>
-<script src="auth.js?v=20261213120727"></script>
+<script>window.APP_BUILD="20261213121037";</script>
+<script src="native.js?v=20261213121037"></script>
+<script src="firebase-config.js?v=20261213121037"></script>
+<script src="auth.js?v=20261213121037"></script>
 
 </body>
 </html>

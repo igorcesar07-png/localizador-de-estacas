@@ -192,6 +192,10 @@ await t('Registros por pano: foto é gravada e lida',async()=>{await assertSucce
   await assertSucceeds(getDoc(doc(pr('prver'),'pano_registros_midia','rm1')))});
 await t('Registros por pano: foto não é apagada',()=>assertFails(deleteDoc(doc(pr('prreg'),'pano_registros_midia','rm1'))));
 await t('Registros por pano: só com a página lê a base e as estacas do Lote 04',async()=>{await assertSucceeds(getDoc(doc(pr('prver'),'base','r08')));await assertSucceeds(getDoc(doc(pr('prver'),'base','b4')))});
+await t('Registros por pano: correção guarda a versão anterior (revisão)',async()=>{await assertSucceeds(setDoc(doc(pr('prreg'),'pano_registros','r5'),PNR('r5','prreg@x.com')));
+  await assertSucceeds(setDoc(doc(pr('pred'),'pano_registros','r5'),PNR('r5','prreg@x.com',{texto:'novo',revs:[{em:1,por:'pred@x.com',mot:'qualidade',antes:{tipo:'INSPECAO',data:'2026-12-12',texto:'',fotos:[]}}]})))});
+await t('Registros por pano: o histórico de revisões não é apagado',async()=>{await assertFails(setDoc(doc(pr('pred'),'pano_registros','r5'),PNR('r5','prreg@x.com',{texto:'sem histórico'})));
+  await assertFails(setDoc(doc(pr('pred'),'pano_registros','r5'),PNR('r5','prreg@x.com',{texto:'x',revs:[]})))});
 // Histórico de programações
 await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
   const U=(id,email,perms)=>setDoc(doc(d,'users',id),{email,name:id,profile:null,custom:true,perms,active:true,invited:true});
