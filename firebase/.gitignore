@@ -2,3 +2,4 @@ node_modules/
 *.log
 ci-report/
 public/app-bundle/
+functions/.env

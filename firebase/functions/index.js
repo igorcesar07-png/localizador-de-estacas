@@ -1,5 +1,4 @@
-// Avisos no celular do RDO. Publicação manual (não vai junto com o site):
-//   cd firebase && npx firebase deploy --only functions --project <projeto>
+// Avisos no celular do RDO. Publicação manual, pela ação "Publicar avisos (funções)" no GitHub (não vai junto com o site).
 // Precisa do plano Blaze. Os aparelhos ligam os avisos na página RDO (cartão "Avisos no celular").
 'use strict';
 const {onDocumentCreated,onDocumentUpdated}=require('firebase-functions/v2/firestore');
@@ -7,7 +6,8 @@ const {onSchedule}=require('firebase-functions/v2/scheduler');
 const {setGlobalOptions,logger}=require('firebase-functions/v2');
 const admin=require('firebase-admin');
 const L=require('./logica');
-admin.initializeApp();setGlobalOptions({region:'southamerica-east1',maxInstances:5});
+// região: a mesma do banco Firestore (a publicação grava REGIAO em functions/.env; gatilhos do Firestore precisam ficar na região do banco)
+admin.initializeApp();setGlobalOptions({region:process.env.REGIAO||'southamerica-east1',maxInstances:5});
 const db=admin.firestore();
 
 async function inscritos(){const s=await db.collection('push_tokens').get();return s.docs.map(d=>({...d.data(),id:d.id}))}
