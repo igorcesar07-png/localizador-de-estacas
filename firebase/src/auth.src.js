@@ -33,6 +33,7 @@ export const PAGES=[
   {k:'rmp',t:'Controle de RMPs',acts:['view','create'],help:{view:'Ver os RMPs da produção executada, o que falta em cada um e exportar o relatório de pendências',create:'Registrar o motivo e as fotos dos RMPs (RMP assinado, patologia e espessura)'}},
   {k:'rdo',t:'RDO de massa',acts:['view','create','edit'],help:{view:'Abrir o RDO de massa, ver os envios, conferir com a planilha de produção e exportar a planilha',create:'Apontar e enviar o RDO do dia para validação',edit:'Validar ou devolver os RDOs enviados (validado = produção executada)'},
     feats:[{g:'RDO compartilhado da equipe no dia'},{k:'seg',t:'Alterar os segmentos e os dados do RDO (precisa de "Criar")'},{k:'foto',t:'Adicionar fotos aos segmentos (antes, durante e depois)'},{k:'coment',t:'Enviar comentários e mensagens no RDO'}]},
+  {k:'rdcad',t:'Cadastros e assinaturas (gerência)',acts:['view'],help:{view:'Central de RDOs, validação dos envios, responsáveis e assinaturas, projetos de massa e quem altera os segmentos de cada equipe (a validação também precisa de "Editar" no RDO de massa)'}},
   {k:'relatorios',t:'Relatórios',acts:['view','create','edit','delete'],help:{view:'Ver e exportar PDF/Excel',create:'Importar planilha e concluir programações',edit:'Reabrir programações',delete:'Remover dados importados e registros'}}];
 const ACTS={view:'Visualizar',create:'Criar',edit:'Editar',delete:'Excluir'};
 
