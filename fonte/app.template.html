@@ -6706,6 +6706,8 @@ const PROD=(function(){
   // identificação estável do segmento do RDO: quando um RDO devolvido é reenviado, o envio novo substitui o antigo (substitui:[…]) e ganha outro id;
   // o segmento continua com a identificação do PRIMEIRO envio em que apareceu (mesmo sid), para que o Controle de RMPs (fotos, arquivo, assinaturas),
   // os motivos e o resto do que foi feito nele não fiquem presos ao envio antigo. Se só o id do envio novo tiver registro de RMP, vale esse.
+  // registro do RMP de um segmento da planilha conferido com o RDO validado: fica no segmento do RDO (a planilha muda a identificação quando a linha é editada)
+  const RKA=new Map(),RK=id=>RKA.get(id)||id;window.__rk=RK;
   function segRoot(e,sid,n){if(!e||(n|0)>20)return [e,sid];const L=window.__RDOS||[];
     // o mesmo segmento no envio antigo: pelo sid; se o sid mudou, pela mesma estaca inicial, lado e faixa (pano) ou estaca inicial e lado (dreno)
     const g0=(e.segs||[]).find(g=>g.sid===sid),d0=(e.drn||[]).find(d=>d.sid===sid||String(sid).startsWith(d.sid+'-s')),suf=d0&&d0.sid!==sid?String(sid).slice(d0.sid.length):'';
@@ -6734,7 +6736,7 @@ const PROD=(function(){
           out.push(Object.assign({},base,{id:segRid(e,sid),serial:'',kmIni:km,kmFim:km,comp:x.comp,larg:x.larg,esp:d.prof,solAdot:d.tipo,fam:'SAIDA',obs:`Saída do dreno ${d.ini} (${d.tipo==='DP'?'profundo':'raso'})`,q:{un:1,m:x.comp},pontual:true,
             rdoInfo:ri(sid,{ini:x.est,fim:x.est,saida:true})}))})}}
     return out}
-  function resolve(){if(RES)return RES;const out={B23:[],B4:[],all:[]};
+  function resolve(){if(RES)return RES;const out={B23:[],B4:[],all:[]};RKA.clear();
     for(const k of ['B23','B4']){const S=SEG[k],RV=rdoValSegs(k);if(!S&&!RV.length)continue;const src=srcOf(k);
       for(const s of [...(S?S.segs:[]),...RV]){const r=Object.assign({},s,{k,iss:(s.is||[]).map(x=>({sev:x[0],cod:x[1],msg:x[2]})),ap:false,L:-1,a:null,b:null,blk:k==='B4'?'B4':null,motivo:'',rmp:[],kmRef:null,proj:null,
           notas:notaUm(NOTAS[s.id]).length?notaUm(NOTAS[s.id]):s.rdoInfo&&s.rdoInfo.mot?[{motivos:[s.rdoInfo.mot],txt:'(informado no RDO)',st:'',eq:''}]:[]});
@@ -6831,11 +6833,15 @@ const PROD=(function(){
     for(const k of ['B23','B4']){const dup=new Set();for(const r of out[k]){if(r.origem!=='RDO'||r.a==null)continue;
         const DG=rdoDiag(k,out[k],r.data,r.L,r.a,r.b,r.fam==='DR'||r.fam==='DP'||r.fam==='SAIDA'?null:{len:r.comp,w:r.larg,e:r.esp}),p2=DG.hit;
         if(p2&&DG.st==='diferente')p2.iss.push({sev:'atencao',cod:'rdo_dif',msg:`Planilha diferente do RDO validado de ${brD(r.data)} (${r.equipe||'—'}): ${DG.why.replace(/^planilha × RDO: /,'')}. Conferir qual está certo.`});
-        if(p2){p2.rdoInfo=Object.assign({},r.rdoInfo,{exec:{len:r.comp,w:r.larg,e:r.esp,t:r.q.t}});p2.iss.push({sev:'info',cod:'rdo_ok',msg:`Conferido com o RDO validado de ${brD(r.data)}${r.rdoInfo.prog?` (programado ${fmt(r.rdoInfo.prog.len,1)} m × ${fmt(r.rdoInfo.prog.w,2)} m × ${fmt(r.rdoInfo.prog.e*100,1)} cm)`:''}.`});dup.add(r)}
+        if(p2){p2.rdoInfo=Object.assign({},r.rdoInfo,{exec:{len:r.comp,w:r.larg,e:r.esp,t:r.q.t}});(p2.rdoIds||(p2.rdoIds=[])).push(r.id);p2.iss.push({sev:'info',cod:'rdo_ok',msg:`Conferido com o RDO validado de ${brD(r.data)}${r.rdoInfo.prog?` (programado ${fmt(r.rdoInfo.prog.len,1)} m × ${fmt(r.rdoInfo.prog.w,2)} m × ${fmt(r.rdoInfo.prog.e*100,1)} cm)`:''}.`});dup.add(r)}
         else{const ou=(window.__RDOS||[]).filter(x=>x.status==='validado'&&x.data===r.data&&x.equipe===r.equipe&&x.id!==r.rdoInfo.envio).length;
           r.iss.push({sev:'atencao',cod:'rdo_nl',msg:`Por que ainda aparece como RDO: ${DG.why}.${ou?` Atenção: há ${ou+1} RDOs validados da mesma equipe neste dia — confira se o antigo deveria ter sido excluído.`:''}`});
           r.iss.push({sev:'info',cod:'rdo',msg:`Execução do RDO validado (${r.rdoInfo.por||'—'}${r.rdoInfo.em?', '+dt(r.rdoInfo.em):''}); ainda não está na planilha de produção.${r.rdoInfo.prog?` Programado: ${fmt(r.rdoInfo.prog.len,1)} m × ${fmt(r.rdoInfo.prog.w,2)} m × ${fmt(r.rdoInfo.prog.e*100,1)} cm.`:''}`})}}
       if(dup.size){out[k]=out[k].filter(r=>!dup.has(r));out.all=out.all.filter(r=>!dup.has(r))}}
+    // RMP do segmento conferido: fica com o registro mais completo entre o da planilha e o do RDO (sem o da planilha, usa o do RDO)
+    {let M=null;try{M=RMPC}catch(e){}const sc=c=>c?((c.arq&&c.arq.env)?8:0)+(c.arq?4:0)+Object.values(c.fotos||{}).reduce((s,a)=>s+((a||[]).length?1:0),0)+((c.tipos||[]).length?1:0)+1:0;
+      for(const r of out.all){if(!r.rdoIds)continue;let best=r.id,bs=M?sc(M.get(r.id)):0;for(const x of r.rdoIds){const v=M?sc(M.get(x)):0;if(v>bs){best=x;bs=v}}
+        if(!bs)best=r.rdoIds[0];if(best!==r.id)RKA.set(r.id,best)}}
     const byL=new Map();for(const r of out.all){if(!r.ap)continue;const key=r.k+'|'+r.L;(byL.get(key)||byL.set(key,[]).get(key)).push(r)}
     for(const arr of byL.values()){arr.sort((x,y)=>x.a-y.a);for(let i=0;i<arr.length;i++)for(let j=i+1;j<arr.length&&arr[j].a<arr[i].b-1;j++){const x=arr[i],y=arr[j];if(Math.min(x.b,y.b)-y.a<=1)continue;
       if(x.fam===y.fam&&x.data===y.data&&x.equipe===y.equipe)continue;
@@ -7241,7 +7247,7 @@ const PROD=(function(){
   // (registro, motivo e fotos). Para voltar, o segmento tem de ser lançado de novo no RDO. Fica só o registro de quem excluiu e quando.
   async function rdoExclSeg(eid,sid){const e=(window.__RDOS||[]).find(x=>x.id===eid);if(!e||!window.RdoDB||!window.RdoDB.delSeg)return;const g=(e.segs||[]).find(x=>x.sid===sid);if(!g)return;
     const fim=(()=>{try{const src=srcOf(e.obra==='BR-373'?'B4':'B23');const A=src.Data.parseKm(String(g.ini).replace(',','.'));return src.Data.nameAt(g.side==='D'?A.s-g.len:A.s+g.len)}catch(x){return ''}})();const seg=`${g.ini}${fim?' → '+fim:''}`;
-    const subst=(window.__RDOS||[]).some(x=>(x.substitui||[]).includes(e.id)),rid=segRid(e,sid),reg=RMPC.get(rid),mids=reg?Object.values(reg.fotos||{}).flat().filter(Boolean):[],temNota=!!NOTAS[rid];
+    const subst=(window.__RDOS||[]).some(x=>(x.substitui||[]).includes(e.id)),rid=segRid(e,sid),reg=RMPC.get(RK(rid)),mids=reg?Object.values(reg.fotos||{}).flat().filter(Boolean):[],temNota=!!NOTAS[rid];
     if(!confirm(`Excluir DEFINITIVAMENTE o segmento ${seg} (${fmt(g.len,1)} m, ${fmt(g.t,2)} t) do RDO de ${brD(e.data)}?\n\nEle sai do RDO, da Produção executada, da Calculadora, do mapa${reg||temNota?' e do Controle de RMPs (motivo'+(mids.length?' e '+mids.length+' foto(s)':'')+')':' e do Controle de RMPs'}. Não dá para desfazer: para voltar, o segmento tem de ser lançado de novo no RDO.`))return;
     if((e.segs||[]).length===1&&window.RdoDB.delEnvio){const i=RDOS.indexOf(e);if(i>=0)RDOS.splice(i,1);window.__RDOS=RDOS;RES=null;render();rdRender();emit('prod',1);
       try{await window.RdoDB.delEnvio(e.id)}catch(x){if(i>=0)RDOS.splice(i,0,e);RES=null;render();rdRender();alert('Não foi possível excluir: '+(x.message||x));return}
@@ -7253,8 +7259,8 @@ const PROD=(function(){
     if(!subst)await rdoLimpa([rid]);RES=null;render();rdRender();rmRender()}
   // Controle de RMPs (registro, motivo e fotos) e motivo da Produção executada dos segmentos apagados
   async function rdoLimpa(rids){const err=[];
-    for(const rid of rids){const reg=RMPC.get(rid);if(!reg||!window.RmpDB||!window.RmpDB.delReg)continue;const mids=Object.values(reg.fotos||{}).flat().filter(Boolean);
-      try{await window.RmpDB.delReg(rid,mids);RMPC.delete(rid);mids.forEach(m=>RMEDIA.delete(m))}catch(x){err.push(x.message||x)}}
+    for(const rid of rids){const reg=RMPC.get(RK(rid));if(!reg||!window.RmpDB||!window.RmpDB.delReg)continue;const mids=Object.values(reg.fotos||{}).flat().filter(Boolean);
+      try{await window.RmpDB.delReg(rid,mids);RMPC.delete(RK(rid));mids.forEach(m=>RMEDIA.delete(m))}catch(x){err.push(x.message||x)}}
     const nt=rids.filter(r=>NOTAS[r]);if(nt.length)try{const all={};for(const [k,v] of Object.entries(NOTAS)){const u=notaUm(v)[0];if(u&&!nt.includes(k))all[k]=u}await window.ProdDB.saveNotas(all);NOTAS=all}catch(x){err.push(x.message||x)}
     if(err.length)alert('Os segmentos foram excluídos, mas parte do Controle de RMPs/motivos não pôde ser apagada: '+err[0])}
   // exclusão DEFINITIVA do RDO inteiro (envio + arquivo original): todos os segmentos saem da produção, da Calculadora, do mapa e do Controle de RMPs
@@ -8802,7 +8808,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     try{if(window.HistDB&&window.HistDB.byDate)for(const s of (await rddTo(window.HistDB.byDate(d),9000,[]))||[])M.set(s.id,s)}catch(e){}
     try{for(const s of (window.HistStore?window.HistStore.all():[]))if(s.data===d&&!M.has(s.id))M.set(s.id,s)}catch(e){}
     const L=[...M.values()].filter(s=>!s.excluido).map(s=>rddEqOf(s)).filter(Boolean);PDNP.set(d,L);return L}
-  function pdnRmps(){let L=[];try{L=rmpList()}catch(e){}return L.map(r=>{let st='Sem envio';try{st=rmAssSt(RMPC.get(r.id))}catch(e){}
+  function pdnRmps(){let L=[];try{L=rmpList()}catch(e){}return L.map(r=>{let st='Sem envio';try{st=rmAssSt(RMPC.get(RK(r.id)))}catch(e){}
     return {r,d:r.data,eq:pdnEqK(eqOf(r)),c:st==='Devolvido'?'r':st==='Assinado'?'v':st==='Aguardando'?'y':'g',st}})}
   async function pdnBuild(){const de=PDN.de,ate=PDN.ate,days=[];for(let d=ate;d>=de&&days.length<62;d=pdnAdd(d,-1))days.push(d);
     const G=new Map(),get=(d,eq)=>{const k=d+'|'+pdnEqK(eq);if(!G.has(k))G.set(k,{d,eq,envs:[],prog:false,local:false,rm:[]});return G.get(k)};
@@ -8915,7 +8921,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
   // assinaturas do arquivo do RMP (solicitante → fiscal), pela mesma página de assinaturas do RDO
   const rmAss=c=>{const e=c&&c.arq&&c.arq.env;return e?(ASS[e]||{}):{}};
   const rmAssOk=c=>{const a=rmAss(c);return !!(a.sol&&a.sol.status==='assinado'&&a.fis&&a.fis.status==='assinado')};
-  function rmpFalta(r){const c=RMPC.get(r.id)||{},f=c.fotos||{},o=[];
+  function rmpFalta(r){const c=RMPC.get(RK(r.id))||{},f=c.fotos||{},o=[];
     if(!((c.tipos||[]).length&&(c.patologias||[]).length))o.push('tipo');
     for(const k of ['patologia','espessura'])if(!(f[k]||[]).length)o.push(k);
     const papel=(f.assinado||[]).length>0;
@@ -8953,7 +8959,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     $('rmCards').innerHTML=[['Todos',all],['Blocos 02 e 03 · contrato 430',by('B23')],['Bloco 04 · contrato 470',by('B4')]].map(([t,l])=>{const ok=l.filter(rmpOk).length,pe=l.filter(rmpPendR).length,pc=l.length-ok-pe;const f={};for(const r of l)if(rmpPendR(r))for(const x of rmpFalta(r))f[x]=(f[x]||0)+1;
       return `<div class="pd-blk"><h3>${t}</h3><div class="pd-n"><div><b>${l.length}</b><span>RMPs</span></div><div><b class="${pe?'warn':''}">${pe}</b><span>pendentes</span></div><div><b style="color:#1E7A4C">${ok}</b><span>completos</span></div>${RMCORTE?`<div><b style="color:#56605A">${pc}</b><span>antes do corte</span></div>`:''}</div>
         <small>${Object.keys(FALTA_N).map(k=>`${FALTA_N[k]}: ${f[k]||0}`).join(' · ')}</small></div>`}).join('');
-    const C_=id=>RMPC.get(id)||{},F_=(id,k)=>((C_(id).fotos||{})[k]||[]).length;
+    const C_=id=>RMPC.get(RK(id))||{},F_=(id,k)=>((C_(id).fotos||{})[k]||[]).length;
     const RCOL=[['data','Data','d',r=>r.data||''],['blk','Bloco','c',r=>r.k==='B4'?'B4':(r.blk||'')],['pf','Pista · faixa','c',r=>val(r,'pista')+' · '+val(r,'faixa')],['ini','Est. inicial','t',r=>val(r,'ini')],['fim','Est. final','t',r=>val(r,'fim')],
       ['sp','Projeto','c',r=>solProj(r)],['se','Executado','c',r=>solExec(r)],['xp','Ext. projeto (m)','t',r=>r.extProj!=null?fmt(r.extProj,1):'—'],['xe','Ext. executada (m)','t',r=>fmt(extOf(r),1)],['mud','O que mudou','t',r=>rmpTxt(r)||(semProj(r)?'Pano fora do projeto':'')],
       ['tp','Tipo e patologia','c',r=>(C_(r.id).tipos||[]).length?'Preenchido':'Falta'],['pat','Foto patologia','c',r=>F_(r.id,'patologia')?'✓':'✗'],['esp','Foto espessura','c',r=>F_(r.id,'espessura')?'✓':'✗'],
@@ -9035,7 +9041,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     $('rmPkC').onclick=close;v.onclick=e=>{if(e.target===v)close()};
     $('rmPkOk').onclick=()=>{const l=all.filter(f=>sel.has(f.id));close();done(l)}}
   // uma etapa do RMP por vez: tipo e patologia, ou uma categoria de foto (cada coluna tem o seu botão)
-  function rmDlg(id,step){if(step==='arquivo')return rmArq(id);const r=resolve().all.find(x=>x.id===id);if(!r)return;const c=RMPC.get(id)||{};const w=canRmp();const DR=null;const TIPO=step==='tipo';
+  function rmDlg(id,step){if(step==='arquivo')return rmArq(id);const r=resolve().all.find(x=>x.id===id);if(!r)return;const c=RMPC.get(RK(id))||{};const w=canRmp();const DR=null;const TIPO=step==='tipo';
     const D=DR?DR.D:{fotos:{assinado:[...((c.fotos||{}).assinado||[])],patologia:[...((c.fotos||{}).patologia||[])],espessura:[...((c.fotos||{}).espessura||[])]},patologias:[...(c.patologias||[])],tipos:(c.tipos&&c.tipos.length)?[...c.tipos]:tipoSug(r)};const n0=r.notas[0]||{};const FT=TIPO?[]:RFOTO.filter(f=>f[0]===step);
     let d=$('rmDlg');if(!d){d=document.createElement('div');d.id='rmDlg';d.className='pd-dlg';document.body.appendChild(d)}
     d.innerHTML=`<div class="pd-dbox rm-box" role="dialog" aria-modal="true" aria-labelledby="rmDT"><h3 id="rmDT">${TIPO?'Tipo de RMP e patologia':esc(FT[0][1])} · ${brD(r.data)} · ${val(r,'ini')} → ${val(r,'fim')}</h3>
@@ -9077,7 +9083,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
           await rmSave(r,{tipos:tp,patologias:pt.slice(0,10)});
           // a patologia também vira o motivo do segmento na Produção executada
           try{if((n0.motivos||[]).join('|')!==pt.join('|'))await salvaNota(id,{motivos:pt,txt:n0.txt||''})}catch(x){}}
-        else{const F=Object.assign({},rmDocBase(r,RMPC.get(id)||{}).fotos,{[step]:D.fotos[step]}),all=new Set([].concat(...Object.values(F))),th={};for(const [i,v] of Object.entries(D.th||{}))if(all.has(i))th[i]=v;
+        else{const F=Object.assign({},rmDocBase(r,RMPC.get(RK(id))||{}).fotos,{[step]:D.fotos[step]}),all=new Set([].concat(...Object.values(F))),th={};for(const [i,v] of Object.entries(D.th||{}))if(all.has(i))th[i]=v;
           await rmSave(r,{fotos:F,th})}
         close()}catch(x){E.textContent='Não foi possível salvar: '+(x.message||x);$('rmDS').disabled=false}}}
   /* ----- arquivo do RMP (modelo FO.VIAARAUCARIA.ENG.007), assinaturas, ZIP e e-mail ----- */
@@ -9100,15 +9106,15 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     return {estIni:val(r,'ini'),estFim:val(r,'fim'),pista:val(r,'pista'),faixa:String(val(r,'faixa')).replace(/^Faixa\s*/i,''),comp:Math.round(extOf(r)*100)/100,larg:r.larg||null,esp:r.esp!=null?Math.round(r.esp*1000)/10:null,
       fiscal:(a.fis&&(a.fis.assinado_nome||a.fis.nome))||rel.fis||'',fiscalP:pf(a.fis&&a.fis.pessoa),...rmApont(rel.elaborado_por||(e&&e.resp)||''),
       rdo:e?{id:e.id,numero:rel.numero||'',data:e.data}:null}}
-  function rmDocBase(r,c){const o=Object.assign({},c,{id:r.id,seg:r.id,k:r.k,data:r.data||'',fotos:Object.assign({patologia:[],espessura:[],assinado:[]},c.fotos||{}),patologias:c.patologias||[],tipos:c.tipos||[]});
+  function rmDocBase(r,c){const o=Object.assign({},c,{id:RK(r.id),seg:RK(r.id),k:r.k,data:r.data||'',fotos:Object.assign({patologia:[],espessura:[],assinado:[]},c.fotos||{}),patologias:c.patologias||[],tipos:c.tipos||[]});
     delete o.__pend;delete o.atualizado_em;delete o.atualizado_por;return o}
-  async function rmSave(r,patch){const c=RMPC.get(r.id)||{};const d0=Object.assign(rmDocBase(r,c),patch);const old=RMPC.get(r.id);RMPC.set(r.id,d0);const fl=rmpFalta(r);d0.completo=!fl.length;d0.falta=fl;
-    try{await window.RmpDB.save(d0)}catch(e){if(old)RMPC.set(r.id,old);else RMPC.delete(r.id);throw e}
-    RMPC.set(r.id,Object.assign({},d0,{atualizado_em:Date.now()}));RES=null;render();rmRender();setTimeout(rmAutoAll,50);return d0}
+  async function rmSave(r,patch){const c=RMPC.get(RK(r.id))||{};const d0=Object.assign(rmDocBase(r,c),patch);const old=RMPC.get(RK(r.id));RMPC.set(RK(r.id),d0);const fl=rmpFalta(r);d0.completo=!fl.length;d0.falta=fl;
+    try{await window.RmpDB.save(d0)}catch(e){if(old)RMPC.set(RK(r.id),old);else RMPC.delete(RK(r.id));throw e}
+    RMPC.set(RK(r.id),Object.assign({},d0,{atualizado_em:Date.now()}));RES=null;render();rmRender();setTimeout(rmAutoAll,50);return d0}
   const rmNome=(r,c)=>`${(c.arq&&c.arq.numero)||'RMP-sem-numero'}_${val(r,'ini')}_a_${val(r,'fim')}_${val(r,'pista').slice(0,3)}_${val(r,'faixa')}`.replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,'_');
   function rmSeq(k){let m=0;for(const c of RMPC.values()){const a=c.arq;if(a&&a.contrato===CONTR[k].c&&+a.seq>m)m=+a.seq}return m+1}
   // diálogo do arquivo do RMP: dados automáticos do RDO do dia (editáveis), solicitante, fiscal, anexos e motivação
-  function rmArq(id){const r=resolve().all.find(x=>x.id===id);if(!r)return;const c=RMPC.get(id)||{};const w=canRmp();const au=rmAutoDados(r);const A=Object.assign({},au,c.arq||{});
+  function rmArq(id){const r=resolve().all.find(x=>x.id===id);if(!r)return;const c=RMPC.get(RK(id))||{};const w=canRmp();const au=rmAutoDados(r);const A=Object.assign({},au,c.arq||{});
     const ass=rmAss(c),assin=!!(ass.sol&&ass.sol.status==='assinado');
     const anx0=`Anexo 1 – Foto(s) da patologia (${((c.fotos||{}).patologia||[]).length}).\nAnexo 2 – Foto(s) da linha mostrando a espessura (${((c.fotos||{}).espessura||[]).length}).`;
     const pes=(sel,p)=>{const L=pesAt().slice().sort((x,y)=>(y.papel===p)-(x.papel===p));return `<option value="">${L.length?'— escolha —':'(cadastre em RDO › Responsáveis pelas assinaturas)'}</option>${L.map(x=>`<option value="${esc(x.id)}"${x.id===sel?' selected':''}>${esc(x.nome)}${x.funcao?' · '+esc(x.funcao):''}${x.papel===p?'':' ('+esc(PAPEL_P[x.papel]||x.papel)+')'}</option>`).join('')}`};
@@ -9140,20 +9146,20 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
   // o arquivo é montado e enviado para assinatura sozinho (apontador → fiscal do RDO do dia), sem precisar salvar. Vale para RDOs a partir de 12/12/2026.
   const RM_AUTO_DESDE='2026-12-12';let RMAA=false;
   async function rmAutoAss(){if(RMAA||!canRmp()||!window.RmpDB||!window.RmpDB.claimAss||navigator.onLine===false)return;
-    const l=rmpList().filter(r=>{if(r.origem!=='RDO'||String(r.data||'')<RM_AUTO_DESDE)return false;const c=RMPC.get(r.id);if(!c||(c.arq&&c.arq.env)||c.__pend)return false;const f=c.fotos||{};
+    const l=rmpList().filter(r=>{if(r.origem!=='RDO'||String(r.data||'')<RM_AUTO_DESDE)return false;const c=RMPC.get(RK(r.id));if(!c||(c.arq&&c.arq.env)||c.__pend)return false;const f=c.fotos||{};
       return (c.tipos||[]).length&&(c.patologias||[]).length&&(f.patologia||[]).length&&(f.espessura||[]).length});
     if(!l.length)return;RMAA=true;
-    try{for(const r of l){const c=RMPC.get(r.id)||{},au=rmAutoDados(r);if(!au.solP||!au.fiscalP)continue;
+    try{for(const r of l){const c=RMPC.get(RK(r.id))||{},au=rmAutoDados(r);if(!au.solP||!au.fiscalP)continue;
         // as fotos do celular do apontador podem ainda estar subindo: espera todas chegarem ao servidor antes de gerar o PDF
         {const f=c.fotos||{},ids=[].concat(f.patologia||[],f.espessura||[]);const ms=await Promise.all(ids.map(i=>rmMedia(i)));if(ms.some(m=>!m))continue}
-        let ok=false;try{ok=await window.RmpDB.claimAss(r.id)}catch(e){}if(!ok)continue;
+        let ok=false;try{ok=await window.RmpDB.claimAss(RK(r.id))}catch(e){}if(!ok)continue;
         const A=Object.assign({},au,c.arq||{});const a=Object.assign({},A,{anexos:A.anexos||`Anexo 1 – Foto(s) da patologia (${(c.fotos.patologia||[]).length}).\nAnexo 2 – Foto(s) da linha mostrando a espessura (${(c.fotos.espessura||[]).length}).`,motivacao:A.motivacao||rmMot(r,c,A),rdo:au.rdo,contrato:ctOf(r).c,auto:true});
         try{await rmEnviarAss(r,a);toast(`RMP ${val(r,'ini')} enviado para assinatura (${a.sol} → ${a.fiscal}).`,4000)}catch(x){console.log('RMP automático',r.id,x)}}}
     finally{RMAA=false}}
   const rmAutoAll=()=>{try{rmAuto()}catch(e){}try{rmAutoAss()}catch(e){}};
   setInterval(()=>{try{rmAutoAss()}catch(e){}},300000);   // tenta de novo os RMPs que esperavam as fotos chegarem
-  async function rmEnviarAss(r,a){const D=window.RmpDB;if(!D||!D.assCreate)throw new Error('sem conexão com o servidor do app');const c=RMPC.get(r.id)||{},K=r.k==='B4'?'B4':'B23',CT=CONTR[K];
-    const seq=a.seq||rmSeq(K),numero=a.numero||`RMP-${CT.n}-${String(seq).padStart(3,'0')}`,versao=(+a.versao||0)+1,env=`RMP:${r.id}:${versao}`,tk={sol:tokNew(),fis:tokNew()},tp=tokNew();
+  async function rmEnviarAss(r,a){const D=window.RmpDB;if(!D||!D.assCreate)throw new Error('sem conexão com o servidor do app');const c=RMPC.get(RK(r.id))||{},K=r.k==='B4'?'B4':'B23',CT=CONTR[K];
+    const seq=a.seq||rmSeq(K),numero=a.numero||`RMP-${CT.n}-${String(seq).padStart(3,'0')}`,versao=(+a.versao||0)+1,env=`RMP:${RK(r.id)}:${versao}`,tk={sol:tokNew(),fis:tokNew()},tp=tokNew();
     const arq=Object.assign({},a,{numero,seq,contrato:CT.c,versao,env,ass:tk,pdf:tp,enviado_em:Date.now(),enviado_por:userName()});const c2=Object.assign({},c,{arq});
     // o PDF vai num documento do banco (limite ~1 MB): se passar, reduz as fotos em etapas; sem fotos só em último caso
     let pdf=(await rmpPdf(r,c2,{},{small:true})).output('datauristring');
@@ -9218,7 +9224,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       for(let i=0;i<ids.length;i++){let m=await rmMedia(ids[i]);if(!m&&c.th&&c.th[ids[i]])m={data:c.th[ids[i]]};if(!m)continue;if(i%2===0){doc.addPage();T(`ANEXO ${ax} – ${t}${ids.length>1?` (${i+1}${i+1<ids.length?'–'+(i+2):''} de ${ids.length})`:''}`,105,14,{s:9,b:true,a:'center'});T(`${a.numero||'RMP'} · ${rodBlk(r)} · ${a.estIni||val(r,'ini')} a ${a.estFim||val(r,'fim')} · ${brD(r.data)}`,105,19,{s:7,a:'center',c:80})}
         try{const im=opt.side?await jpgSmall(m.data,opt.side,opt.q||0.5):opt.small?await jpgSmall(m.data,900,0.55):await jpgSmall(m.data,1600,0.8);const bw=186,bh=125,sc=Math.min(bw/im.w,bh/im.h),w=im.w*sc,h=im.h*sc;doc.addImage(im.d,'JPEG',105-w/2,(i%2===0?24:154)+(bh-h)/2,w,h)}catch(e){}}}}
     return doc}
-  async function rmPdfDl(id){const r=resolve().all.find(x=>x.id===id);if(!r)return;const c=RMPC.get(id)||{};try{$('rmMsg').textContent='Gerando o PDF…';const d=await rmpPdf(r,c,rmAss(c),{});d.save(rmNome(r,c)+'.pdf');$('rmMsg').textContent=''}catch(x){$('rmMsg').textContent='Não foi possível gerar o PDF: '+(x.message||x)}}
+  async function rmPdfDl(id){const r=resolve().all.find(x=>x.id===id);if(!r)return;const c=RMPC.get(RK(id))||{};try{$('rmMsg').textContent='Gerando o PDF…';const d=await rmpPdf(r,c,rmAss(c),{});d.save(rmNome(r,c)+'.pdf');$('rmMsg').textContent=''}catch(x){$('rmMsg').textContent='Não foi possível gerar o PDF: '+(x.message||x)}}
   const b64Of=d=>String(d||'').split(',')[1]||'';
   async function rmArquivos(r,c){const nm=rmNome(r,c),out=[];const d=await rmpPdf(r,c,rmAss(c),{});out.push({nome:nm+'.pdf',tipo:'application/pdf',b64:b64Of(d.output('datauristring'))});
     for(const [k,lab] of [['patologia','foto_patologia'],['espessura','foto_espessura'],['assinado','rmp_assinado_papel']]){let i=0;for(const id of ((c.fotos||{})[k]||[])){const m=await rmMedia(id);if(m)out.push({nome:`${nm}_${lab}_${++i}.jpg`,tipo:'image/jpeg',b64:b64Of(m.data)})}}
@@ -9233,7 +9239,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     if(!l.length){m.textContent=`Nenhum RMP${so?' concluído':''} entre ${brD(de)} e ${brD(ate)}.`;return}
     try{$('rmZip').disabled=true;await loadS('lib/jszip.min.js',()=>!!window.JSZip);const Z=new window.JSZip(),root=Z.folder(`RMPs_${de}_a_${ate}`);
       const wk=d=>{const x=new Date(d+'T12:00:00'),dw=(x.getDay()+6)%7,s=new Date(x);s.setDate(x.getDate()-dw);const e=new Date(s);e.setDate(s.getDate()+6);const f=y=>`${y.getFullYear()}-${String(y.getMonth()+1).padStart(2,'0')}-${String(y.getDate()).padStart(2,'0')}`;return `Semana_${f(s)}_a_${f(e)}`};
-      let n=0;for(const r of l){m.textContent=`Montando ${++n} de ${l.length}…`;const c=RMPC.get(r.id)||{};const f=(mod==='semana'?root.folder(wk(r.data)):root).folder(r.data).folder(rmNome(r,c));
+      let n=0;for(const r of l){m.textContent=`Montando ${++n} de ${l.length}…`;const c=RMPC.get(RK(r.id))||{};const f=(mod==='semana'?root.folder(wk(r.data)):root).folder(r.data).folder(rmNome(r,c));
         for(const x of await rmArquivos(r,c))f.file(x.nome,x.b64,{base64:true});f.file(rmNome(r,c)+'_dados.txt',rmTxtDados(r,c))}
       m.textContent='Compactando…';const blob=await Z.generateAsync({type:'blob'});const u=URL.createObjectURL(blob),el=document.createElement('a');el.href=u;el.download=`RMPs_${de}_a_${ate}.zip`;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
       m.textContent=`${l.length} RMP(s) no ZIP (${mod==='semana'?'semana › dia › RMP':'dia › RMP'}).`}
@@ -9243,7 +9249,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
   async function rmPost(body){const M=RMMAIL;if(!M||!M.url||!(M.para||[]).length)throw new Error('e-mail não configurado (o administrador configura em "E-mail dos RMPs")');
     const res=await fetch(M.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({chave:M.chave,para:M.para,remetente:'Neovia Restauração – RMP'},body))});
     const j=await res.json().catch(()=>({}));if(!res.ok||!j.ok)throw new Error(j.erro||('resposta '+res.status+' do script de e-mail'));return j}
-  async function rmMail(r,auto){const c=RMPC.get(r.id)||{},a=c.arq||{},A=rmAss(c);
+  async function rmMail(r,auto){const c=RMPC.get(RK(r.id))||{},a=c.arq||{},A=rmAss(c);
     const assunto=`${a.numero||'RMP'} · ${rodBlk(r)} · ${a.estIni||val(r,'ini')} a ${a.estFim||val(r,'fim')} · ${brD(r.data)}`;
     const li=(k,v)=>`<tr><td style="padding:3px 10px 3px 0;color:#555">${k}</td><td style="padding:3px 0"><b>${esc(v)}</b></td></tr>`;
     const html=`<p>Prezados,</p><p>Segue o <b>Registro de Modificação de Projeto ${esc(a.numero||'')}</b>, assinado pelo solicitante e pelo fiscal da vistoria, com as evidências anexas.</p><table style="font:14px Arial,sans-serif;border-collapse:collapse">
@@ -9253,12 +9259,12 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       <p><b>Motivação:</b> ${esc(a.motivacao||'')}</p><p>Anexos: PDF do RMP e fotos (patologia e espessura).</p><p>Neovia Restauração</p>`;
     const anexos=await rmArquivos(r,c);await rmPost({assunto,html,texto:assunto,anexos});
     await rmSave(r,{email:{st:'enviado',em:Date.now(),para:(RMMAIL.para||[]).join(', '),por:userName(),auto:!!auto}})}
-  async function rmMailBtn(id){const r=resolve().all.find(x=>x.id===id);if(!r)return;const c=RMPC.get(id)||{};if(c.email&&c.email.st==='enviado'&&!confirm('Este RMP já foi enviado por e-mail. Enviar de novo?'))return;
+  async function rmMailBtn(id){const r=resolve().all.find(x=>x.id===id);if(!r)return;const c=RMPC.get(RK(id))||{};if(c.email&&c.email.st==='enviado'&&!confirm('Este RMP já foi enviado por e-mail. Enviar de novo?'))return;
     try{$('rmMsg').textContent='Enviando o e-mail…';await rmMail(r,false);$('rmMsg').textContent='E-mail enviado para '+(RMMAIL.para||[]).join(', ')+'.'}catch(x){$('rmMsg').textContent='Não foi possível enviar: '+(x.message||x)}}
   // envio automático: RMP completo e assinado pelo app (solicitante + fiscal) depois de ligado o automático; um aparelho por vez (reserva no servidor)
   async function rmAuto(){const M=RMMAIL;if(RMAUTO||!M||!M.auto||!M.url||!(M.para||[]).length||!canRmp()||!window.RmpDB||!window.RmpDB.claimMail)return;
-    const l=rmpList().filter(r=>{const c=RMPC.get(r.id)||{},m=c.email||{},A=rmAss(c);return rmpOk(r)&&rmAssOk(c)&&m.st!=='enviado'&&m.st!=='enviando'&&!(m.st==='erro'&&Date.now()-(m.em||0)<3600000)&&(!M.desde||(A.fis&&A.fis.assinado_em>=M.desde))});
-    if(!l.length)return;RMAUTO=true;try{for(const r of l){let ok=false;try{ok=await window.RmpDB.claimMail(r.id)}catch(e){}if(!ok)continue;
+    const l=rmpList().filter(r=>{const c=RMPC.get(RK(r.id))||{},m=c.email||{},A=rmAss(c);return rmpOk(r)&&rmAssOk(c)&&m.st!=='enviado'&&m.st!=='enviando'&&!(m.st==='erro'&&Date.now()-(m.em||0)<3600000)&&(!M.desde||(A.fis&&A.fis.assinado_em>=M.desde))});
+    if(!l.length)return;RMAUTO=true;try{for(const r of l){let ok=false;try{ok=await window.RmpDB.claimMail(RK(r.id))}catch(e){}if(!ok)continue;
         try{await rmMail(r,true)}catch(x){try{await rmSave(r,{email:{st:'erro',em:Date.now(),erro:String(x.message||x).slice(0,200)}})}catch(e){}}}}finally{RMAUTO=false}}
   const RM_GS=`// Localizador de Estacas – envio dos RMPs por e-mail (Google Apps Script, na conta Gmail que vai enviar)
 // 1) script.google.com > Novo projeto > apague o conteúdo e cole este código > Salvar.
@@ -9296,7 +9302,7 @@ function doGet(){return ContentService.createTextOutput('Envio de RMP ativo.')}`
     $('rmMt').onclick=async()=>{const o=rd(),mm=$('rmMm');const keep=RMMAIL;RMMAIL=Object.assign({},RMMAIL||{},o);try{mm.textContent='Enviando o teste…';const j=await rmPost({assunto:'Teste – envio de RMP (Localizador de Estacas)',texto:'Teste do envio automático dos RMPs.',html:'<p>Teste do envio automático dos <b>RMPs</b> pelo Localizador de Estacas.</p>',anexos:[]});mm.textContent=`Teste enviado para ${o.para.join(', ')}.${j.cota!=null?' Cota restante hoje: '+j.cota+'.':''}`}
       catch(x){mm.textContent='O teste falhou: '+(x.message||x)}finally{RMMAIL=keep}};
     $('rmMg').onclick=()=>{(navigator.clipboard?navigator.clipboard.writeText(RM_GS):Promise.reject()).then(()=>{$('rmMm').textContent='Código do script copiado.'},()=>prompt('Copie o código do script:',RM_GS))}}
-  function rmRows(l){return l.map(r=>{const fl=rmpFalta(r),c=RMPC.get(r.id)||{},f=c.fotos||{};
+  function rmRows(l){return l.map(r=>{const fl=rmpFalta(r),c=RMPC.get(RK(r.id))||{},f=c.fotos||{};
     const a=c.arq||{},A=rmAss(c);const sg=x=>x?(x.status==='assinado'?'Assinado '+dt(x.assinado_em):x.status==='devolvido'?'Devolvido: '+(x.devolvido_motivo||''):'Pendente'):'';
     return [brD(r.data),blkOf(r),rodOf(r),val(r,'pista'),val(r,'faixa'),val(r,'ini'),val(r,'fim'),solProj(r),solExec(r),r.extProj!=null?Math.round(r.extProj*10)/10:'',Math.round(extOf(r)*10)/10,rmpTxt(r)||(semProj(r)?'Pano fora do projeto':''),eqOf(r),
       (c.tipos||[]).map(t=>RTIPO[t]||t).join(', '),(c.patologias||[]).join(', '),(f.patologia||[]).length,(f.espessura||[]).length,a.numero||'',a.motivacao||'',sg(A.sol),sg(A.fis),(f.assinado||[]).length?'Sim':'Não',rmMailSt(c),
@@ -9402,7 +9408,7 @@ function doGet(){return ContentService.createTextOutput('Envio de RMP ativo.')}`
     let rq;$('rmList').addEventListener('input',e=>{const t=e.target.closest('input[data-rcf]');if(!t)return;clearTimeout(rq);rq=setTimeout(()=>{RCF.f[t.dataset.rcf]=t.value;saveRCF();const k=t.dataset.rcf,pos=t.selectionStart;rmRender();const n=$('rmList').querySelector(`input[data-rcf="${k}"]`);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}},350)});$('rmXls').onclick=rmXls;
     {const t=new Date(),f=y=>`${y.getFullYear()}-${String(y.getMonth()+1).padStart(2,'0')}-${String(y.getDate()).padStart(2,'0')}`,s0=new Date(t);s0.setDate(t.getDate()-((t.getDay()+6)%7));if(!$('rmZde').value)$('rmZde').value=f(s0);if(!$('rmZate').value)$('rmZate').value=f(t)}
     $('rmZip').onclick=rmZip;$('rmZmail').onclick=async()=>{const de=$('rmZde').value,ate=$('rmZate').value,m=$('rmZmsg');if(!de||!ate||ate<de){m.textContent='Escolha o período (de / até).';return}
-      const l=rmpList().filter(r=>r.data>=de&&r.data<=ate&&rmpOk(r)&&((RMPC.get(r.id)||{}).email||{}).st!=='enviado');if(!l.length){m.textContent='Nenhum RMP concluído e ainda não enviado no período.';return}
+      const l=rmpList().filter(r=>r.data>=de&&r.data<=ate&&rmpOk(r)&&((RMPC.get(RK(r.id))||{}).email||{}).st!=='enviado');if(!l.length){m.textContent='Nenhum RMP concluído e ainda não enviado no período.';return}
       if(!confirm(`Enviar por e-mail ${l.length} RMP(s) concluído(s) do período (um e-mail por RMP)?`))return;let ok=0,er=[];for(const r of l){m.textContent=`Enviando ${ok+er.length+1} de ${l.length}…`;try{await rmMail(r,false);ok++}catch(x){er.push(x.message||x)}}
       m.textContent=`${ok} e-mail(s) enviado(s)${er.length?`; ${er.length} com erro (${er[0]})`:''}.`};
     rmMailLoad();
@@ -9413,14 +9419,14 @@ function doGet(){return ContentService.createTextOutput('Envio de RMP ativo.')}`
   if(window.RmpDB&&!(window.RdoDB&&window.RdoDB.pesSubscribe)&&window.RmpDB.pesSubscribe)window.RmpDB.pesSubscribe(l=>{if(!l)return;PES=l;rmRender()});
   if(window.RmpDB&&window.RmpDB.mailCfg)setTimeout(()=>{if(!RMMAIL)rmMailLoad().catch(()=>{})},4000);
   Router.onInit('rmp',rmInit);on('page',p=>{if(p==='rmp'){rmCorteLoad();rmRender()}});on('prod',()=>setTimeout(rmAutoAll,100));on('prod',()=>rmRender());
-  function info(r){const [q,u]=qtOf(r);const pj=x=>x?`${x.code}${x.esp!=null?' · '+fmt(x.esp,x.esp%1?1:0)+' cm':''}`:'—';const c=RMPC.get(r.id)||{},nf=Object.values(c.fotos||{}).reduce((s,a)=>s+(a||[]).length,0);
+  function info(r){const [q,u]=qtOf(r);const pj=x=>x?`${x.code}${x.esp!=null?' · '+fmt(x.esp,x.esp%1?1:0)+' cm':''}`:'—';const c=RMPC.get(RK(r.id))||{},nf=Object.values(c.fotos||{}).reduce((s,a)=>s+(a||[]).length,0);
     return {pista:val(r,'pista'),faixa:val(r,'faixa'),ini:val(r,'ini'),fim:val(r,'fim'),exec:solExec(r),proj:pj(r.proj&&{code:r.proj.code,esp:r.proj.esp}),projAtual:r.proj&&r.projCur&&r.projCur.code!==r.proj.code?pj(r.projCur):'',rev:r.rev||'',
       ext:extOf(r),qt:u==='—'?'—':fmt(q,u==='und'?0:1)+' '+u,eq:eqOf(r),motivo:notaTxt(r),prim:r.prim?`${r.prim.fam}${r.prim.esp?' '+fmt(r.prim.esp*100,1)+' cm':''} em ${brD(r.prim.data)}`:'',
       rmpSim:r.cls==='projeto'&&r.rmp.length>0,rmp:r.cls!=='projeto'?'não se aplica':r.rmp.length?`Sim — ${esc(rmpTxt(r))} · ${rmpOk(r)?'<b style="color:#1E7A4C">completo ✓</b>':preCorte(r)?'antes da data de corte':'<b style="color:#C27A00">pendente</b>'}`:'Não',fotos:nf>0}}
-  async function fotosHtml(id){const c=RMPC.get(id)||{},f=c.fotos||{};const ids=[].concat(f.assinado||[],f.patologia||[],f.espessura||[]).slice(0,6);if(!ids.length)return '';
+  async function fotosHtml(id){const c=RMPC.get(RK(id))||{},f=c.fotos||{};const ids=[].concat(f.assinado||[],f.patologia||[],f.espessura||[]).slice(0,6);if(!ids.length)return '';
     const th=c.th||{};if(ids.every(i=>th[i]))return ids.map(i=>`<img src="${th[i]}" alt="Foto do RMP">`).join('');
     const ms=await Promise.all(ids.map(i=>th[i]?{data:th[i]}:rmMedia(i)));return ms.filter(Boolean).map(m=>`<img src="${m.data}" alt="Foto do RMP">`).join('')||'<small>fotos indisponíveis (sem internet?)</small>'}
-  function fotosRmp(id){const c=RMPC.get(id)||{},f=c.fotos||{},th=c.th||{};
+  function fotosRmp(id){const c=RMPC.get(RK(id))||{},f=c.fotos||{},th=c.th||{};
     return [['assinado','RMP · assinado',''],['patologia','RMP · patologia','antes'],['espessura','RMP · espessura','durante']].flatMap(([k,t,cl])=>(f[k]||[]).map(i=>({cls:cl,th:th[i]||'',cap:t,sub:'',load:()=>rmMedia(i).then(m=>m&&m.data)})))}
   setTimeout(initWatch,1200);
   return {info,fotosHtml,fotosRmp,rmpOk,rmpFalta,execRecs,idx,has,resolve,importBuffer,check,W,meta:()=>META,seg:()=>SEG,stat:()=>STAT};
