@@ -457,7 +457,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('infoModal').hid
 function saidasOf(p){const sd=LANES[p.L].side,out=[];for(let i=p.i0;i<=p.i1;i++)if(Data.saidaAt(sd,i))out.push(i);return sd==='D'?out.reverse():out}
 function openPano(id){const p=PANOS[id],L0=LANES[p.L],drn=L0.grp==='DRN';emit('select',{type:'pano',pano:p});
   let extra='';if(drn){const sa=saidasOf(p);extra=`<h4>Saídas de dreno neste trecho</h4>`+(sa.length?`<p style="margin:4px 0 0;font-weight:600">${sa.map(i=>R[i][0]).join(' · ')}</p>`:`<p class="note" style="margin:4px 0 0">Nenhuma saída marcada no R08 para este trecho.</p>`)}
-  openModal(`<div class="t1">${tagHtml(p.info)}<span class="chip">${SIDE[L0.side]}</span><span class="chip alt">${L0.name}</span></div><div class="t2">Pano ${p.tag} · ${p.info.desc}${p.info.esp?' '+p.info.esp:''}</div>`,dl(panoRows(p))+extra,'pano')}
+  openModal(`<div class="t1">${tagHtml(p.info)}<span class="chip">${SIDE[L0.side]}</span><span class="chip alt">${L0.name}</span></div><div class="t2">Pano ${p.tag} · ${p.info.desc}${p.info.esp?' '+p.info.esp:''}</div>`,dl(panoRows(p))+extra+(()=>{try{return Extra.execHtml(p)}catch(e){return ''}})(),'pano')}
 function openStation(i){emit('select',{type:'estaca',i});
   const rows=[0,1,2,3,4,5,6,7].map(L=>{const c=Data.codeAt(L,i);return `<tr><td>${laneName(LANES[L])}</td><td style="text-align:right">${c?tagHtml(Data.info(c),'sm'):'—'}</td></tr>`}).join('');
   const sd=[Data.saidaAt('C',i)?'crescente':null,Data.saidaAt('D',i)?'decrescente':null].filter(Boolean).join(' e ');
@@ -670,7 +670,7 @@ const Extra=(function(){
     const head=[o('pf_cls')?`<b>${esc(clsTxt(r))}</b>`:'',o('pf_data')?`Executado em: ${brD(r.data)}${haDias(r.data)}`:''].filter(Boolean).join(' · ');
     const loc=o('pf_loc')?`${esc(pi.pista)} · ${esc(pi.faixa)} · ${esc(pi.ini)} → ${esc(pi.fim)}`:'';
     const dl=[o('pf_exec')?`<dt>Executado</dt><dd>${esc(pi.exec)}</dd>`:'',
-      o('pf_proj')?`<dt>Solução de projeto</dt><dd>${esc(pi.proj)}${pi.rev?` <small>(revisão ${esc(pi.rev)})</small>`:''}</dd>${pi.projAtual&&pi.projAtual!==pi.proj?`<dt>Na revisão atual</dt><dd>${esc(pi.projAtual)} <small>(mudou com a revisão)</small></dd>`:''}`:'',
+      o('pf_proj')?`<dt>Solução de projeto</dt><dd>${esc(pi.proj)}${pi.rev?` <small>(revisão ${esc(pi.rev)})</small>`:''}</dd>${pi.projAtual&&pi.projAtual!==pi.proj?`<dt>Na revisão atual</dt><dd>${esc(pi.projAtual)} <small>(mudou com a revisão)</small></dd>`:''}`+panoDt(r):'',
       o('pf_dim')?`<dt>Dimensões</dt><dd>${f1(pi.ext,1)} m × ${f1(r.larg,2)} m${r.esp?` × ${f1(r.esp*100,1)} cm`:''}</dd>`:'',o('pf_qtd')?`<dt>Quantidade</dt><dd>${esc(pi.qt)}</dd>`:'',
       o('pf_eq')?`<dt>Equipe</dt><dd>${esc(pi.eq)}</dd>`:'',o('pf_rmp')?`<dt>RMP</dt><dd>${pi.rmp}</dd>`:'',o('pf_mot')&&pi.motivo?`<dt>Motivo</dt><dd>${esc(pi.motivo)}</dd>`:'',
       o('pf_prim')&&pi.prim?`<dt>1ª execução</dt><dd>${esc(pi.prim)}</dd>`:''].join('');
@@ -701,6 +701,27 @@ const Extra=(function(){
       :[['Projeto',CC.projeto],['TRO',CC.TRO],['Monitoramento',CC.Monitoramento],['Retrabalho',CC.retrabalho]].map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('');
     const nn=map.getContainer().querySelector('.mx-exn');if(nn)nn.textContent=`${L1.length} segmento(s) executado(s) no filtro.${fora?` ${fora} com estaca fora do trecho não aparece${fora>1?'m':''} no mapa (ver Produção executada).`:''}`}
   // "Ver fotos" da janela do segmento: fotos do RDO do dia + do RMP; o administrador vê também as sugeridas e pode validá-las
+  // vínculo projeto ↔ executado: calculado pela pista/faixa e pela sobreposição das estacas (não é gravado; muda junto se a planilha mudar)
+  const panosDe=r=>{if(r.extra||r.L==null||r.L<0||r.a==null||r.b==null)return [];const out=[];for(const p of PANOS){if(p.L!==r.L)continue;const x=Math.min(r.b,ODO[p.i1]+20)-Math.max(r.a,ODO[p.i0]);if(x>0.5)out.push({p,x})}return out.sort((u,v)=>u.p.i0-v.p.i0)};
+  const panoDt=r=>{if(r.extra)return `<dt>Pano</dt><dd>adicional (fora do projeto)</dd>`;const l=panosDe(r);if(!l.length)return '';
+    return `<dt>Pano${l.length>1?'s':''} de projeto</dt><dd>${l.map(({p})=>`<button type="button" class="mx-pn" data-vpano="${p.id}" title="Abrir a ficha do pano">${esc(p.tag)}</button>`).join('')}</dd>`};
+  const execDe=p=>{const P=window.PROD;if(!P||!P.has(OBK==='B4'?'B4':'B23'))return null;const pa=ODO[p.i0],pb=ODO[p.i1]+20;
+    return (P.resolve()[OBK]||[]).filter(r=>!r.extra&&r.L===p.L&&r.a!=null&&r.b!=null&&Math.min(r.b,pb)-Math.max(r.a,pa)>0.5).sort((u,v)=>String(u.data||'').localeCompare(String(v.data||''))||u.a-v.a)};
+  // ficha do pano de projeto: o que foi executado nele (data, solução, estacas) e atalho para as fotos de cada segmento
+  function execHtml(p){const l=execDe(p);if(!l)return '';const pa=ODO[p.i0],pb=ODO[p.i1]+20;
+    const iv=l.map(r=>[Math.max(r.a,pa),Math.min(r.b,pb)]).sort((u,v)=>u[0]-v[0]);let cob=0,e=-1e18;for(const [a,b] of iv){if(b<=e)continue;cob+=b-Math.max(a,e);e=b}
+    if(!l.length)return `<h4>Executado neste pano</h4><p class="note" style="margin:4px 0 0">Nenhum segmento executado neste pano na planilha de produção.</p>`;
+    return `<h4>Executado neste pano</h4><p style="margin:4px 0 0">${f1(cob,0)} m de ${f1(pb-pa,0)} m (${f1(Math.min(100,100*cob/(pb-pa)),0)}%) em ${l.length} segmento${l.length>1?'s':''}</p><ul class="pn-ex">${l.map(r=>{let pi={};try{pi=window.PROD.info(r)}catch(x){}
+      return `<li>${brD(r.data)} · ${esc(pi.exec||'')} · ${esc(pi.ini||'')} → ${esc(pi.fim||'')}${r.cls==='retrabalho'?' · retrabalho':''}${fOk('pf_fotos')?`<button type="button" data-vfx="${OBK}" data-rid="${esc(r.id)}">Ver fotos</button>`:''}</li>`}).join('')}</ul>`}
+  {const ib=$('imBody');if(ib)ib.addEventListener('click',e=>{const b=e.target.closest('[data-vfx]');if(!b||b.dataset.vfx!==OBK)return;
+    const r=window.PROD&&(window.PROD.resolve()[OBK]||[]).find(x=>x.id===b.dataset.rid);if(r){closeModal();vfAbrir(r)}})}
+  // cabeçalho da página de fotos: identificação do segmento e, se for de projeto, todos os dados do(s) pano(s) de projeto
+  function cabHtml(r){let pi;try{pi=window.PROD.info(r)}catch(e){return ''}
+    const rows=[['Segmento',esc(clsTxt(r)),1],['Pista',esc(pi.pista)],['Faixa',esc(pi.faixa)],['Estacas',`${esc(pi.ini)} → ${esc(pi.fim)}`,1],['Extensão',`${f1(pi.ext,1)} m`],
+      ['Solução executada',esc(pi.exec)],r.extra?null:['Solução de projeto',`${esc(pi.proj)}${pi.rev?` <small>(revisão ${esc(pi.rev)})</small>`:''}`],r.data?['Executado em',brD(r.data)]:null,pi.eq&&pi.eq!=='—'?['Equipe',esc(pi.eq)]:null,
+      r.extra?null:['RMP',pi.rmp],r.extra?['Pano','adicional (fora do projeto)']:null].filter(Boolean);
+    const l=panosDe(r);
+    return `<div class="vf-cab"><h4>Segmento executado</h4>${dl(rows)}${l.map(({p,x})=>`<details class="vf-pn"${l.length===1?' open':''}><summary>Pano de projeto ${esc(p.tag)} · ${esc(p.info.desc)}${p.info.esp?' '+esc(p.info.esp):''} <small>(${f1(x,0)} m deste segmento)</small></summary>${dl(panoRows(p))}</details>`).join('')}${!r.extra&&!l.length?'<p class="note" style="margin:6px 0 0">Nenhum pano de projeto nesta faixa e nestas estacas.</p>':''}</div>`}
   const VFD=OBK==='B4'?((window.__SRC_B4&&window.__SRC_B4.Data)||Data):Data;
   const vfPos=st=>{try{const k=VFD.parseKm(String(st).replace(',','.'));return k&&!k.err&&k.s!=null?k.s:null}catch(e){return null}};
   async function verFotos(box,r){const W=window.__segFotos,RI=r.rdoInfo,L0=LANES[r.L]||{};box.innerHTML='<small>carregando as fotos…</small>';
@@ -724,7 +745,7 @@ const Extra=(function(){
       if(t.dataset.vcls==='durante'&&!/DRN/.test(L0.grp||'')&&!t.dataset.vsub){c.querySelector('div').innerHTML=S.phs.map(x=>`<button type="button" data-vcls="durante" data-vsub="${esc(x)}">${esc(x)}</button>`).join('')+'<button type="button" data-vno="1">Cancelar</button>';c.querySelector('small').textContent='Qual etapa?';return}
       const cls=t.dataset.vcls,sub=t.dataset.vsub||'';c.innerHTML='<small>validando e anexando…</small>';
       try{await W.validar(S,it.g,cls,sub);toast('Foto validada: agora faz parte das fotos do RDO do dia.',5000);verFotos(box,r)}catch(x){c.innerHTML=`<small>Não foi possível validar: ${esc(x.message||x)}</small>`}}}
-  map.on('popupopen',e=>{const el=e.popup.getElement();if(!el||el.__vf)return;el.__vf=1;el.addEventListener('click',ev=>{const b=ev.target.closest('[data-vf]');if(!b)return;ev.stopPropagation();
+  map.on('popupopen',e=>{const el=e.popup.getElement();if(!el||el.__vf)return;el.__vf=1;el.addEventListener('click',ev=>{const pn=ev.target.closest('[data-vpano]');if(pn){ev.stopPropagation();try{map.closePopup()}catch(e){}openPano(+pn.dataset.vpano);return}const b=ev.target.closest('[data-vf]');if(!b)return;ev.stopPropagation();
     const r=window.PROD&&(window.PROD.resolve()[OBK]||[]).find(x=>x.id===b.dataset.vf);if(r)vfAbrir(r)})});
   // página das fotos do segmento: abre por cima do mapa (a janela do segmento fica leve, só com o botão); "Voltar" ou o voltar do celular fecha
   function vfAbrir(r){try{map.closePopup()}catch(e){}let pg=$('vfPg');
@@ -734,7 +755,7 @@ const Extra=(function(){
       pg.querySelector('[data-vfback]').onclick=()=>{if(history.state&&history.state.vfPg)history.back();else fechar()};
       window.addEventListener('popstate',()=>{if(!pg.hidden)fechar()})}
     let inf='';try{const pi=window.PROD.info(r);inf=`${esc(clsTxt(r))} · ${esc(pi.pista)} · ${esc(pi.faixa)} · ${esc(pi.ini)} → ${esc(pi.fim)}${r.data?` · executado em ${brD(r.data)}`:''}`}catch(e){}
-    pg.querySelector('.vf-inf').innerHTML=inf;pg.hidden=false;pg.scrollTop=0;
+    pg.querySelector('.vf-inf').innerHTML=inf+cabHtml(r);pg.hidden=false;pg.scrollTop=0;
     if(!(history.state&&history.state.vfPg)){try{history.pushState({vfPg:1},'',location.href)}catch(e){}}
     verFotos(pg.querySelector('.vf-body'),r)}
   // revisões
@@ -784,7 +805,7 @@ const Extra=(function(){
   if(window.VersDB)window.VersDB.subscribe(l=>{if(!l)return;VL=l;fillRev()});
   map.on('zoomend',()=>{drawExec();if(VM)drawRev()});(typeof __G!=='undefined'?__G.on:on)('prod',drawExec);
   (typeof __G!=='undefined'?__G.on:on)('page',p=>{if(p===PG)tryFoco()});setTimeout(tryFoco,300);
-  const api={drawExec,setRev,focus,n:()=>exL.getLayers().length,difs:()=>DIFS.length,rev:()=>revL.getLayers().length};window['__mx'+OBK]=api;return api})();
+  const api={drawExec,setRev,focus,execHtml,panosDe,n:()=>exL.getLayers().length,difs:()=>DIFS.length,rev:()=>revL.getLayers().length};window['__mx'+OBK]=api;return api})();
 setTimeout(()=>Extra.drawExec(),1500);
 if(Loc.st.lat!=null){map.setView([Loc.st.lat,Loc.st.lon],18);onPosition(Loc.st)}
 renderGps(Loc.gps);
@@ -1078,7 +1099,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('b4_infoModal').
 function saidasOf(p){const sd=LANES[p.L].side,out=[];for(let i=p.i0;i<=p.i1;i++)if(Data.saidaAt(sd,i))out.push(i);return sd==='D'?out.reverse():out}
 function openPano(id){const p=PANOS[id],L0=LANES[p.L],drn=L0.grp==='DRN';emit('select',{type:'pano',pano:p});
   let extra='';if(drn){const sa=saidasOf(p);extra=`<h4>Saídas de dreno neste trecho</h4>`+(sa.length?`<p style="margin:4px 0 0;font-weight:600">${sa.map(i=>R[i][0]).join(' · ')}</p>`:`<p class="note" style="margin:4px 0 0">Nenhuma saída marcada no unifilar para este trecho.</p>`)}
-  openModal(`<div class="t1">${tagHtml(p.info)}<span class="chip">${SIDE[L0.side]}</span><span class="chip alt">${L0.name}</span></div><div class="t2">Pano ${p.tag} · ${p.info.desc}${p.info.esp?' '+p.info.esp:''}</div>`,dl(panoRows(p))+extra,'pano')}
+  openModal(`<div class="t1">${tagHtml(p.info)}<span class="chip">${SIDE[L0.side]}</span><span class="chip alt">${L0.name}</span></div><div class="t2">Pano ${p.tag} · ${p.info.desc}${p.info.esp?' '+p.info.esp:''}</div>`,dl(panoRows(p))+extra+(()=>{try{return Extra.execHtml(p)}catch(e){return ''}})(),'pano')}
 function openStation(i){emit('select',{type:'estaca',i});
   const rows=[0,1,2,3,4,5,6,7].map(L=>{const c=Data.codeAt(L,i);return `<tr><td>${laneName(LANES[L])}</td><td style="text-align:right">${c?tagHtml(Data.info(c),'sm'):'—'}</td></tr>`}).join('');
   const sd=[Data.saidaAt('C',i)?'crescente':null,Data.saidaAt('D',i)?'decrescente':null].filter(Boolean).join(' e ');
@@ -1291,7 +1312,7 @@ const Extra=(function(){
     const head=[o('pf_cls')?`<b>${esc(clsTxt(r))}</b>`:'',o('pf_data')?`Executado em: ${brD(r.data)}${haDias(r.data)}`:''].filter(Boolean).join(' · ');
     const loc=o('pf_loc')?`${esc(pi.pista)} · ${esc(pi.faixa)} · ${esc(pi.ini)} → ${esc(pi.fim)}`:'';
     const dl=[o('pf_exec')?`<dt>Executado</dt><dd>${esc(pi.exec)}</dd>`:'',
-      o('pf_proj')?`<dt>Solução de projeto</dt><dd>${esc(pi.proj)}${pi.rev?` <small>(revisão ${esc(pi.rev)})</small>`:''}</dd>${pi.projAtual&&pi.projAtual!==pi.proj?`<dt>Na revisão atual</dt><dd>${esc(pi.projAtual)} <small>(mudou com a revisão)</small></dd>`:''}`:'',
+      o('pf_proj')?`<dt>Solução de projeto</dt><dd>${esc(pi.proj)}${pi.rev?` <small>(revisão ${esc(pi.rev)})</small>`:''}</dd>${pi.projAtual&&pi.projAtual!==pi.proj?`<dt>Na revisão atual</dt><dd>${esc(pi.projAtual)} <small>(mudou com a revisão)</small></dd>`:''}`+panoDt(r):'',
       o('pf_dim')?`<dt>Dimensões</dt><dd>${f1(pi.ext,1)} m × ${f1(r.larg,2)} m${r.esp?` × ${f1(r.esp*100,1)} cm`:''}</dd>`:'',o('pf_qtd')?`<dt>Quantidade</dt><dd>${esc(pi.qt)}</dd>`:'',
       o('pf_eq')?`<dt>Equipe</dt><dd>${esc(pi.eq)}</dd>`:'',o('pf_rmp')?`<dt>RMP</dt><dd>${pi.rmp}</dd>`:'',o('pf_mot')&&pi.motivo?`<dt>Motivo</dt><dd>${esc(pi.motivo)}</dd>`:'',
       o('pf_prim')&&pi.prim?`<dt>1ª execução</dt><dd>${esc(pi.prim)}</dd>`:''].join('');
@@ -1322,6 +1343,27 @@ const Extra=(function(){
       :[['Projeto',CC.projeto],['TRO',CC.TRO],['Monitoramento',CC.Monitoramento],['Retrabalho',CC.retrabalho]].map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('');
     const nn=map.getContainer().querySelector('.mx-exn');if(nn)nn.textContent=`${L1.length} segmento(s) executado(s) no filtro.${fora?` ${fora} com estaca fora do trecho não aparece${fora>1?'m':''} no mapa (ver Produção executada).`:''}`}
   // "Ver fotos" da janela do segmento: fotos do RDO do dia + do RMP; o administrador vê também as sugeridas e pode validá-las
+  // vínculo projeto ↔ executado: calculado pela pista/faixa e pela sobreposição das estacas (não é gravado; muda junto se a planilha mudar)
+  const panosDe=r=>{if(r.extra||r.L==null||r.L<0||r.a==null||r.b==null)return [];const out=[];for(const p of PANOS){if(p.L!==r.L)continue;const x=Math.min(r.b,ODO[p.i1]+20)-Math.max(r.a,ODO[p.i0]);if(x>0.5)out.push({p,x})}return out.sort((u,v)=>u.p.i0-v.p.i0)};
+  const panoDt=r=>{if(r.extra)return `<dt>Pano</dt><dd>adicional (fora do projeto)</dd>`;const l=panosDe(r);if(!l.length)return '';
+    return `<dt>Pano${l.length>1?'s':''} de projeto</dt><dd>${l.map(({p})=>`<button type="button" class="mx-pn" data-vpano="${p.id}" title="Abrir a ficha do pano">${esc(p.tag)}</button>`).join('')}</dd>`};
+  const execDe=p=>{const P=window.PROD;if(!P||!P.has(OBK==='B4'?'B4':'B23'))return null;const pa=ODO[p.i0],pb=ODO[p.i1]+20;
+    return (P.resolve()[OBK]||[]).filter(r=>!r.extra&&r.L===p.L&&r.a!=null&&r.b!=null&&Math.min(r.b,pb)-Math.max(r.a,pa)>0.5).sort((u,v)=>String(u.data||'').localeCompare(String(v.data||''))||u.a-v.a)};
+  // ficha do pano de projeto: o que foi executado nele (data, solução, estacas) e atalho para as fotos de cada segmento
+  function execHtml(p){const l=execDe(p);if(!l)return '';const pa=ODO[p.i0],pb=ODO[p.i1]+20;
+    const iv=l.map(r=>[Math.max(r.a,pa),Math.min(r.b,pb)]).sort((u,v)=>u[0]-v[0]);let cob=0,e=-1e18;for(const [a,b] of iv){if(b<=e)continue;cob+=b-Math.max(a,e);e=b}
+    if(!l.length)return `<h4>Executado neste pano</h4><p class="note" style="margin:4px 0 0">Nenhum segmento executado neste pano na planilha de produção.</p>`;
+    return `<h4>Executado neste pano</h4><p style="margin:4px 0 0">${f1(cob,0)} m de ${f1(pb-pa,0)} m (${f1(Math.min(100,100*cob/(pb-pa)),0)}%) em ${l.length} segmento${l.length>1?'s':''}</p><ul class="pn-ex">${l.map(r=>{let pi={};try{pi=window.PROD.info(r)}catch(x){}
+      return `<li>${brD(r.data)} · ${esc(pi.exec||'')} · ${esc(pi.ini||'')} → ${esc(pi.fim||'')}${r.cls==='retrabalho'?' · retrabalho':''}${fOk('pf_fotos')?`<button type="button" data-vfx="${OBK}" data-rid="${esc(r.id)}">Ver fotos</button>`:''}</li>`}).join('')}</ul>`}
+  {const ib=$('b4_imBody');if(ib)ib.addEventListener('click',e=>{const b=e.target.closest('[data-vfx]');if(!b||b.dataset.vfx!==OBK)return;
+    const r=window.PROD&&(window.PROD.resolve()[OBK]||[]).find(x=>x.id===b.dataset.rid);if(r){closeModal();vfAbrir(r)}})}
+  // cabeçalho da página de fotos: identificação do segmento e, se for de projeto, todos os dados do(s) pano(s) de projeto
+  function cabHtml(r){let pi;try{pi=window.PROD.info(r)}catch(e){return ''}
+    const rows=[['Segmento',esc(clsTxt(r)),1],['Pista',esc(pi.pista)],['Faixa',esc(pi.faixa)],['Estacas',`${esc(pi.ini)} → ${esc(pi.fim)}`,1],['Extensão',`${f1(pi.ext,1)} m`],
+      ['Solução executada',esc(pi.exec)],r.extra?null:['Solução de projeto',`${esc(pi.proj)}${pi.rev?` <small>(revisão ${esc(pi.rev)})</small>`:''}`],r.data?['Executado em',brD(r.data)]:null,pi.eq&&pi.eq!=='—'?['Equipe',esc(pi.eq)]:null,
+      r.extra?null:['RMP',pi.rmp],r.extra?['Pano','adicional (fora do projeto)']:null].filter(Boolean);
+    const l=panosDe(r);
+    return `<div class="vf-cab"><h4>Segmento executado</h4>${dl(rows)}${l.map(({p,x})=>`<details class="vf-pn"${l.length===1?' open':''}><summary>Pano de projeto ${esc(p.tag)} · ${esc(p.info.desc)}${p.info.esp?' '+esc(p.info.esp):''} <small>(${f1(x,0)} m deste segmento)</small></summary>${dl(panoRows(p))}</details>`).join('')}${!r.extra&&!l.length?'<p class="note" style="margin:6px 0 0">Nenhum pano de projeto nesta faixa e nestas estacas.</p>':''}</div>`}
   const VFD=OBK==='B4'?((window.__SRC_B4&&window.__SRC_B4.Data)||Data):Data;
   const vfPos=st=>{try{const k=VFD.parseKm(String(st).replace(',','.'));return k&&!k.err&&k.s!=null?k.s:null}catch(e){return null}};
   async function verFotos(box,r){const W=window.__segFotos,RI=r.rdoInfo,L0=LANES[r.L]||{};box.innerHTML='<small>carregando as fotos…</small>';
@@ -1345,7 +1387,7 @@ const Extra=(function(){
       if(t.dataset.vcls==='durante'&&!/DRN/.test(L0.grp||'')&&!t.dataset.vsub){c.querySelector('div').innerHTML=S.phs.map(x=>`<button type="button" data-vcls="durante" data-vsub="${esc(x)}">${esc(x)}</button>`).join('')+'<button type="button" data-vno="1">Cancelar</button>';c.querySelector('small').textContent='Qual etapa?';return}
       const cls=t.dataset.vcls,sub=t.dataset.vsub||'';c.innerHTML='<small>validando e anexando…</small>';
       try{await W.validar(S,it.g,cls,sub);toast('Foto validada: agora faz parte das fotos do RDO do dia.',5000);verFotos(box,r)}catch(x){c.innerHTML=`<small>Não foi possível validar: ${esc(x.message||x)}</small>`}}}
-  map.on('popupopen',e=>{const el=e.popup.getElement();if(!el||el.__vf)return;el.__vf=1;el.addEventListener('click',ev=>{const b=ev.target.closest('[data-vf]');if(!b)return;ev.stopPropagation();
+  map.on('popupopen',e=>{const el=e.popup.getElement();if(!el||el.__vf)return;el.__vf=1;el.addEventListener('click',ev=>{const pn=ev.target.closest('[data-vpano]');if(pn){ev.stopPropagation();try{map.closePopup()}catch(e){}openPano(+pn.dataset.vpano);return}const b=ev.target.closest('[data-vf]');if(!b)return;ev.stopPropagation();
     const r=window.PROD&&(window.PROD.resolve()[OBK]||[]).find(x=>x.id===b.dataset.vf);if(r)vfAbrir(r)})});
   // página das fotos do segmento: abre por cima do mapa (a janela do segmento fica leve, só com o botão); "Voltar" ou o voltar do celular fecha
   function vfAbrir(r){try{map.closePopup()}catch(e){}let pg=$('vfPg');
@@ -1355,7 +1397,7 @@ const Extra=(function(){
       pg.querySelector('[data-vfback]').onclick=()=>{if(history.state&&history.state.vfPg)history.back();else fechar()};
       window.addEventListener('popstate',()=>{if(!pg.hidden)fechar()})}
     let inf='';try{const pi=window.PROD.info(r);inf=`${esc(clsTxt(r))} · ${esc(pi.pista)} · ${esc(pi.faixa)} · ${esc(pi.ini)} → ${esc(pi.fim)}${r.data?` · executado em ${brD(r.data)}`:''}`}catch(e){}
-    pg.querySelector('.vf-inf').innerHTML=inf;pg.hidden=false;pg.scrollTop=0;
+    pg.querySelector('.vf-inf').innerHTML=inf+cabHtml(r);pg.hidden=false;pg.scrollTop=0;
     if(!(history.state&&history.state.vfPg)){try{history.pushState({vfPg:1},'',location.href)}catch(e){}}
     verFotos(pg.querySelector('.vf-body'),r)}
   // revisões
@@ -1405,7 +1447,7 @@ const Extra=(function(){
   if(window.VersDB)window.VersDB.subscribe(l=>{if(!l)return;VL=l;fillRev()});
   map.on('zoomend',()=>{drawExec();if(VM)drawRev()});(typeof __G!=='undefined'?__G.on:on)('prod',drawExec);
   (typeof __G!=='undefined'?__G.on:on)('page',p=>{if(p===PG)tryFoco()});setTimeout(tryFoco,300);
-  const api={drawExec,setRev,focus,n:()=>exL.getLayers().length,difs:()=>DIFS.length,rev:()=>revL.getLayers().length};window['__mx'+OBK]=api;return api})();
+  const api={drawExec,setRev,focus,execHtml,panosDe,n:()=>exL.getLayers().length,difs:()=>DIFS.length,rev:()=>revL.getLayers().length};window['__mx'+OBK]=api;return api})();
 setTimeout(()=>Extra.drawExec(),1500);
 if(Loc.st.lat!=null){map.setView([Loc.st.lat,Loc.st.lon],18);onPosition(Loc.st)}
 renderGps(Loc.gps);
@@ -7948,7 +7990,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='13/12/2026 23:01';
+  const CUR_VER='13/12/2026 23:03';
   // versão publicada no servidor (null sem internet); atualizar = baixa a versão nova e recarrega o app
   async function verPub(){if(location.protocol!=='https:')return null;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);return m?m[1].trim():null}catch(e){return null}}
   async function atualizarApp(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='tiles277').map(k=>caches.delete(k)))}catch(e){}location.reload()}
