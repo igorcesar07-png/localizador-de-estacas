@@ -422,7 +422,7 @@ onAuthStateChanged(auth,async user=>{
     }
     if(isAdm||prd.view||ppv.view){
       // controle das placas dos caminhões (página própria, fora do RDO): placas fixas por equipe, placas cadastradas e marcação por dia (1, 0,5 ou 0)
-      {const podeMarcar=isAdm||!!(perms.rdo&&perms.rdo.create);
+      {const podeMarcar=isAdm||!!(perms.rdo&&perms.rdo.create),nome=(ud&&ud.name)||user.displayName||user.email;
       window.PlacasDB={adm:isAdm,marca:podeMarcar,me:{email:user.email,nome},
         fixas:cb=>onSnapshot(doc(db,'placas_cfg','fixas'),s=>cb(s.exists()?(s.data().m||{}):{}),e=>cb({},e)),
         setFixas:(slug,l)=>isAdm?track(setDoc(doc(db,'placas_cfg','fixas'),{m:{[slug]:l.slice(0,40)},by:user.email,em:Date.now()},{merge:true})):Promise.reject(new Error('só o administrador')),
