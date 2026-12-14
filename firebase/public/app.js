@@ -5209,20 +5209,35 @@ const PROD=(function(){
   const EQ_CURTO=e=>String(e).replace(/^Equipe de Dreno /,'Dreno ').replace(/^Equipe Pavimentação /,'Pav. ');
   const eqOf=r=>(r.notas&&r.notas[0]&&r.notas[0].eq)||eqPlan(r.equipe)||r.equipe||'—';
   // RDO validado → segmentos no mesmo formato da planilha de produção (origem "RDO"); o programado vai junto para comparação
+  // identificação estável do segmento do RDO: quando um RDO devolvido é reenviado, o envio novo substitui o antigo (substitui:[…]) e ganha outro id;
+  // o segmento continua com a identificação do PRIMEIRO envio em que apareceu (mesmo sid), para que o Controle de RMPs (fotos, arquivo, assinaturas),
+  // os motivos e o resto do que foi feito nele não fiquem presos ao envio antigo. Se só o id do envio novo tiver registro de RMP, vale esse.
+  function segRoot(e,sid,n){if(!e||(n|0)>20)return [e,sid];const L=window.__RDOS||[];
+    // o mesmo segmento no envio antigo: pelo sid; se o sid mudou, pela mesma estaca inicial, lado e faixa (pano) ou estaca inicial e lado (dreno)
+    const g0=(e.segs||[]).find(g=>g.sid===sid),d0=(e.drn||[]).find(d=>d.sid===sid||String(sid).startsWith(d.sid+'-s')),suf=d0&&d0.sid!==sid?String(sid).slice(d0.sid.length):'';
+    const acha=x=>{if((x.segs||[]).some(g=>g.sid===sid)||(x.drn||[]).some(d=>d.sid===sid||String(sid).startsWith(d.sid+'-s')))return sid;
+      if(g0){const m=(x.segs||[]).filter(g=>g.ini===g0.ini&&g.side===g0.side&&g.lane===g0.lane);if(m.length===1)return m[0].sid}
+      if(d0){const m=(x.drn||[]).filter(d=>d.ini===d0.ini&&d.side===d0.side);if(m.length===1)return m[0].sid+suf}return null};
+    for(const id of e.substitui||[]){const o=L.find(x=>x.id===id);const s2=o&&acha(o);if(s2)return segRoot(o,s2,(n|0)+1)}return [e,sid]}
+  const ridEnv=(eid,sid)=>'RDO-'+String(eid).slice(-12)+'-'+sid;
+  function segRid(e,sid){const nv=ridEnv(e.id,sid),[o,s0]=segRoot(e,sid),r0=ridEnv(o.id,s0);if(r0===nv)return nv;
+    let tem=x=>false;try{tem=x=>RMPC.has(x)}catch(x){}return !tem(r0)&&tem(nv)?nv:r0}
+  window.__segRid=segRid;
   function rdoValSegs(k){const src=srcOf(k);if(!src)return [];const out=[];const st=nm=>{const m=String(nm||'').match(/^(\d+)\+(\d+(?:[.,]\d+)?)$/);return m?+m[1]*1000+parseFloat(m[2].replace(',','.')):null};
-    for(const e of (window.__RDOS||[])){if(e.status!=='validado'||(e.obra==='BR-373'?'B4':'B23')!==k)continue;const EX=new Set(e.excl||[]);for(const sg of (e.segs||[])){if(EX.has(sg.sid))continue;const A=src.Data.parseKm(String(sg.ini).replace(',','.'));if(A.err)continue;
+    const SUB=new Set();for(const e of (window.__RDOS||[]))for(const x of e.substitui||[])SUB.add(x);
+    for(const e of (window.__RDOS||[])){if(e.status!=='validado'||SUB.has(e.id)||(e.obra==='BR-373'?'B4':'B23')!==k)continue;const EX=new Set(e.excl||[]);for(const sg of (e.segs||[])){if(EX.has(sg.sid))continue;const A=src.Data.parseKm(String(sg.ini).replace(',','.'));if(A.err)continue;
       const fimN=src.Data.nameAt(sg.side==='D'?A.s-sg.len:A.s+sg.len),cm=(sg.e||0)*100;
-      out.push({id:'RDO-'+String(e.id).slice(-12)+'-'+sg.sid,aba:k,lin:[],data:e.data,equipe:e.equipe||'',serial:'',side:sg.side,faixa:sg.lane===1?'FX 1':sg.lane===2?'FX 2':'ACOSTAMENTO',local:'',bloco:null,
+      out.push({id:segRid(e,sg.sid),aba:k,lin:[],data:e.data,equipe:e.equipe||'',serial:'',side:sg.side,faixa:sg.lane===1?'FX 1':sg.lane===2?'FX 2':'ACOSTAMENTO',local:'',bloco:null,
         kmIni:st(sg.ini),kmFim:st(fimN),comp:sg.len,larg:sg.w,esp:sg.e,solAdot:sg.sol||'',solApl:'',fam:cm<6?'FS':cm<8?'FF':'FE',tipo:'',obs:sg.obs||'',mun:'',usina:'',dens:[],serv:[],q:{t:sg.t},is:[],pontual:false,
         origem:'RDO',rdoInfo:{envio:e.id,sid:sg.sid,por:e.validado_por||'',em:e.validado_em||null,prog:sg.prog||null,mot:sg.mot||'',ep:sg.ep!=null?sg.ep:null,tag:sg.tag||'',ini:sg.ini,fim:fimN,add:!!(sg.rmp&&sg.rmp.add)}})}
       // RDO de dreno: dreno longitudinal (DR/DP, metros) e saídas (pontuais, como na planilha); profundidade em esp (0,60 / 1,40 m)
       for(const d of (e.drn||[])){if(EX.has(d.sid))continue;const A=src.Data.parseKm(String(d.ini).replace(',','.'));if(A.err)continue;
         const fimN=d.fim||src.Data.nameAt(d.side==='D'?A.s-d.len:A.s+d.len),base={aba:k,lin:[],data:e.data,equipe:e.equipe||'',serial:d.ser||'',side:d.side,faixa:'DRENO',local:'',bloco:null,mun:'',usina:'',dens:[],serv:[],is:[],tipo:'',solApl:'',origem:'RDO'};
         const ri=(sid,x)=>Object.assign({envio:e.id,sid,por:e.validado_por||'',em:e.validado_em||null,tag:d.tag||'',dreno:true},x);
-        out.push(Object.assign({},base,{id:'RDO-'+String(e.id).slice(-12)+'-'+d.sid,kmIni:st(d.ini),kmFim:st(fimN),comp:d.len,larg:d.larg,esp:d.prof,solAdot:d.tipo,fam:d.tipo==='DP'?'DP':'DR',obs:d.obs||'',q:{m:d.len},pontual:false,
+        out.push(Object.assign({},base,{id:segRid(e,d.sid),kmIni:st(d.ini),kmFim:st(fimN),comp:d.len,larg:d.larg,esp:d.prof,solAdot:d.tipo,fam:d.tipo==='DP'?'DP':'DR',obs:d.obs||'',q:{m:d.len},pontual:false,
           rdoInfo:ri(d.sid,{prog:d.prog||null,ini:d.ini,fim:fimN,add:!!d.adic})}));
         (d.sai||[]).forEach((x,j)=>{const sid=d.sid+'-s'+(j+1);if(EX.has(sid))return;const km=st(x.est);if(km==null)return;
-          out.push(Object.assign({},base,{id:'RDO-'+String(e.id).slice(-12)+'-'+sid,serial:'',kmIni:km,kmFim:km,comp:x.comp,larg:x.larg,esp:d.prof,solAdot:d.tipo,fam:'SAIDA',obs:`Saída do dreno ${d.ini} (${d.tipo==='DP'?'profundo':'raso'})`,q:{un:1,m:x.comp},pontual:true,
+          out.push(Object.assign({},base,{id:segRid(e,sid),serial:'',kmIni:km,kmFim:km,comp:x.comp,larg:x.larg,esp:d.prof,solAdot:d.tipo,fam:'SAIDA',obs:`Saída do dreno ${d.ini} (${d.tipo==='DP'?'profundo':'raso'})`,q:{un:1,m:x.comp},pontual:true,
             rdoInfo:ri(sid,{ini:x.est,fim:x.est,saida:true})}))})}}
     return out}
   function resolve(){if(RES)return RES;const out={B23:[],B4:[],all:[]};
@@ -5732,16 +5747,16 @@ const PROD=(function(){
   // (registro, motivo e fotos). Para voltar, o segmento tem de ser lançado de novo no RDO. Fica só o registro de quem excluiu e quando.
   async function rdoExclSeg(eid,sid){const e=(window.__RDOS||[]).find(x=>x.id===eid);if(!e||!window.RdoDB||!window.RdoDB.delSeg)return;const g=(e.segs||[]).find(x=>x.sid===sid);if(!g)return;
     const fim=(()=>{try{const src=srcOf(e.obra==='BR-373'?'B4':'B23');const A=src.Data.parseKm(String(g.ini).replace(',','.'));return src.Data.nameAt(g.side==='D'?A.s-g.len:A.s+g.len)}catch(x){return ''}})();const seg=`${g.ini}${fim?' → '+fim:''}`;
-    const rid='RDO-'+String(e.id).slice(-12)+'-'+sid,reg=RMPC.get(rid),mids=reg?Object.values(reg.fotos||{}).flat().filter(Boolean):[],temNota=!!NOTAS[rid];
+    const subst=(window.__RDOS||[]).some(x=>(x.substitui||[]).includes(e.id)),rid=segRid(e,sid),reg=RMPC.get(rid),mids=reg?Object.values(reg.fotos||{}).flat().filter(Boolean):[],temNota=!!NOTAS[rid];
     if(!confirm(`Excluir DEFINITIVAMENTE o segmento ${seg} (${fmt(g.len,1)} m, ${fmt(g.t,2)} t) do RDO de ${brD(e.data)}?\n\nEle sai do RDO, da Produção executada, da Calculadora, do mapa${reg||temNota?' e do Controle de RMPs (motivo'+(mids.length?' e '+mids.length+' foto(s)':'')+')':' e do Controle de RMPs'}. Não dá para desfazer: para voltar, o segmento tem de ser lançado de novo no RDO.`))return;
     if((e.segs||[]).length===1&&window.RdoDB.delEnvio){const i=RDOS.indexOf(e);if(i>=0)RDOS.splice(i,1);window.__RDOS=RDOS;RES=null;render();rdRender();emit('prod',1);
       try{await window.RdoDB.delEnvio(e.id)}catch(x){if(i>=0)RDOS.splice(i,0,e);RES=null;render();rdRender();alert('Não foi possível excluir: '+(x.message||x));return}
-      await rdoLimpa([rid]);RES=null;render();rdRender();rmRender();return}
+      if(!subst)await rdoLimpa([rid]);RES=null;render();rdRender();rmRender();return}
     const old={segs:e.segs,t:e.t,excl:e.excl,excl_hist:e.excl_hist};const segs=(e.segs||[]).filter(x=>x.sid!==sid),t=Math.round(segs.reduce((a,x)=>a+(+x.t||0),0)*100)/100;
     const hist=[...(e.excl_hist||[]),{sid,acao:'excluir_definitivo',em:Date.now(),seg,len:g.len,t:g.t}],excl=(e.excl||[]).filter(x=>x!==sid);
     Object.assign(e,{segs,t,excl,excl_hist:hist});RES=null;render();rdRender();emit('prod',1);
     try{await window.RdoDB.delSeg(e.id,{segs,t,excl,excl_hist:hist})}catch(x){Object.assign(e,old);RES=null;render();rdRender();alert('Não foi possível excluir: '+(x.message||x));return}
-    await rdoLimpa([rid]);RES=null;render();rdRender();rmRender()}
+    if(!subst)await rdoLimpa([rid]);RES=null;render();rdRender();rmRender()}
   // Controle de RMPs (registro, motivo e fotos) e motivo da Produção executada dos segmentos apagados
   async function rdoLimpa(rids){const err=[];
     for(const rid of rids){const reg=RMPC.get(rid);if(!reg||!window.RmpDB||!window.RmpDB.delReg)continue;const mids=Object.values(reg.fotos||{}).flat().filter(Boolean);
@@ -5750,12 +5765,12 @@ const PROD=(function(){
     if(err.length)alert('Os segmentos foram excluídos, mas parte do Controle de RMPs/motivos não pôde ser apagada: '+err[0])}
   // exclusão DEFINITIVA do RDO inteiro (envio + arquivo original): todos os segmentos saem da produção, da Calculadora, do mapa e do Controle de RMPs
   async function rdoDelEnvio(eid){const e=(window.__RDOS||[]).find(x=>x.id===eid);if(!e||!window.RdoDB||!window.RdoDB.delEnvio)return;const sg=e.segs||[];
-    const rids=sg.map(g=>'RDO-'+String(e.id).slice(-12)+'-'+g.sid),nReg=rids.filter(r=>RMPC.has(r)).length;
+    const rids=sg.map(g=>segRid(e,g.sid)),nReg=rids.filter(r=>RMPC.has(r)).length;
     if(!confirm(`Excluir DEFINITIVAMENTE o RDO de ${brD(e.data)} · ${e.obra} · ${EQ_CURTO(e.equipe||'')} (${e.status||'aguardando'})?\n\n${sg.length} segmento(s), ${fmt(e.t||0,1)} t. Todos saem da Produção executada, da Calculadora, do mapa${nReg?` e do Controle de RMPs (${nReg} registro(s) com motivo/fotos)`:' e do Controle de RMPs'}. Não dá para desfazer: para voltar, o RDO tem de ser lançado e enviado de novo.`))return;
     const i=RDOS.indexOf(e);if(i>=0)RDOS.splice(i,1);window.__RDOS=RDOS;RES=null;render();rdRender();emit('prod',1);
     try{await window.RdoDB.delEnvio(e.id)}catch(x){if(i>=0)RDOS.splice(i,0,e);RES=null;render();rdRender();alert('Não foi possível excluir o RDO: '+(x.message||x));return}
     try{if(e.ass&&window.RdoDB.assDel)await window.RdoDB.assDel(Object.values(e.ass),e.pdf,e.arq)}catch(x){}
-    await rdoLimpa(rids);RES=null;render();rdRender();rmRender()}
+    if(!(window.__RDOS||[]).some(x=>(x.substitui||[]).includes(e.id)))await rdoLimpa(rids);RES=null;render();rdRender();rmRender()}
   // estaca do RDO ("236+300") → posição (m) na base da obra; fim pelo comprimento no sentido
   // serial do Kartado do segmento do RDO: o digitado/da programação; senão, o único apontamento compatível (mesma regra da Calculadora)
   function serOf(f,job){if(f.serial)return String(f.serial);try{const k=(job||CM.job)==='BR373'?'B4':'B23',src=srcOf(k);if(!src||!window.__serialAt)return '';const A=src.Data.parseKm(String(f.start||''));if(A.err)return '';
@@ -6945,7 +6960,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       store.set('rdoResp',{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||'',usina:RL.usina,projeto:RL.projeto,massa:RL.massa});
       // RMP preenchido no card (tipo, patologia e fotos) → Controle de RMPs, no id do segmento da Produção executada
       if(window.RdoDB.rmpReg)for(const f of ex){if(!f.rmp)continue;const c=rmpC(f);
-        const rid='RDO-'+String(id).slice(-12)+'-'+f.id;
+        const rid=segRid({id,substitui:(RE&&RE.substitui)||[],segs:sum.segs},f.id);
         Promise.resolve(window.RdoDB.rmpReg({id:rid,seg:rid,k:CM.job==='BR373'?'B4':'B23',data:CM.date||'',origem:'RDO',tipos:rmpTipos(f).slice(0,3),patologias:c.patologias.slice(0,10),fotos:{patologia:c.fotos.patologia,espessura:c.fotos.espessura,assinado:[]},th:c.th}))
           .catch(x=>toast(`O RMP do pano ${f.start} não foi registrado no Controle de RMPs: ${x.message||x}`,7000))}
       relSnap();for(const f of ex){f.envio={id,st:'aguardando'};delete f.devolvido;delete f.devEnv}if(!CM.rid)CM.rel=Object.assign(relNew(),{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||'',usina:RL.usina,projeto:RL.projeto,massa:RL.massa});cmStore();cmRender();
@@ -7421,7 +7436,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
   const corteTit=()=>`RMP anterior à data de corte do controle (${brD(RMCORTE)}): fora das pendências`;
   function rmCorteLoad(){if(window.RmpDB&&window.RmpDB.cfg)window.RmpDB.cfg().then(c=>{const v=c&&typeof c.corte==='string'?c.corte:'';if(v!==RMCORTE){RMCORTE=v;store.set('rmCorte',v);render();rmRender()}}).catch(()=>{})}
   rmCorteLoad();
-  if(window.RmpDB)window.RmpDB.subscribe(l=>{if(!l)return;RMPC=new Map(l.map(x=>[x.id,x]));render();rmRender();setTimeout(rmAutoAll,100)});
+  if(window.RmpDB)window.RmpDB.subscribe(l=>{if(!l)return;RMPC=new Map(l.map(x=>[x.id,x]));RES=null;render();rmRender();setTimeout(rmAutoAll,100)});
   const canRmp=()=>!!(window.RmpDB&&window.RmpDB.can);
   const RMF=Object.assign({blk:'ALL',sit:'all',falta:'',q:''},store.get('rmF2',{}));const saveRMF=()=>store.set('rmF2',RMF);
   const RCF=store.get('rmCF',{f:{},s:null});const saveRCF=()=>store.set('rmCF',RCF);
@@ -8023,7 +8038,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='14/12/2026 12:41';
+  const CUR_VER='14/12/2026 12:59';
   // versão publicada no servidor (null sem internet); atualizar = baixa a versão nova e recarrega o app
   async function verPub(){if(location.protocol!=='https:')return null;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);return m?m[1].trim():null}catch(e){return null}}
   async function atualizarApp(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='tiles277').map(k=>caches.delete(k)))}catch(e){}location.reload()}

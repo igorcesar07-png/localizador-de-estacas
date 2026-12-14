@@ -464,7 +464,10 @@ onAuthStateChanged(auth,async user=>{
           if(arq)b.set(doc(db,'rdo_arq',arq.tok),{json:arq.json,...(arq.xlsx?{xlsx:arq.xlsx}:{}),nome:arq.nome,envio:arq.envio,criado_por:user.email,criado_em:Date.now()});return track(b.commit())},
         // RMP tirado no card do RDO: fotos (enviadas na hora; sem rede ficam na fila do Firestore) e o registro do segmento, criado no envio
         rmpMedia:m=>track(setDoc(doc(db,'rmp_controle_midia',m.id),{...m,criado_por:user.email})),
-        rmpReg:r=>track(setDoc(doc(db,'rmp_controle',r.id),{...r,atualizado_por:user.email,atualizado_em:Date.now()})),
+        // registro do RMP vindo do card do RDO: só cria; se o segmento já tem registro (ex.: RDO reenviado depois de devolvido), não sobrescreve
+        // o que já foi feito no Controle de RMPs (arquivo, fotos e assinaturas)
+        rmpReg:async r=>{try{if((await getDoc(doc(db,'rmp_controle',r.id))).exists())return 'existe'}catch(e){}
+          return track(setDoc(doc(db,'rmp_controle',r.id),{...r,atualizado_por:user.email,atualizado_em:Date.now()}))},
         // responsáveis pelas assinaturas (cadastro): cada pessoa tem um endereço próprio com as assinaturas pendentes
         pesSubscribe:cb=>onSnapshot(collection(db,'assinantes'),{includeMetadataChanges:true},s=>cb(s.docs.map(d=>({...d.data(),id:d.id,__pend:d.metadata.hasPendingWrites}))),e=>cb(null,e)),
         pesCreate:p=>track(setDoc(doc(db,'assinantes',p.id),{id:p.id,nome:String(p.nome||'').slice(0,120),funcao:String(p.funcao||'').slice(0,80),papel:p.papel,ativo:true,docs:[],...(p.email?{email:String(p.email).trim().toLowerCase()}:{}),criado_por:user.email,criado_em:Date.now()})),
