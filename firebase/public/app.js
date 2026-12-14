@@ -27,7 +27,7 @@ const canF=(pg,f)=>{const A=window.ACL;return !A||A.admin||(can(pg)&&((((A.perms
 (function aclCss(){if(!ACL)return;let css='';
   // Cadastros e assinaturas: página própria nos perfis (só gerência, marcada pelo administrador)
   if(!can('rdcad'))css+=`#drawer a[data-page="rdcad"]{display:none!important}`;
-  for(const pg of ['localizacao','mapa','mapab4','calculadora','histprog','analise','marcos','levbe','levpat','panoreg','foto','fotohist','relatorios','producao','rmp','rdo']){if(!can(pg)||(pg==='panoreg'&&window.MODO_PAINEL!==true))css+=`#drawer a[data-page="${pg}"]{display:none!important}`;
+  for(const pg of ['localizacao','mapa','mapab4','calculadora','histprog','analise','marcos','levbe','levpat','panoreg','foto','fotohist','relatorios','producao','rmp','rdo','placas']){if(!(pg==='placas'?can('rdo'):can(pg))||(pg==='panoreg'&&window.MODO_PAINEL!==true))css+=`#drawer a[data-page="${pg}"]{display:none!important}`;
     for(const a of ['create','edit','delete'])if(!can(pg,a))css+=`[data-acl~="${pg}:${a}"]{display:none!important}[data-acl-ro~="${pg}:${a}"] input,[data-acl-ro~="${pg}:${a}"] select,[data-acl-ro~="${pg}:${a}"] button{pointer-events:none;opacity:.55}`}
   if(!ACL.admin)css+='#drawer a[data-page="admin"]{display:none!important}';
   const st=document.createElement('style');st.textContent=css;document.head.appendChild(st)})();
@@ -217,8 +217,8 @@ window.Theme=Theme;
 /* ------------------------------ Menu e páginas ------------------------------ */
 const Router=(function(){
   // Painel no computador (painel.html): mesmo app, mesmo login e permissões, só com as páginas de relatório e controle
-  const PAINEL=window.MODO_PAINEL===true,PAINEL_PG=['producao','relatorios','fotohist','analise','panoreg','rdcad','calculadora','histprog','marcos','admin'];
-  const PAGES=['localizacao','mapa','mapab4','calculadora','histprog','analise','marcos','levbe','levpat','panoreg','foto','fotohist','relatorios','producao','rmp','rdo'].filter(p=>can(p)).filter(p=>p!=='panoreg'||PAINEL).concat(can('rdcad')?['rdcad']:[]).concat(ACL&&ACL.admin?['admin']:[]).filter(p=>!PAINEL||PAINEL_PG.includes(p));const inits={};const shown={};let cur=null;
+  const PAINEL=window.MODO_PAINEL===true,PAINEL_PG=['producao','relatorios','fotohist','analise','panoreg','placas','rdcad','calculadora','histprog','marcos','admin'];
+  const PAGES=['localizacao','mapa','mapab4','calculadora','histprog','analise','marcos','levbe','levpat','panoreg','foto','fotohist','relatorios','producao','rmp','rdo'].filter(p=>can(p)).filter(p=>p!=='panoreg'||PAINEL).concat(can('rdo')?['placas']:[]).concat(can('rdcad')?['rdcad']:[]).concat(ACL&&ACL.admin?['admin']:[]).filter(p=>!PAINEL||PAINEL_PG.includes(p));const inits={};const shown={};let cur=null;
   if(PAINEL){document.documentElement.classList.add('painel');const dh=document.querySelector('#drawer .dh b'),ds=document.querySelector('#drawer .dh small');if(dh)dh.textContent='Painel de controle';if(ds)ds.textContent='Relatórios e controle da obra';
     const lv=document.querySelector('#nav a[data-page="@lev"] span');if(lv)lv.innerHTML='Marcos do trecho<small>Marcos, rotatórias e entradas</small>';
     const gc=document.querySelector('#nav .ngrp[data-g="campo"] .ngh');if(gc&&gc.firstChild&&gc.firstChild.nodeType===3)gc.firstChild.textContent='Consulta';
@@ -232,7 +232,7 @@ const Router=(function(){
   document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
   // menu em grupos: "Mapa de soluções" e "Levantamentos" são um item só; abrem a última tela usada do grupo
   const VIRT={'@map':['mapa','mapab4'],'@lev':['levbe','levpat','marcos']};
-  const NM={localizacao:'Localização',mapa:'Mapa BR-277',mapab4:'Mapa BR-373',calculadora:'Calculadora',histprog:'Histórico',foto:'Foto',fotohist:'Histórico de fotos',marcos:'Marcos do trecho',levbe:'Bota-espera',levpat:'Patologias',panoreg:'Registros por pano',analise:'Análise por km',relatorios:'Relatórios',producao:'Produção',rmp:'RMPs',rdo:'RDO',rdcad:'Cadastros',admin:'Administração'};
+  const NM={localizacao:'Localização',mapa:'Mapa BR-277',mapab4:'Mapa BR-373',calculadora:'Calculadora',histprog:'Histórico',foto:'Foto',fotohist:'Histórico de fotos',marcos:'Marcos do trecho',levbe:'Bota-espera',levpat:'Patologias',panoreg:'Registros por pano',analise:'Análise por km',relatorios:'Relatórios',producao:'Produção',rmp:'RMPs',placas:'Placas',rdo:'RDO',rdcad:'Cadastros',admin:'Administração'};
   const vOk=v=>VIRT[v]?VIRT[v].some(x=>PAGES.includes(x)):PAGES.includes(v);
   const vTgt=v=>{if(!VIRT[v])return v;const L=VIRT[v].filter(x=>PAGES.includes(x)),l=(store.get('navLast',{})||{})[v];return L.includes(l)?l:L[0]};
   const inG=(a,p)=>a.dataset.page===p||(VIRT[a.dataset.page]||[]).includes(p);
@@ -7864,6 +7864,69 @@ function doGet(){return ContentService.createTextOutput('Envio de RMP ativo.')}`
 })();
 window.PROD=PROD;
 
+/* ---- Placas dos caminhões: placas × dias (1 diária, ½ meia, 0 não compareceu), fora do RDO; planilha por semana/quinzena/mês/intervalo ---- */
+(function(){
+  const D=()=>window.PlacasDB,EQ=()=>window.__EQUIPES||[],slug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,80)||'_';
+  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+  const norm=p=>String(p||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const XLSX_URL='lib/xlsx.full.min.js';
+  const loadX=()=>new Promise((res,rej)=>{if(window.XLSX)return res();const s=document.createElement('script');s.src=XLSX_URL;s.onload=res;s.onerror=()=>rej(new Error('sem internet para gerar a planilha'));document.head.appendChild(s)});
+  let FIX={},CAD=[],DIAS=[],EXTRA=new Set(),un=null,started=false;
+  const meuEq=()=>{const a=window.ACL;return a&&!a.admin&&typeof a.equipe==='string'?a.equipe.trim():''};
+  function periodo(){const per=$('plPer').value,de=pd($('plDe').value||iso(new Date()));let a=de,b;
+    if(per==='sem'){const w=(de.getDay()+6)%7;a=new Date(de);a.setDate(de.getDate()-w);b=new Date(a);b.setDate(a.getDate()+6)}
+    else if(per==='qui'){a=new Date(de.getFullYear(),de.getMonth(),de.getDate()<=15?1:16);b=de.getDate()<=15?new Date(de.getFullYear(),de.getMonth(),15):new Date(de.getFullYear(),de.getMonth()+1,0)}
+    else if(per==='mes'){a=new Date(de.getFullYear(),de.getMonth(),1);b=new Date(de.getFullYear(),de.getMonth()+1,0)}
+    else{b=pd($('plAte').value||iso(de));if(b<a)b=a;const mx=new Date(a);mx.setDate(a.getDate()+61);if(b>mx)b=mx}
+    if(per!=='int'){$('plDe').value=iso(a);$('plAte').value=iso(b)}$('plAte').disabled=per!=='int';
+    const L=[];for(const d=new Date(a);d<=b;d.setDate(d.getDate()+1))L.push(iso(d));return L}
+  function eq(){return $('plEq').value}
+  function linhas(){const fx=(FIX[slug(eq())]||[]).map(norm).filter(Boolean),out=[...fx];
+    const outras=new Set(EXTRA);for(const d of DIAS)if(d.eq===eq())for(const k of Object.keys(d.v||{}))outras.add(k);
+    for(const p of [...outras].sort())if(!out.includes(p))out.push(p);return {fx:new Set(fx),L:out}}
+  function valor(dia,p){const d=DIAS.find(x=>x.data===dia&&x.eq===eq());return d&&d.v?d.v[p]:undefined}
+  const txt=v=>v===1?'1':v===0.5?'½':v===0?'0':'',cl=v=>v===1?'v1':v===0.5?'vh':v===0?'v0':'';
+  const podeEq=()=>{const D0=D();if(!D0||!D0.marca)return false;const m=meuEq();return D0.adm||!m||m===eq()};
+  function render(){const dias=periodo(),{fx,L}=linhas(),ed=podeEq(),bd=s=>{const [y,m,d]=s.split('-');return `${d}/${m}`},sem=['dom','seg','ter','qua','qui','sex','sáb'];
+    const tot=p=>dias.reduce((t,d)=>t+(+valor(d,p)||0),0),fmt=n=>String(n).replace('.',',');
+    $('plTab').innerHTML=`<thead><tr><th class="pl-pl">Placa</th>${dias.map(d=>`<th>${bd(d)}<br><small>${sem[pd(d).getDay()]}</small></th>`).join('')}<th>Diárias</th></tr></thead><tbody>`+
+      (L.length?L.map(p=>`<tr><td class="pl-pl">${esc(p)}${fx.has(p)?'':' <small>(avulsa)</small>'}</td>${dias.map(d=>{const v=valor(d,p);return `<td class="${cl(v)}"><button type="button" data-pl="${esc(p)}" data-d="${d}"${ed?'':' disabled'} aria-label="${esc(p)} em ${bd(d)}: ${v===1?'diária':v===0.5?'meia diária':v===0?'não compareceu':'sem marcação'}">${txt(v)}</button></td>`}).join('')}<td class="pl-tot">${fmt(tot(p))}</td></tr>`).join('')
+        :`<tr><td class="pl-pl" colspan="${dias.length+2}">Nenhuma placa ainda. ${D()&&D().adm?'Cadastre as placas fixas da equipe abaixo ou':''} adicione uma placa.</td></tr>`)+
+      `</tbody><tfoot><tr><td class="pl-pl">Total do dia</td>${dias.map(d=>`<td>${fmt(L.reduce((t,p)=>t+(+valor(d,p)||0),0))}</td>`).join('')}<td>${fmt(L.reduce((t,p)=>t+tot(p),0))}</td></tr></tfoot>`;
+    $('plAddBox').hidden=!ed;$('plCad').innerHTML=CAD.map(p=>`<option value="${esc(p)}">`).join('');
+    const A=D()&&D().adm;$('plAdm').hidden=!A;if(A&&document.activeElement!==$('plFix'))$('plFix').value=(FIX[slug(eq())]||[]).join('\n');
+    $('plMsg').textContent=ed?'':'Você pode ver o controle, mas não marcar nesta equipe.'}
+  function sub(){if(!D())return;const dias=periodo();if(un)un();un=D().dias(dias[0],dias[dias.length-1],(l,e)=>{if(l)DIAS=l;else $('plMsg').textContent='Não foi possível ler o controle agora (sem internet?).';render()})}
+  async function marca(p,dia){const v0=valor(dia,p),nv=v0===undefined?1:v0===1?0.5:v0===0.5?0:undefined;
+    const d=DIAS.find(x=>x.data===dia&&x.eq===eq())||{data:dia,eq:eq(),v:{}};const v={...(d.v||{})};if(nv===undefined)delete v[p];else v[p]=nv;
+    const i=DIAS.indexOf(d);const nd={...d,v};if(i>=0)DIAS[i]=nd;else DIAS.push(nd);render();
+    try{await D().marcaDia(dia,eq(),slug(eq()),v)}catch(e){$('plMsg').textContent='Não foi possível gravar: '+(e.message||e)}}
+  function init(){if(started)return;started=true;
+    const m=meuEq(),L=EQ();$('plEq').innerHTML=L.concat(m&&!L.includes(m)?[m]:[]).map(e=>`<option>${esc(e)}</option>`).join('');if(m){$('plEq').value=m;$('plEq').disabled=!(D()&&D().adm)}
+    $('plEq').value=store.get('placas.eq',$('plEq').value)||$('plEq').value;if(m&&!(D()&&D().adm))$('plEq').value=m;
+    $('plPer').value=store.get('placas.per','sem');$('plDe').value=iso(new Date());$('plAte').value=iso(new Date());
+    $('plEq').onchange=()=>{store.set('placas.eq',eq());EXTRA=new Set();render()};$('plPer').onchange=()=>{store.set('placas.per',$('plPer').value);sub()};$('plDe').onchange=sub;$('plAte').onchange=sub;
+    $('plTab').onclick=e=>{const b=e.target.closest('button[data-pl]');if(b&&!b.disabled)marca(b.dataset.pl,b.dataset.d)};
+    const add=async()=>{const p=norm($('plNova').value);if(!/^[A-Z0-9]{5,8}$/.test(p)){$('plMsg').textContent='Placa inválida: use letras e números (ex.: ABC1D23).';return}
+      EXTRA.add(p);$('plNova').value='';render();if(!CAD.includes(p)){try{await D().cadastra(p)}catch(e){$('plMsg').textContent='Placa adicionada na tabela, mas o cadastro não foi gravado: '+(e.message||e)}}};
+    $('plAdd').onclick=add;$('plNova').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}};
+    $('plFixSalvar').onclick=async()=>{const l=[...new Set($('plFix').value.split(/\n|,|;/).map(norm).filter(x=>/^[A-Z0-9]{5,8}$/.test(x)))];
+      try{await D().setFixas(slug(eq()),l);$('plFixMsg').textContent=`${l.length} placa(s) fixa(s) salva(s) para ${eq()}.`}catch(e){$('plFixMsg').textContent='Não foi possível salvar: '+(e.message||e)}};
+    $('plXls').onclick=planilha;
+    if(D()){D().fixas(m=>{FIX=m||{};render()});D().cad(l=>{CAD=l||[];render()})}sub()}
+  async function planilha(){try{await loadX()}catch(e){$('plMsg').textContent=e.message;return}
+    const dias=periodo(),{fx,L}=linhas(),bd=s=>s.split('-').reverse().join('/');
+    const H=['Placa','Tipo',...dias.map(bd),'Diárias no período'];
+    const rows=L.map(p=>{const vs=dias.map(d=>{const v=valor(d,p);return v===undefined?'':v});return [p,fx.has(p)?'fixa':'avulsa',...vs,vs.reduce((t,v)=>t+(+v||0),0)]});
+    rows.push(['Total do dia','',...dias.map(d=>L.reduce((t,p)=>t+(+valor(d,p)||0),0)),rows.reduce((t,r)=>t+r[r.length-1],0)]);
+    const ws=XLSX.utils.aoa_to_sheet([[`Diárias dos caminhões · ${eq()} · ${bd(dias[0])} a ${bd(dias[dias.length-1])}`],[],H,...rows,[],['1 = diária · 0,5 = meia diária · 0 = não compareceu · vazio = sem marcação']]),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Diárias');
+    const name=`Placas_${slug(eq())}_${dias[0]}_a_${dias[dias.length-1]}.xlsx`,blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    const file=new File([blob],name,{type:blob.type});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Diárias dos caminhões'});$('plMsg').textContent='Planilha compartilhada.';return}catch(e){if(e&&e.name==='AbortError')return}}
+    const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);$('plMsg').textContent=`Planilha gerada: ${name}.`}
+  Router.onInit('placas',init);on('page',p=>{if(p==='placas'){init();sub()}});
+})();
+
 on('page',p=>{if(p==='admin'&&ACL&&ACL.admin&&ACL.renderAdmin)ACL.renderAdmin($('admRoot'))});
 if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]');if(a)a.hidden=false}
 /* ------------------------------ Início ------------------------------ */
@@ -7873,7 +7936,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='13/12/2026 22:41';
+  const CUR_VER='13/12/2026 22:50';
   // versão publicada no servidor (null sem internet); atualizar = baixa a versão nova e recarrega o app
   async function verPub(){if(location.protocol!=='https:')return null;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);return m?m[1].trim():null}catch(e){return null}}
   async function atualizarApp(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='tiles277').map(k=>caches.delete(k)))}catch(e){}location.reload()}

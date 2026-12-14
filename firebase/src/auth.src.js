@@ -5,7 +5,7 @@ import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWith
   createUserWithEmailAndPassword,sendPasswordResetEmail,sendEmailVerification,signOut,connectAuthEmulator,updateProfile,
   setPersistence,indexedDBLocalPersistence,browserLocalPersistence} from 'firebase/auth';
 import {initializeFirestore,persistentLocalCache,persistentSingleTabManager,memoryLocalCache,doc,getDoc,getDocFromServer,setDoc,collection,getDocs,
-  updateDoc,deleteDoc,arrayUnion,arrayRemove,runTransaction,serverTimestamp,connectFirestoreEmulator,onSnapshot,query,where,orderBy,limit,writeBatch,getDocFromCache,waitForPendingWrites,enableNetwork,setLogLevel,startAfter,deleteField} from 'firebase/firestore';
+  updateDoc,deleteDoc,arrayUnion,arrayRemove,runTransaction,serverTimestamp,connectFirestoreEmulator,onSnapshot,query,where,orderBy,limit,writeBatch,getDocFromCache,waitForPendingWrites,enableNetwork,setLogLevel,startAfter,deleteField,documentId} from 'firebase/firestore';
 import {getMessaging,getToken,deleteToken,isSupported as msgSupported} from 'firebase/messaging';
 import {getStorage,ref as sRef,uploadBytes,getDownloadURL,deleteObject} from 'firebase/storage';
 
@@ -421,6 +421,15 @@ onAuthStateChanged(auth,async user=>{
           if(!toks.length){await deleteDoc(PT);return true}await updateDoc(PT,{tokens:toks,atualizado_em:Date.now()});return true}};
     }
     if(isAdm||prd.view||ppv.view){
+      // controle das placas dos caminhões (página própria, fora do RDO): placas fixas por equipe, placas cadastradas e marcação por dia (1, 0,5 ou 0)
+      {const podeMarcar=isAdm||!!(perms.rdo&&perms.rdo.create);
+      window.PlacasDB={adm:isAdm,marca:podeMarcar,me:{email:user.email,nome},
+        fixas:cb=>onSnapshot(doc(db,'placas_cfg','fixas'),s=>cb(s.exists()?(s.data().m||{}):{}),e=>cb({},e)),
+        setFixas:(slug,l)=>isAdm?track(setDoc(doc(db,'placas_cfg','fixas'),{m:{[slug]:l.slice(0,40)},by:user.email,em:Date.now()},{merge:true})):Promise.reject(new Error('só o administrador')),
+        cad:cb=>onSnapshot(collection(db,'placas_cad'),s=>cb(s.docs.map(d=>d.id).sort()),e=>cb([],e)),
+        cadastra:pl=>podeMarcar?track(setDoc(doc(db,'placas_cad',pl),{placa:pl,por:user.email,nome,em:Date.now()})):Promise.reject(new Error('sem permissão')),
+        dias:(de,ate,cb)=>onSnapshot(query(collection(db,'placas_dia'),where(documentId(),'>=',de+'__'),where(documentId(),'<=',ate+'__~')),s=>cb(s.docs.map(d=>({...d.data(),id:d.id}))),e=>cb(null,e)),
+        marcaDia:(data,eq,slug,v)=>podeMarcar?track(setDoc(doc(db,'placas_dia',data+'__'+slug),{data,eq,v,por:user.email,nome,em:Date.now()})):Promise.reject(new Error('sem permissão'))}}
       window.RdoDB={subscribe:cb=>onSnapshot(collection(db,'rdo_envios'),{includeMetadataChanges:true},s=>cb(s.docs.map(d=>({...d.data(),id:d.id,__pend:d.metadata.hasPendingWrites}))),e=>cb(null,e)),
         save:(sum,raw)=>{const b=writeBatch(db);b.set(doc(db,'rdo_envios',sum.id),{...sum,status:'aguardando',enviado_por:user.email,enviado_em:Date.now()});b.set(doc(db,'rdo_envios_arq',sum.id),{id:sum.id,json:raw,enviado_por:user.email});return track(b.commit())},
         exists:async id=>{try{return (await getDoc(doc(db,'rdo_envios',id))).exists()}catch(e){return false}},

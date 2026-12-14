@@ -1292,7 +1292,7 @@ table.an-t td small{color:var(--muted)}table.an-t tr.an-on td{background:color-m
 #pRel .vheat table{border-collapse:separate;border-spacing:2px;font-size:10.5px}#pRel .vheat th{font-weight:600;color:var(--muted);white-space:nowrap;text-align:left;padding-right:6px}#pRel .vheat td{height:16px;border-radius:3px}
 @media (max-width:900px){#pRel .vgrid{grid-template-columns:1fr}}
 #pRel .rprodsum{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;padding:8px 16px;font-size:13px;background:var(--surface);border-bottom:1px solid var(--line)}#pRel .rprodsum .bad{color:#B42318}
-#pProd,#pRmp,#pRdo,#pRdc{display:flex;flex-direction:column;background:var(--ground);color:var(--ink)}#pProd .topbar,#pRmp .topbar,#pRdo .topbar,#pRdc .topbar{background:var(--plate);color:var(--plate-ink)}#pProd .cwrap,#pRmp .cwrap,#pRdo .cwrap,#pRdc .cwrap{max-width:1280px}
+#pPlacas{display:flex;flex-direction:column;background:var(--ground);color:var(--ink)}#pPlacas .topbar{background:var(--plate);color:var(--plate-ink)}#pPlacas .cwrap{max-width:1280px}.pl-f{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.pl-f label{display:flex;flex-direction:column;font-size:12px;gap:2px}.pl-f select,.pl-f input{min-height:36px;font-size:14px}.pl-tw{overflow:auto;max-width:100%;border:1px solid var(--line,#ddd);border-radius:8px}.pl-t{border-collapse:collapse;font-size:13px;min-width:100%}.pl-t th,.pl-t td{border:1px solid var(--line,#ddd);padding:0;text-align:center;white-space:nowrap}.pl-t th{background:var(--surface,#f4f4f4);padding:4px 6px;font-weight:600}.pl-t th.pl-pl,.pl-t td.pl-pl{position:sticky;left:0;background:var(--surface,#fff);text-align:left;padding:4px 8px;z-index:1}.pl-t td button{width:42px;height:36px;border:0;background:transparent;font:700 14px system-ui;cursor:pointer;color:inherit}.pl-t td button:disabled{cursor:default}.pl-t td.v1{background:#D7F0DF}.pl-t td.vh{background:#FFF1C2}.pl-t td.v0{background:#F7D9D9}.pl-t tfoot td{font-weight:700;padding:4px 6px}.pl-t td.pl-tot{padding:4px 8px;font-weight:700}.pl-add{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.pl-add input{min-height:36px;font-size:15px;text-transform:uppercase;width:140px}.pl-leg{font-size:12px;color:#555}#plFix{width:100%;font:15px ui-monospace,monospace;text-transform:uppercase}#pProd,#pRmp,#pRdo,#pRdc{display:flex;flex-direction:column;background:var(--ground);color:var(--ink)}#pProd .topbar,#pRmp .topbar,#pRdo .topbar,#pRdc .topbar{background:var(--plate);color:var(--plate-ink)}#pProd .cwrap,#pRmp .cwrap,#pRdo .cwrap,#pRdc .cwrap{max-width:1280px}
 #pPano{display:flex;flex-direction:column;background:var(--ground);color:var(--ink)}#pPano .topbar{background:var(--plate);color:var(--plate-ink)}#pPano .cwrap{max-width:1100px}
 .rdd .rdd-f>.fld{flex:1 1 180px}.rdd-open{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface-2);margin-bottom:6px}.rdd-open small{color:var(--muted);font-size:12.5px}
 .pdn .pdn-f>.fld{flex:1 1 140px}.pdn-cnt{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.pdn-cnt button{border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:var(--surface-2);font:600 13px var(--body);color:inherit;cursor:pointer;display:inline-flex;gap:6px;align-items:center}.pdn-cnt button[aria-pressed="true"]{outline:2px solid currentColor;outline-offset:1px}.pdn-cnt i{width:10px;height:10px;border-radius:50%;display:inline-block}
@@ -2032,6 +2032,7 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
     </div></section>
     <section class="ngrp" data-g="exec"><button type="button" class="ngh" aria-expanded="true">Execução<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="ngb">
       <a href="#rdo" data-page="rdo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h3l2-6h6l2 6h3"/><path d="M8 12V6h8v6"/><path d="M12 3v3"/></svg><span>RDO<small>Massa aplicada e envio dos apontamentos do dia</small></span></a>
+      <a href="#placas" data-page="placas" data-k="placas caminhoes caminhao frete fresado diaria meia diaria medicao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg><span>Placas dos caminhões<small>Diárias por placa e por dia</small></span></a>
       <a href="#rmp" data-page="rmp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l1 2h3v16H5V5h3z"/><path d="M9 12l2 2 4-4"/></svg><span>Controle de RMPs<small>Motivo e fotos dos RMPs</small></span></a>
       <a href="#rdcad" data-page="rdcad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20c1.5-2 3-3 5-3s3.5 1 5 3"/><circle cx="9" cy="10" r="3"/><path d="M14 13l2 2 4-4"/></svg><span>Cadastros e assinaturas<small>Central de RDOs, responsáveis, projetos de massa e envios</small></span></a>
     </div></section>
@@ -2046,7 +2047,7 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
     </div></section>
     <p class="nnone" id="navNone" hidden>Nenhuma página encontrada.</p>
   </div>
-  <div class="dfoot">Versão 13/12/2026 22:41 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
+  <div class="dfoot">Versão 13/12/2026 22:50 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
 </nav>
 <template id="menuIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></template>
 
@@ -2492,6 +2493,20 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
       <div class="tscroll" id="rdList"></div></div>
   </div></div>
 </section>
+<section class="page" id="pPlacas" data-page="placas" hidden>
+  <div class="topbar"><button class="menuBtn" type="button" data-menu aria-label="Abrir menu"></button><h1>Placas dos caminhões</h1></div>
+  <div class="cscroll"><div class="cwrap">
+    <div class="card pd-c"><h2>Diárias dos caminhões</h2>
+      <p class="pd-note">Toque na célula do dia para marcar: <b>1</b> diária, <b>½</b> meia diária, <b>0</b> não compareceu (toque de novo para limpar). Este controle não sai no RDO.</p>
+      <div class="pl-f"><label>Equipe<select id="plEq"></select></label><label>Período<select id="plPer"><option value="sem">Semana</option><option value="qui">Quinzena</option><option value="mes">Mês</option><option value="int">De … até …</option></select></label><label>De<input type="date" id="plDe"></label><label>Até<input type="date" id="plAte"></label></div>
+      <div class="pl-tw"><table class="pl-t" id="plTab"></table></div>
+      <div class="pl-add" id="plAddBox"><input id="plNova" list="plCad" placeholder="Placa" maxlength="8" autocomplete="off" aria-label="Placa"><datalist id="plCad"></datalist><button type="button" class="pd-b" id="plAdd">+ Adicionar placa</button></div>
+      <div class="pd-acts"><button type="button" class="pd-b pri" id="plXls">Planilha do período</button></div>
+      <p class="pl-leg" id="plMsg"></p>
+    </div>
+    <div class="card pd-c" id="plAdm" hidden><h2>Placas fixas da equipe</h2><p class="pd-note">Só o administrador altera. Uma placa por linha; elas aparecem todo dia na tabela desta equipe.</p><textarea id="plFix" rows="8"></textarea><div class="pd-acts"><button type="button" class="pd-b pri" id="plFixSalvar">Salvar placas fixas</button></div><p class="pl-leg" id="plFixMsg"></p></div>
+  </div></div>
+</section>
 <section class="page" id="pRmp" data-page="rmp" hidden>
   <div class="topbar"><button class="menuBtn" type="button" data-menu aria-label="Abrir menu"></button><h1>Controle de RMPs</h1></div>
   <div class="cscroll"><div class="cwrap" id="rmRoot">
@@ -2891,10 +2906,10 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
 
 <script src="lib/leaflet.js"></script>
 <script src="lib/leaflet-rotate-src.js"></script>
-<script>window.APP_BUILD="20261214014105";window.MODO_PAINEL=true;</script>
-<script src="native.js?v=20261214014105"></script>
-<script src="firebase-config.js?v=20261214014105"></script>
-<script src="auth.js?v=20261214014105"></script>
+<script>window.APP_BUILD="20261214015001";window.MODO_PAINEL=true;</script>
+<script src="native.js?v=20261214015001"></script>
+<script src="firebase-config.js?v=20261214015001"></script>
+<script src="auth.js?v=20261214015001"></script>
 
 </body>
 </html>

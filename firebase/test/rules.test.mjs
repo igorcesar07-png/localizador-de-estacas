@@ -341,6 +341,13 @@ await t('RDO: configuração só o administrador grava',()=>assertFails(setDoc(d
   await t('RDO compartilhado: sem "foto" não edita a camada do RMP',()=>assertFails(updateDoc(doc(SF,'rdo_dia',RID,'itens','p1'),{r:'{}',upd:4,por:'sf@x.com'})));
   await t('RMP do RDO: quem adiciona fotos grava a foto do RMP',()=>assertSucceeds(setDoc(doc(Q,'rmp_controle_midia','mq1'),{id:'mq1',reg:'RDO-x',tipo:'foto',data:'data:x',mime:'image/jpeg',bytes:1,criado_por:'qual@x.com'})));
   await t('RDO compartilhado: sem a funcionalidade "seg" não altera segmentos',()=>assertFails(setDoc(doc(SS,'rdo_dia',RID,'itens','p2'),{id:'p2',k:'pav',ord:1,v:'{}'})));
+  // controle das placas dos caminhões
+  await t('Placas: apontador marca o dia da equipe (1, meia, 0)',()=>assertSucceeds(setDoc(doc(A,'placas_dia','2026-12-14__Equipe_X'),{data:'2026-12-14',eq:'Equipe X',v:{ABC1D23:1,XYZ9K88:0.5,QWE1R11:0},por:'apt@x.com',em:1})));
+  await t('Placas: qualidade (sem criar RDO) só lê o controle',async()=>{await assertSucceeds(getDoc(doc(Q,'placas_dia','2026-12-14__Equipe_X')));await assertFails(setDoc(doc(Q,'placas_dia','2026-12-14__Equipe_X'),{data:'2026-12-14',eq:'Equipe X',v:{},por:'qual@x.com'}))});
+  await t('Placas: a data do documento tem de bater com o dia',()=>assertFails(setDoc(doc(A,'placas_dia','2026-12-14__Equipe_X'),{data:'2026-12-15',eq:'Equipe X',v:{},por:'apt@x.com'})));
+  await t('Placas: apontador cadastra placa avulsa na hora',()=>assertSucceeds(setDoc(doc(A,'placas_cad','ABC1D23'),{placa:'ABC1D23',por:'apt@x.com',em:1})));
+  await t('Placas: placa com formato inválido é recusada',()=>assertFails(setDoc(doc(A,'placas_cad','abc-1'),{placa:'abc-1',por:'apt@x.com',em:1})));
+  await t('Placas: só o administrador grava as placas fixas',async()=>{await assertFails(setDoc(doc(A,'placas_cfg','fixas'),{m:{Equipe_X:['ABC1D23']}}));await assertSucceeds(setDoc(doc(admin,'placas_cfg','fixas'),{m:{Equipe_X:['ABC1D23']}}));await assertSucceeds(getDoc(doc(A,'placas_cfg','fixas')))});
   await t('RDO compartilhado: qualidade adiciona foto (miniatura + foto grande)',()=>{const b=writeBatch(Q);b.set(doc(Q,'rdo_dia',RID,'fotos','f1'),{id:'f1',seg:'p1',cls:'durante',sub:'Fresagem',th:'data:x',por:'qual@x.com'});b.set(doc(Q,'rdo_fotos','f1'),{id:'f1',rid:RID,img:'data:y',por:'qual@x.com'});return assertSucceeds(b.commit())});
   await t('RDO compartilhado: foto com classificação inválida é recusada',()=>assertFails(setDoc(doc(Q,'rdo_dia',RID,'fotos','f2'),{id:'f2',seg:'p1',cls:'outra',th:'x',por:'qual@x.com'})));
   await t('RDO compartilhado: sem a funcionalidade "foto" não adiciona foto',()=>assertFails(setDoc(doc(SF,'rdo_dia',RID,'fotos','f3'),{id:'f3',seg:'p1',cls:'antes',th:'x',por:'sf@x.com'})));

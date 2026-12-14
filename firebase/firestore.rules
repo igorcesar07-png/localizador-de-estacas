@@ -242,6 +242,23 @@ service cloud.firestore {
         allow delete: if isAdmin() || resource.data.por == request.auth.token.email;
       }
     }
+    // controle das placas dos caminhões (fora do RDO): fixas por equipe (administrador), placas cadastradas e marcação por dia e equipe
+    match /placas_cfg/{id} {
+      allow read: if rdoRead();
+      allow write: if isAdmin();
+    }
+    match /placas_cad/{pl} {
+      allow read: if rdoRead();
+      allow create: if canDo('rdo', 'create') && pl.matches('^[A-Z0-9]{5,8}$') && request.resource.data.placa == pl && request.resource.data.por == request.auth.token.email;
+      allow delete: if isAdmin();
+    }
+    match /placas_dia/{id} {
+      allow read: if rdoRead();
+      allow create, update: if canDo('rdo', 'create') && id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}__.+') && eqOk(id)
+                            && request.resource.data.data == id.split('__')[0] && request.resource.data.v is map && request.resource.data.v.size() <= 60
+                            && request.resource.data.por == request.auth.token.email;
+      allow delete: if isAdmin();
+    }
     match /rdo_fotos/{fid} {
       allow read: if rdoRead();
       // foto grande no próprio documento (img) ou, desde 11/12/2026, no Cloud Storage (url + path)
