@@ -2810,6 +2810,12 @@ const Extra=(function(){
   if(!map.getPane('mxExec')){const rp=map.getPane('rotatePane')||undefined;map.createPane('mxExec',rp).style.zIndex=460;map.createPane('mxExecTop',rp).style.zIndex=470;map.createPane('mxExecLbl').style.zIndex=480}
   const exR=L.canvas({padding:0.5,tolerance:8,pane:'mxExec'}),hlR=L.canvas({padding:0.5,pane:'mxExecTop'});
   const exL=L.layerGroup().addTo(map),revL=L.layerGroup().addTo(map),difL=L.layerGroup().addTo(map),hlL=L.layerGroup().addTo(map);
+  // as camadas dos executados ficam num canvas por cima do mapa e engoliam o toque nos panos de projeto (que ficam embaixo).
+  // Agora esse canvas deixa o toque passar; o toque num executado é reconhecido aqui (o de cima ganha) e o resto segue para o projeto.
+  for(const pn of ['mxExec','mxExecTop','mxExecLbl'])map.getPane(pn).style.pointerEvents='none';
+  map.getContainer().addEventListener('click',ev=>{if(!map.hasLayer(exL)||ev.target.closest('.leaflet-popup,.leaflet-control,.leaflet-marker-icon'))return;let pt;try{pt=map.mouseEventToLayerPoint(ev)}catch(e){return}
+    let hit=null;exL.eachLayer(l=>{if(l.options&&l.options.interactive!==false&&l.getPopup&&l.getPopup()&&l._containsPoint&&l._parts&&l._containsPoint(pt))hit=l});
+    if(!hit)return;ev.stopPropagation();ev.preventDefault();hit.openPopup(map.mouseEventToLatLng(ev))},true);
   const ST={exec:fOk('exec')&&store.get('mxExec',true),rev:'',dif:true,cor:store.get('mxCor','cls'),pista:store.get('mxPista',{C:true,D:true}),fx:store.get('mxFx',{F1:true,F23:true,AC:true,X:true})};
   // cor pela espessura executada (escala sequencial, do fino ao grosso) e faixa do filtro
   const ESP_C=[[3,'#F2D541'],[4,'#B5DE2B'],[5,'#6ECE58'],[6,'#35B779'],[7,'#1F9E89'],[8,'#26828E'],[10,'#31688E'],[12,'#3E4989'],[99,'#482878']];

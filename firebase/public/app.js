@@ -643,6 +643,12 @@ const Extra=(function(){
   if(!map.getPane('mxExec')){const rp=map.getPane('rotatePane')||undefined;map.createPane('mxExec',rp).style.zIndex=460;map.createPane('mxExecTop',rp).style.zIndex=470;map.createPane('mxExecLbl').style.zIndex=480}
   const exR=L.canvas({padding:0.5,tolerance:8,pane:'mxExec'}),hlR=L.canvas({padding:0.5,pane:'mxExecTop'});
   const exL=L.layerGroup().addTo(map),revL=L.layerGroup().addTo(map),difL=L.layerGroup().addTo(map),hlL=L.layerGroup().addTo(map);
+  // as camadas dos executados ficam num canvas por cima do mapa e engoliam o toque nos panos de projeto (que ficam embaixo).
+  // Agora esse canvas deixa o toque passar; o toque num executado é reconhecido aqui (o de cima ganha) e o resto segue para o projeto.
+  for(const pn of ['mxExec','mxExecTop','mxExecLbl'])map.getPane(pn).style.pointerEvents='none';
+  map.getContainer().addEventListener('click',ev=>{if(!map.hasLayer(exL)||ev.target.closest('.leaflet-popup,.leaflet-control,.leaflet-marker-icon'))return;let pt;try{pt=map.mouseEventToLayerPoint(ev)}catch(e){return}
+    let hit=null;exL.eachLayer(l=>{if(l.options&&l.options.interactive!==false&&l.getPopup&&l.getPopup()&&l._containsPoint&&l._parts&&l._containsPoint(pt))hit=l});
+    if(!hit)return;ev.stopPropagation();ev.preventDefault();hit.openPopup(map.mouseEventToLatLng(ev))},true);
   const ST={exec:fOk('exec')&&store.get('mxExec',true),rev:'',dif:true,cor:store.get('mxCor','cls'),pista:store.get('mxPista',{C:true,D:true}),fx:store.get('mxFx',{F1:true,F23:true,AC:true,X:true})};
   // cor pela espessura executada (escala sequencial, do fino ao grosso) e faixa do filtro
   const ESP_C=[[3,'#F2D541'],[4,'#B5DE2B'],[5,'#6ECE58'],[6,'#35B779'],[7,'#1F9E89'],[8,'#26828E'],[10,'#31688E'],[12,'#3E4989'],[99,'#482878']];
@@ -1258,6 +1264,12 @@ const Extra=(function(){
   if(!map.getPane('mxExec')){const rp=map.getPane('rotatePane')||undefined;map.createPane('mxExec',rp).style.zIndex=460;map.createPane('mxExecTop',rp).style.zIndex=470;map.createPane('mxExecLbl').style.zIndex=480}
   const exR=L.canvas({padding:0.5,tolerance:8,pane:'mxExec'}),hlR=L.canvas({padding:0.5,pane:'mxExecTop'});
   const exL=L.layerGroup().addTo(map),revL=L.layerGroup().addTo(map),difL=L.layerGroup().addTo(map),hlL=L.layerGroup().addTo(map);
+  // as camadas dos executados ficam num canvas por cima do mapa e engoliam o toque nos panos de projeto (que ficam embaixo).
+  // Agora esse canvas deixa o toque passar; o toque num executado é reconhecido aqui (o de cima ganha) e o resto segue para o projeto.
+  for(const pn of ['mxExec','mxExecTop','mxExecLbl'])map.getPane(pn).style.pointerEvents='none';
+  map.getContainer().addEventListener('click',ev=>{if(!map.hasLayer(exL)||ev.target.closest('.leaflet-popup,.leaflet-control,.leaflet-marker-icon'))return;let pt;try{pt=map.mouseEventToLayerPoint(ev)}catch(e){return}
+    let hit=null;exL.eachLayer(l=>{if(l.options&&l.options.interactive!==false&&l.getPopup&&l.getPopup()&&l._containsPoint&&l._parts&&l._containsPoint(pt))hit=l});
+    if(!hit)return;ev.stopPropagation();ev.preventDefault();hit.openPopup(map.mouseEventToLatLng(ev))},true);
   const ST={exec:fOk('exec')&&store.get('mxExec',true),rev:'',dif:true,cor:store.get('mxCor','cls'),pista:store.get('mxPista',{C:true,D:true}),fx:store.get('mxFx',{F1:true,F23:true,AC:true,X:true})};
   // cor pela espessura executada (escala sequencial, do fino ao grosso) e faixa do filtro
   const ESP_C=[[3,'#F2D541'],[4,'#B5DE2B'],[5,'#6ECE58'],[6,'#35B779'],[7,'#1F9E89'],[8,'#26828E'],[10,'#31688E'],[12,'#3E4989'],[99,'#482878']];
@@ -7936,7 +7948,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='13/12/2026 22:56';
+  const CUR_VER='13/12/2026 23:01';
   // versão publicada no servidor (null sem internet); atualizar = baixa a versão nova e recarrega o app
   async function verPub(){if(location.protocol!=='https:')return null;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);return m?m[1].trim():null}catch(e){return null}}
   async function atualizarApp(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='tiles277').map(k=>caches.delete(k)))}catch(e){}location.reload()}
