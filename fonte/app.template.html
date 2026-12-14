@@ -2179,7 +2179,7 @@ const canF=(pg,f)=>{const A=window.ACL;return !A||A.admin||(can(pg)&&((((A.perms
 (function aclCss(){if(!ACL)return;let css='';
   // Cadastros e assinaturas: página própria nos perfis (só gerência, marcada pelo administrador)
   if(!can('rdcad'))css+=`#drawer a[data-page="rdcad"]{display:none!important}`;
-  for(const pg of ['localizacao','mapa','mapab4','calculadora','histprog','analise','marcos','levbe','levpat','panoreg','foto','fotohist','relatorios','producao','rmp','rdo']){if(!can(pg))css+=`#drawer a[data-page="${pg}"]{display:none!important}`;
+  for(const pg of ['localizacao','mapa','mapab4','calculadora','histprog','analise','marcos','levbe','levpat','panoreg','foto','fotohist','relatorios','producao','rmp','rdo']){if(!can(pg)||(pg==='panoreg'&&window.MODO_PAINEL!==true))css+=`#drawer a[data-page="${pg}"]{display:none!important}`;
     for(const a of ['create','edit','delete'])if(!can(pg,a))css+=`[data-acl~="${pg}:${a}"]{display:none!important}[data-acl-ro~="${pg}:${a}"] input,[data-acl-ro~="${pg}:${a}"] select,[data-acl-ro~="${pg}:${a}"] button{pointer-events:none;opacity:.55}`}
   if(!ACL.admin)css+='#drawer a[data-page="admin"]{display:none!important}';
   const st=document.createElement('style');st.textContent=css;document.head.appendChild(st)})();
@@ -2370,7 +2370,7 @@ window.Theme=Theme;
 const Router=(function(){
   // Painel no computador (painel.html): mesmo app, mesmo login e permissões, só com as páginas de relatório e controle
   const PAINEL=window.MODO_PAINEL===true,PAINEL_PG=['producao','relatorios','fotohist','analise','panoreg','rdcad','calculadora','histprog','marcos','admin'];
-  const PAGES=['localizacao','mapa','mapab4','calculadora','histprog','analise','marcos','levbe','levpat','panoreg','foto','fotohist','relatorios','producao','rmp','rdo'].filter(p=>can(p)).concat(can('rdcad')?['rdcad']:[]).concat(ACL&&ACL.admin?['admin']:[]).filter(p=>!PAINEL||PAINEL_PG.includes(p));const inits={};const shown={};let cur=null;
+  const PAGES=['localizacao','mapa','mapab4','calculadora','histprog','analise','marcos','levbe','levpat','panoreg','foto','fotohist','relatorios','producao','rmp','rdo'].filter(p=>can(p)).filter(p=>p!=='panoreg'||PAINEL).concat(can('rdcad')?['rdcad']:[]).concat(ACL&&ACL.admin?['admin']:[]).filter(p=>!PAINEL||PAINEL_PG.includes(p));const inits={};const shown={};let cur=null;
   if(PAINEL){document.documentElement.classList.add('painel');const dh=document.querySelector('#drawer .dh b'),ds=document.querySelector('#drawer .dh small');if(dh)dh.textContent='Painel de controle';if(ds)ds.textContent='Relatórios e controle da obra';
     const lv=document.querySelector('#nav a[data-page="@lev"] span');if(lv)lv.innerHTML='Marcos do trecho<small>Marcos, rotatórias e entradas</small>';
     const gc=document.querySelector('#nav .ngrp[data-g="campo"] .ngh');if(gc&&gc.firstChild&&gc.firstChild.nodeType===3)gc.firstChild.textContent='Consulta';
