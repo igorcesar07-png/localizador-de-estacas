@@ -328,6 +328,17 @@ service cloud.firestore {
       allow update: if canDo('rdo', 'edit') && request.resource.data.status in ['validado', 'devolvido']
                     && request.resource.data.validado_por == request.auth.token.email
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'validado_por', 'validado_em', 'validacao_obs']);
+      // reenvio do RDO devolvido no MESMO documento: só quando a rodada atual foi devolvida (pelo validador ou por quem assina);
+      // a rodada sobe 1, as assinaturas recomeçam e a versão anterior do arquivo fica guardada (rdo_envios_arq/{id}__r{n})
+      allow update: if canDo('rdo', 'create') && request.resource.data.id == id && request.resource.data.status == 'aguardando'
+                    && request.resource.data.data is string && request.resource.data.segs is list && request.resource.data.segs.size() <= 2000
+                    && request.resource.data.enviado_por == request.auth.token.email
+                    && request.resource.data.rodada == resource.data.get('rodada', 0) + 1
+                    && (resource.data.status == 'devolvido'
+                        || (request.resource.data.get('devTok', null) is string
+                            && get(/databases/$(database)/documents/rdo_assin/$(request.resource.data.devTok)).data.envio == id
+                            && get(/databases/$(database)/documents/rdo_assin/$(request.resource.data.devTok)).data.status == 'devolvido'
+                            && get(/databases/$(database)/documents/rdo_assin/$(request.resource.data.devTok)).data.get('rodada', 0) == resource.data.get('rodada', 0)));
       // exclusão de segmentos da Produção executada: quem valida marca os segmentos excluídos (lista + histórico); os dados enviados não mudam
       allow update: if canDo('rdo', 'edit')
                     && request.resource.data.excl is list && request.resource.data.excl.size() <= 2000
@@ -345,7 +356,11 @@ service cloud.firestore {
       allow read: if rdoRead();
       allow create: if canDo('rdo', 'create') && request.resource.data.id == id && request.resource.data.json is string && request.resource.data.json.size() < 1000000
                     && request.resource.data.enviado_por == request.auth.token.email;
-      allow update: if false;
+      // reenvio do RDO devolvido: o arquivo é trocado junto com o envio (na mesma gravação), na rodada nova
+      allow update: if canDo('rdo', 'create') && request.resource.data.id == id && request.resource.data.json is string && request.resource.data.json.size() < 1000000
+                    && request.resource.data.enviado_por == request.auth.token.email
+                    && request.resource.data.rodada == getAfter(/databases/$(database)/documents/rdo_envios/$(id)).data.rodada
+                    && getAfter(/databases/$(database)/documents/rdo_envios/$(id)).data.rodada == get(/databases/$(database)/documents/rdo_envios/$(id)).data.get('rodada', 0) + 1;
       // apagado junto com o envio na exclusão definitiva do RDO
       allow delete: if canDo('rdo', 'edit');
     }
@@ -375,6 +390,11 @@ service cloud.firestore {
                     && request.resource.data.devolvido_nome is string && request.resource.data.devolvido_nome.size() > 1 && request.resource.data.devolvido_nome.size() <= 120
                     && request.resource.data.devolvido_motivo is string && request.resource.data.devolvido_motivo.size() >= 3 && request.resource.data.devolvido_motivo.size() <= 600
                     && (resource.data.dep == null || get(/databases/$(database)/documents/rdo_assin/$(resource.data.dep)).data.status == 'assinado');
+      // reenvio do RDO devolvido: os links ainda pendentes da rodada anterior são cancelados por quem reenvia (na mesma gravação do envio)
+      allow update: if canDo('rdo', 'create') && resource.data.status == 'pendente' && request.resource.data.status == 'cancelado'
+                    && resource.data.papel in ['eng', 'enc', 'fis']
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelado_em', 'cancelado_por'])
+                    && getAfter(/databases/$(database)/documents/rdo_envios/$(resource.data.envio)).data.get('rodada', 0) > resource.data.get('rodada', 0);
       // quem valida RDO pode refazer (voltar para pendente) ou apagar junto com o RDO
       allow update, delete: if canDo('rdo', 'edit');
       // RMP reenviado para assinatura: quem registra RMP cancela (apaga) os links da versão anterior

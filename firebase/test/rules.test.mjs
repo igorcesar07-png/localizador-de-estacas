@@ -426,6 +426,22 @@ await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
   await t('apontador não lista os avisos dos outros',()=>assertFails(getDocs(collection(pa,'push_tokens'))));
   await t('administrador não grava avisos no lugar de outra pessoa',()=>assertFails(setDoc(doc(admin,'push_tokens','pushf'),T('pushf','pushf@x.com',null))));
   await t('desliga os próprios avisos',()=>assertSucceeds(deleteDoc(doc(pa,'push_tokens','pusha'))));}
+// RDO devolvido → reenviado no MESMO documento (rodada nova)
+{await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
+    await setDoc(doc(d,'users','rsap'),{email:'rsap@x.com',name:'RA',profile:null,custom:true,perms:{rdo:{view:true,create:true}},active:true,invited:true});
+    await setDoc(doc(d,'rdo_envios','rsE1'),{id:'rsE1',data:'2026-12-14',segs:[],status:'aguardando',enviado_por:'x@x.com'});
+    await setDoc(doc(d,'rdo_envios_arq','rsE1'),{id:'rsE1',json:'{}',enviado_por:'x@x.com'});
+    await setDoc(doc(d,'rdo_assin','rsTokFis0000000000000000000'),{tok:'rsTokFis0000000000000000000',envio:'rsE1',papel:'fis',status:'devolvido'});
+    await setDoc(doc(d,'rdo_assin','rsTokEnc0000000000000000000'),{tok:'rsTokEnc0000000000000000000',envio:'rsE1',papel:'enc',status:'pendente'});
+    await setDoc(doc(d,'rdo_envios','rsE2'),{id:'rsE2',data:'2026-12-14',segs:[],status:'aguardando',enviado_por:'x@x.com'})});
+  const ra=ctx('rsap','rsap@x.com'),N=(id,o)=>({id,data:'2026-12-14',segs:[],status:'aguardando',enviado_por:'rsap@x.com',rodada:1,...o});
+  await t('Reenvio: RDO não devolvido não é sobrescrito',()=>assertFails(setDoc(doc(ra,'rdo_envios','rsE2'),N('rsE2',{}))));
+  await t('Reenvio: com ficha de outro envio não passa',()=>assertFails(setDoc(doc(ra,'rdo_envios','rsE2'),N('rsE2',{devTok:'rsTokFis0000000000000000000'}))));
+  await t('Reenvio: devolvido pelo fiscal volta no mesmo RDO (envio, arquivo, versão anterior e links cancelados)',()=>{const b=writeBatch(ra);
+    b.set(doc(ra,'rdo_envios_arq','rsE1__r0'),{id:'rsE1__r0',json:'{}',enviado_por:'rsap@x.com',versao_de:'rsE1',rodada:0});
+    b.set(doc(ra,'rdo_envios','rsE1'),N('rsE1',{devTok:'rsTokFis0000000000000000000'}));b.set(doc(ra,'rdo_envios_arq','rsE1'),{id:'rsE1',json:'{"a":1}',enviado_por:'rsap@x.com',rodada:1});
+    b.update(doc(ra,'rdo_assin','rsTokEnc0000000000000000000'),{status:'cancelado',cancelado_em:1,cancelado_por:'rsap@x.com'});return assertSucceeds(b.commit())});
+  await t('Reenvio: não reenvia de novo sem nova devolução',()=>assertFails(setDoc(doc(ra,'rdo_envios','rsE1'),N('rsE1',{rodada:2,devTok:'rsTokFis0000000000000000000'}))));}
 await env.cleanup();
 const ok=results.filter(r=>r[0]==='OK').length;
 const txt=`Regras do Firestore: ${ok}/${results.length} testes OK\n\n`+results.map(r=>r.join('  ')).join('\n')+'\n';

@@ -444,6 +444,14 @@ onAuthStateChanged(auth,async user=>{
     if(isAdm||prd.view||ppv.view){
       window.RdoDB={subscribe:cb=>onSnapshot(collection(db,'rdo_envios'),{includeMetadataChanges:true},s=>cb(s.docs.map(d=>({...d.data(),id:d.id,__pend:d.metadata.hasPendingWrites}))),e=>cb(null,e)),
         save:(sum,raw)=>{const b=writeBatch(db);b.set(doc(db,'rdo_envios',sum.id),{...sum,status:'aguardando',enviado_por:user.email,enviado_em:Date.now()});b.set(doc(db,'rdo_envios_arq',sum.id),{id:sum.id,json:raw,enviado_por:user.email});return track(b.commit())},
+        // reenvio do RDO devolvido no mesmo documento: guarda o arquivo da rodada anterior, troca envio e arquivo e cancela os links ainda pendentes da rodada anterior
+        resave:async(sum,raw,o)=>{const id=sum.id;let old=null;try{const s=await getDoc(doc(db,'rdo_envios_arq',id));old=s.exists()?s.data():null}catch(e){}
+          const b=writeBatch(db),vid=`${id}__r${o.rod-1}`;
+          if(old&&old.json)b.set(doc(db,'rdo_envios_arq',vid),{id:vid,json:old.json,enviado_por:user.email,orig_por:old.enviado_por||'',versao_de:id,rodada:o.rod-1});
+          b.set(doc(db,'rdo_envios',id),{...sum,rodada:o.rod,status:'aguardando',enviado_por:user.email,enviado_em:Date.now()});
+          b.set(doc(db,'rdo_envios_arq',id),{id,json:raw,enviado_por:user.email,rodada:o.rod});
+          for(const t of o.cancel||[])b.update(doc(db,'rdo_assin',t),{status:'cancelado',cancelado_em:Date.now(),cancelado_por:user.email});
+          return track(b.commit())},
         exists:async id=>{try{return (await getDoc(doc(db,'rdo_envios',id))).exists()}catch(e){return false}},
         cfg:async()=>{try{const s=await getDoc(doc(db,'rdo_config','app'));return s.exists()?s.data():{}}catch(e){return {}}},
         setCfg:c=>isAdm?track(setDoc(doc(db,'rdo_config','app'),{...c,by:user.email,em:Date.now()})):Promise.reject(new Error('só o administrador')),
