@@ -27,7 +27,7 @@ const canF=(pg,f)=>{const A=window.ACL;return !A||A.admin||(can(pg)&&((((A.perms
 (function aclCss(){if(!ACL)return;let css='';
   // Cadastros e assinaturas: página própria nos perfis (só gerência, marcada pelo administrador)
   if(!can('rdcad'))css+=`#drawer a[data-page="rdcad"]{display:none!important}`;
-  for(const pg of ['localizacao','mapa','mapab4','calculadora','histprog','analise','marcos','levbe','levpat','panoreg','foto','fotohist','relatorios','producao','rmp','rdo','placas']){if(!(pg==='placas'?can('rdo'):can(pg))||(pg==='panoreg'&&window.MODO_PAINEL!==true))css+=`#drawer a[data-page="${pg}"]{display:none!important}`;
+  for(const pg of ['localizacao','mapa','mapab4','calculadora','histprog','analise','marcos','levbe','levpat','panoreg','foto','fotohist','relatorios','producao','rmp','rdo','placas']){if(!(pg==='placas'?(can('rdo')||can('rdcad')):can(pg))||(pg==='panoreg'&&window.MODO_PAINEL!==true))css+=`#drawer a[data-page="${pg}"]{display:none!important}`;
     for(const a of ['create','edit','delete'])if(!can(pg,a))css+=`[data-acl~="${pg}:${a}"]{display:none!important}[data-acl-ro~="${pg}:${a}"] input,[data-acl-ro~="${pg}:${a}"] select,[data-acl-ro~="${pg}:${a}"] button{pointer-events:none;opacity:.55}`}
   if(!ACL.admin)css+='#drawer a[data-page="admin"]{display:none!important}';
   const st=document.createElement('style');st.textContent=css;document.head.appendChild(st)})();
@@ -218,7 +218,7 @@ window.Theme=Theme;
 const Router=(function(){
   // Painel no computador (painel.html): mesmo app, mesmo login e permissões, só com as páginas de relatório e controle
   const PAINEL=window.MODO_PAINEL===true,PAINEL_PG=['producao','relatorios','fotohist','analise','panoreg','placas','rdcad','calculadora','histprog','marcos','admin'];
-  const PAGES=['localizacao','mapa','mapab4','calculadora','histprog','analise','marcos','levbe','levpat','panoreg','foto','fotohist','relatorios','producao','rmp','rdo'].filter(p=>can(p)).filter(p=>p!=='panoreg'||PAINEL).concat(can('rdo')?['placas']:[]).concat(can('rdcad')?['rdcad']:[]).concat(ACL&&ACL.admin?['admin']:[]).filter(p=>!PAINEL||PAINEL_PG.includes(p));const inits={};const shown={};let cur=null;
+  const PAGES=['localizacao','mapa','mapab4','calculadora','histprog','analise','marcos','levbe','levpat','panoreg','foto','fotohist','relatorios','producao','rmp','rdo'].filter(p=>can(p)).filter(p=>p!=='panoreg'||PAINEL).concat(can('rdo')||can('rdcad')?['placas']:[]).concat(can('rdcad')?['rdcad']:[]).concat(ACL&&ACL.admin?['admin']:[]).filter(p=>!PAINEL||PAINEL_PG.includes(p));const inits={};const shown={};let cur=null;
   if(PAINEL){document.documentElement.classList.add('painel');const dh=document.querySelector('#drawer .dh b'),ds=document.querySelector('#drawer .dh small');if(dh)dh.textContent='Painel de controle';if(ds)ds.textContent='Relatórios e controle da obra';
     const lv=document.querySelector('#nav a[data-page="@lev"] span');if(lv)lv.innerHTML='Marcos do trecho<small>Marcos, rotatórias e entradas</small>';
     const gc=document.querySelector('#nav .ngrp[data-g="campo"] .ngh');if(gc&&gc.firstChild&&gc.firstChild.nodeType===3)gc.firstChild.textContent='Consulta';
@@ -7926,7 +7926,7 @@ window.PROD=PROD;
   const norm=p=>String(p||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
   const XLSX_URL='lib/xlsx.full.min.js';
   const loadX=()=>new Promise((res,rej)=>{if(window.XLSX)return res();const s=document.createElement('script');s.src=XLSX_URL;s.onload=res;s.onerror=()=>rej(new Error('sem internet para gerar a planilha'));document.head.appendChild(s)});
-  let FIX={},CAD=[],DIAS=[],EXTRA=new Set(),un=null,started=false;
+  let FIX={},CAD=[],DIAS=[],PEDS=[],LOGS=[],ED=null,EXTRA=new Set(),un=null,started=false;
   const meuEq=()=>{const a=window.ACL;return a&&!a.admin&&typeof a.equipe==='string'?a.equipe.trim():''};
   function periodo(){const per=$('plPer').value,de=pd($('plDe').value||iso(new Date()));let a=de,b;
     if(per==='sem'){const w=(de.getDay()+6)%7;a=new Date(de);a.setDate(de.getDate()-w);b=new Date(a);b.setDate(a.getDate()+6)}
@@ -7939,20 +7939,40 @@ window.PROD=PROD;
   function linhas(){const fx=(FIX[slug(eq())]||[]).map(norm).filter(Boolean),out=[...fx];
     const outras=new Set(EXTRA);for(const d of DIAS)if(d.eq===eq())for(const k of Object.keys(d.v||{}))outras.add(k);
     for(const p of [...outras].sort())if(!out.includes(p))out.push(p);return {fx:new Set(fx),L:out}}
-  function valor(dia,p){const d=DIAS.find(x=>x.data===dia&&x.eq===eq());return d&&d.v?d.v[p]:undefined}
+  const dia0=dia=>DIAS.find(x=>x.data===dia&&x.eq===eq()),isVal=dia=>{const d=dia0(dia);return !!(d&&d.val)};
+  function real(dia,p){const d=dia0(dia);return d&&d.v?d.v[p]:undefined}
+  function valor(dia,p){return ED&&ED.dia===dia?ED.v[p]:real(dia,p)}
+  const vale=(dia,p)=>isVal(dia)?(+real(dia,p)||0):0;
   const txt=v=>v===1?'1':v===0.5?'½':v===0?'0':'',cl=v=>v===1?'v1':v===0.5?'vh':v===0?'v0':'';
   const podeEq=()=>{const D0=D();if(!D0||!D0.marca)return false;const m=meuEq();return D0.adm||!m||m===eq()};
-  function render(){const dias=periodo(),{fx,L}=linhas(),ed=podeEq(),bd=s=>{const [y,m,d]=s.split('-');return `${d}/${m}`},sem=['dom','seg','ter','qua','qui','sex','sáb'];
-    const tot=p=>dias.reduce((t,d)=>t+(+valor(d,p)||0),0),fmt=n=>String(n).replace('.',',');
-    $('plTab').innerHTML=`<thead><tr><th class="pl-pl">Placa</th>${dias.map(d=>`<th>${bd(d)}<br><small>${sem[pd(d).getDay()]}</small></th>`).join('')}<th>Diárias</th></tr></thead><tbody>`+
-      (L.length?L.map(p=>`<tr><td class="pl-pl">${esc(p)}${fx.has(p)?'':' <small>(avulsa)</small>'}</td>${dias.map(d=>{const v=valor(d,p);return `<td class="${cl(v)}"><button type="button" data-pl="${esc(p)}" data-d="${d}"${ed?'':' disabled'} aria-label="${esc(p)} em ${bd(d)}: ${v===1?'diária':v===0.5?'meia diária':v===0?'não compareceu':'sem marcação'}">${txt(v)}</button></td>`}).join('')}<td class="pl-tot">${fmt(tot(p))}</td></tr>`).join('')
+  const ger=()=>!!(D()&&D().ger),bd=s=>{const [y,m,d]=s.split('-');return `${d}/${m}`},hora=t=>{try{return new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}};
+  const dif=(a,b)=>{a=a||{};b=b||{};const k=[...new Set([...Object.keys(a),...Object.keys(b)])].sort().filter(x=>a[x]!==b[x]);return k.length?k.map(x=>`${esc(x)}: ${txt(a[x])||'—'} → ${txt(b[x])||'—'}`).join(' · '):'sem mudança nas placas'};
+  const pedAb=dia=>PEDS.find(q=>q.st==='aberto'&&q.dia===dia+'__'+slug(eq()));
+  function stHtml(d){if(ED&&ED.dia===d)return '<small>editando</small>';const x=dia0(d);
+    if(x&&x.val){const t=`Validado por ${x.val.nome||x.val.por} em ${hora(x.val.em)}`+(x.alt?` · corrigido por ${x.alt.nome||x.alt.por} em ${hora(x.alt.em)}`:'');
+      return `<span class="pl-ok" title="${esc(t)}">✔ validado${x.alt?'*':''}</span>`+(ger()?`<br><button type="button" data-cor="${d}">Corrigir</button>`:podeEq()?(pedAb(d)?'<br><small>pedido aberto</small>':`<br><button type="button" data-ped="${d}">Pedir alteração</button>`):'')}
+    return podeEq()?`<button type="button" class="pl-vb" data-val="${d}">Validar</button>`:'<small>não validado</small>'}
+  function render(){const dias=periodo(),{fx,L}=linhas(),ed=podeEq(),sem=['dom','seg','ter','qua','qui','sex','sáb'];
+    const tot=p=>dias.reduce((t,d)=>t+vale(d,p),0),fmt=n=>String(n).replace('.',','),pode=d=>ED?ED.dia===d:(ed&&!isVal(d));
+    $('plTab').innerHTML=`<thead><tr><th class="pl-pl">Placa</th>${dias.map(d=>`<th>${bd(d)}<br><small>${sem[pd(d).getDay()]}</small></th>`).join('')}<th>Diárias<br><small>validadas</small></th></tr>`+
+      `<tr class="pl-st"><th class="pl-pl">Situação</th>${dias.map(d=>`<th>${stHtml(d)}</th>`).join('')}<th></th></tr></thead><tbody>`+
+      (L.length?L.map(p=>`<tr><td class="pl-pl">${esc(p)}${fx.has(p)?'':' <small>(avulsa)</small>'}</td>${dias.map(d=>{const v=valor(d,p),c=[cl(v),isVal(d)||(ED&&ED.dia===d)?'':'np',ED&&ED.dia===d?'ed':''].filter(Boolean).join(' ');return `<td class="${c}"><button type="button" data-pl="${esc(p)}" data-d="${d}"${pode(d)?'':' disabled'} aria-label="${esc(p)} em ${bd(d)}: ${v===1?'diária':v===0.5?'meia diária':v===0?'não compareceu':'sem marcação'}">${txt(v)}</button></td>`}).join('')}<td class="pl-tot">${fmt(tot(p))}</td></tr>`).join('')
         :`<tr><td class="pl-pl" colspan="${dias.length+2}">Nenhuma placa ainda. ${D()&&D().adm?'Cadastre as placas fixas da equipe abaixo ou':''} adicione uma placa.</td></tr>`)+
-      `</tbody><tfoot><tr><td class="pl-pl">Total do dia</td>${dias.map(d=>`<td>${fmt(L.reduce((t,p)=>t+(+valor(d,p)||0),0))}</td>`).join('')}<td>${fmt(L.reduce((t,p)=>t+tot(p),0))}</td></tr></tfoot>`;
-    $('plAddBox').hidden=!ed;$('plCad').innerHTML=CAD.map(p=>`<option value="${esc(p)}">`).join('');
+      `</tbody><tfoot><tr><td class="pl-pl">Total do dia</td>${dias.map(d=>`<td>${isVal(d)?fmt(L.reduce((t,p)=>t+vale(d,p),0)):'<small>—</small>'}</td>`).join('')}<td>${fmt(L.reduce((t,p)=>t+tot(p),0))}</td></tr></tfoot>`;
+    $('plAddBox').hidden=!ed||!!ED;
+    $('plEd').hidden=!ED;if(ED){$('plEdTx').textContent=(ED.modo==='cor'?'Corrigindo ':'Pedido de alteração de ')+bd(ED.dia)+': toque nas placas para mudar.';$('plEdOk').textContent=ED.modo==='cor'?'Salvar correção':'Enviar pedido'}
+    const pq=PEDS.filter(q=>q.eq===eq()),lq=LOGS.filter(q=>q.eq===eq());
+    $('plPedBox').hidden=!pq.length;$('plPeds').innerHTML=pq.slice().sort((a,b)=>(a.st==='aberto'?0:1)-(b.st==='aberto'?0:1)||b.em-a.em).slice(0,20).map(q=>{const dd=String(q.dia).split('__')[0];
+      return `<div class="pl-li"><b>${bd(dd)}</b> · pedido por ${esc(q.nome||q.por)} em ${hora(q.em)} · <span class="${q.st==='aberto'?'pl-st-ab':q.st==='aprovado'?'pl-st-ap':'pl-st-re'}">${q.st==='aberto'?'aguardando a gerência':q.st==='aprovado'?'aprovado':'recusado'}</span>`+
+        `<br>${dif(q.antes,q.v)}<br><small>Motivo: ${esc(q.motivo)}</small>`+(q.dec?`<br><small>${q.st==='aprovado'?'Aprovado':'Recusado'} por ${esc(q.dec.nome||q.dec.por)} em ${hora(q.dec.em)}${q.dec.obs?' · '+esc(q.dec.obs):''}</small>`:'')+
+        (q.st==='aberto'&&ger()?`<div class="pd-acts"><button type="button" class="pd-b pri" data-apr="${esc(q.id)}">Aprovar</button><button type="button" class="pd-b" data-rec="${esc(q.id)}">Recusar</button></div>`:'')+'</div>'}).join('');
+    $('plLogBox').hidden=!lq.length;$('plLogs').innerHTML=lq.slice(0,20).map(q=>`<div class="pl-li"><b>${bd(String(q.dia).split('__')[0])}</b> · corrigido por ${esc(q.nome||q.por)} em ${hora(q.em)}${q.ped?' (pedido aprovado)':''}<br>${dif(q.antes,q.depois)}${q.motivo?`<br><small>Motivo: ${esc(q.motivo)}</small>`:''}</div>`).join('');$('plCad').innerHTML=CAD.map(p=>`<option value="${esc(p)}">`).join('');
     const A=D()&&D().adm;$('plAdm').hidden=!A;if(A&&document.activeElement!==$('plFix'))$('plFix').value=(FIX[slug(eq())]||[]).join('\n');
     $('plMsg').textContent=ed?'':'Você pode ver o controle, mas não marcar nesta equipe.'}
   function sub(){if(!D())return;const dias=periodo();if(un)un();un=D().dias(dias[0],dias[dias.length-1],(l,e)=>{if(l)DIAS=l;else $('plMsg').textContent='Não foi possível ler o controle agora (sem internet?).';render()})}
   async function marca(p,dia){const v0=valor(dia,p),nv=v0===undefined?1:v0===1?0.5:v0===0.5?0:undefined;
+    if(ED&&ED.dia===dia){const v={...ED.v};if(nv===undefined)delete v[p];else v[p]=nv;ED={...ED,v};render();return}
+    if(isVal(dia))return;
     const d=DIAS.find(x=>x.data===dia&&x.eq===eq())||{data:dia,eq:eq(),v:{}};const v={...(d.v||{})};if(nv===undefined)delete v[p];else v[p]=nv;
     const i=DIAS.indexOf(d);const nd={...d,v};if(i>=0)DIAS[i]=nd;else DIAS.push(nd);render();
     try{await D().marcaDia(dia,eq(),slug(eq()),v)}catch(e){$('plMsg').textContent='Não foi possível gravar: '+(e.message||e)}}
@@ -7961,20 +7981,33 @@ window.PROD=PROD;
     $('plEq').value=store.get('placas.eq',$('plEq').value)||$('plEq').value;if(m&&!(D()&&D().adm))$('plEq').value=m;
     $('plPer').value=store.get('placas.per','sem');$('plDe').value=iso(new Date());$('plAte').value=iso(new Date());
     $('plEq').onchange=()=>{store.set('placas.eq',eq());EXTRA=new Set();render()};$('plPer').onchange=()=>{store.set('placas.per',$('plPer').value);sub()};$('plDe').onchange=sub;$('plAte').onchange=sub;
-    $('plTab').onclick=e=>{const b=e.target.closest('button[data-pl]');if(b&&!b.disabled)marca(b.dataset.pl,b.dataset.d)};
+    $('plTab').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const ds=b.dataset;
+      if(ds.pl)marca(ds.pl,ds.d);else if(ds.val)valida(ds.val);else if(ds.cor||ds.ped){const dia=ds.cor||ds.ped;ED={dia,modo:ds.cor?'cor':'ped',v:{...((dia0(dia)||{}).v||{})}};$('plEdMot').value='';render()}};
+    $('plEdX').onclick=()=>{ED=null;render()};
+    $('plEdOk').onclick=async()=>{if(!ED)return;const mot=$('plEdMot').value.trim();if(mot.length<3){$('plMsg').textContent='Escreva o motivo da alteração.';$('plEdMot').focus();return}
+      const x=dia0(ED.dia),id=ED.dia+'__'+slug(eq()),antes={...((x&&x.v)||{})},e0=ED;
+      try{if(e0.modo==='cor')await D().corrige(id,eq(),antes,e0.v,mot);else await D().pede(id,eq(),antes,e0.v,mot);ED=null;render();
+        $('plMsg').textContent=e0.modo==='cor'?`Correção de ${bd(e0.dia)} salva, com registro.`:`Pedido de alteração de ${bd(e0.dia)} enviado para a gerência.`}catch(e){$('plMsg').textContent='Não foi possível gravar: '+(e.message||e)}};
+    $('plPeds').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const q=PEDS.find(x=>x.id===(b.dataset.apr||b.dataset.rec));if(!q)return;
+      try{if(b.dataset.apr){const dd=String(q.dia).split('__')[0];if(!confirm(`Aprovar o pedido de ${bd(dd)}? A tabela muda para o que foi pedido e fica registrado.`))return;
+          const x=DIAS.find(y=>y.id===q.dia);await D().corrige(q.dia,q.eq,{...((x&&x.v)||{})},q.v||{},q.motivo,q.id);$('plMsg').textContent='Pedido aprovado e tabela corrigida.'}
+        else{const o=prompt('Motivo da recusa (opcional):','');if(o===null)return;await D().recusa(q.id,o);$('plMsg').textContent='Pedido recusado.'}}catch(e){$('plMsg').textContent='Não foi possível gravar: '+(e.message||e)}};
     const add=async()=>{const p=norm($('plNova').value);if(!/^[A-Z0-9]{5,8}$/.test(p)){$('plMsg').textContent='Placa inválida: use letras e números (ex.: ABC1D23).';return}
       EXTRA.add(p);$('plNova').value='';render();if(!CAD.includes(p)){try{await D().cadastra(p)}catch(e){$('plMsg').textContent='Placa adicionada na tabela, mas o cadastro não foi gravado: '+(e.message||e)}}};
     $('plAdd').onclick=add;$('plNova').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}};
     $('plFixSalvar').onclick=async()=>{const l=[...new Set($('plFix').value.split(/\n|,|;/).map(norm).filter(x=>/^[A-Z0-9]{5,8}$/.test(x)))];
       try{await D().setFixas(slug(eq()),l);$('plFixMsg').textContent=`${l.length} placa(s) fixa(s) salva(s) para ${eq()}.`}catch(e){$('plFixMsg').textContent='Não foi possível salvar: '+(e.message||e)}};
     $('plXls').onclick=planilha;
-    if(D()){D().fixas(m=>{FIX=m||{};render()});D().cad(l=>{CAD=l||[];render()})}sub()}
+    if(D()){D().fixas(m=>{FIX=m||{};render()});D().cad(l=>{CAD=l||[];render()});if(D().peds)D().peds(l=>{PEDS=l||[];render()});if(D().logs)D().logs(l=>{LOGS=l||[];render()})}sub()}
+  async function valida(dia){const {L}=linhas(),x=dia0(dia),v={...((x&&x.v)||{})},n=Object.keys(v).length,sm=L.filter(p=>v[p]===undefined).length;
+    if(!confirm(`Validar as placas de ${bd(dia)} (${eq()})?\n${n?n+' placa(s) marcada(s)':'Nenhuma placa marcada'}${sm?`, ${sm} sem marcação`:''}.\nDepois de validado, só a gerência altera.`))return;
+    try{await D().valida(dia,eq(),slug(eq()),v);$('plMsg').textContent=`Placas de ${bd(dia)} validadas.`}catch(e){$('plMsg').textContent='Não foi possível validar: '+(e.message||e)}}
   async function planilha(){try{await loadX()}catch(e){$('plMsg').textContent=e.message;return}
     const dias=periodo(),{fx,L}=linhas(),bd=s=>s.split('-').reverse().join('/');
-    const H=['Placa','Tipo',...dias.map(bd),'Diárias no período'];
-    const rows=L.map(p=>{const vs=dias.map(d=>{const v=valor(d,p);return v===undefined?'':v});return [p,fx.has(p)?'fixa':'avulsa',...vs,vs.reduce((t,v)=>t+(+v||0),0)]});
-    rows.push(['Total do dia','',...dias.map(d=>L.reduce((t,p)=>t+(+valor(d,p)||0),0)),rows.reduce((t,r)=>t+r[r.length-1],0)]);
-    const ws=XLSX.utils.aoa_to_sheet([[`Diárias dos caminhões · ${eq()} · ${bd(dias[0])} a ${bd(dias[dias.length-1])}`],[],H,...rows,[],['1 = diária · 0,5 = meia diária · 0 = não compareceu · vazio = sem marcação']]),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Diárias');
+    const H=['Placa','Tipo',...dias.map(d=>bd(d)+(isVal(d)?'':' (não validado)')),'Diárias no período'];
+    const rows=L.map(p=>{const vs=dias.map(d=>{const v=isVal(d)?real(d,p):undefined;return v===undefined?'':v});return [p,fx.has(p)?'fixa':'avulsa',...vs,vs.reduce((t,v)=>t+(+v||0),0)]});
+    rows.push(['Total do dia','',...dias.map(d=>isVal(d)?L.reduce((t,p)=>t+vale(d,p),0):''),rows.reduce((t,r)=>t+r[r.length-1],0)]);
+    const ws=XLSX.utils.aoa_to_sheet([[`Diárias dos caminhões · ${eq()} · ${bd(dias[0])} a ${bd(dias[dias.length-1])}`],[],H,...rows,[],['1 = diária · 0,5 = meia diária · 0 = não compareceu · vazio = sem marcação · só os dias validados entram']]),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Diárias');
     const name=`Placas_${slug(eq())}_${dias[0]}_a_${dias[dias.length-1]}.xlsx`,blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
     const file=new File([blob],name,{type:blob.type});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Diárias dos caminhões'});$('plMsg').textContent='Planilha compartilhada.';return}catch(e){if(e&&e.name==='AbortError')return}}
     const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);$('plMsg').textContent=`Planilha gerada: ${name}.`}
@@ -7990,7 +8023,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='13/12/2026 23:03';
+  const CUR_VER='14/12/2026 12:41';
   // versão publicada no servidor (null sem internet); atualizar = baixa a versão nova e recarrega o app
   async function verPub(){if(location.protocol!=='https:')return null;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);return m?m[1].trim():null}catch(e){return null}}
   async function atualizarApp(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='tiles277').map(k=>caches.delete(k)))}catch(e){}location.reload()}

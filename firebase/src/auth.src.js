@@ -420,16 +420,28 @@ onAuthStateChanged(auth,async user=>{
           const cur=await window.PushDB.meu();if(!cur)return true;const toks=(cur.tokens||[]).filter(x=>x!==t);
           if(!toks.length){await deleteDoc(PT);return true}await updateDoc(PT,{tokens:toks,atualizado_em:Date.now()});return true}};
     }
-    if(isAdm||prd.view||ppv.view){
-      // controle das placas dos caminhões (página própria, fora do RDO): placas fixas por equipe, placas cadastradas e marcação por dia (1, 0,5 ou 0)
-      {const podeMarcar=isAdm||!!(perms.rdo&&perms.rdo.create),nome=(ud&&ud.name)||user.displayName||user.email;
-      window.PlacasDB={adm:isAdm,marca:podeMarcar,me:{email:user.email,nome},
+    // controle das placas dos caminhões (página própria, fora do RDO): placas fixas por equipe, placas cadastradas e marcação por dia (1, 0,5 ou 0);
+    // o apontador valida o dia (aí ele vale como histórico e fica travado); depois disso só a gerência (Cadastros e assinaturas, ou o administrador) corrige,
+    // com registro de quem mudou; o apontador pode pedir alteração e a gerência aprova ou recusa
+    if(isAdm||prd.view||ppv.view||!!(perms.rdcad&&perms.rdcad.view)){
+      const podeMarcar=isAdm||!!(perms.rdo&&perms.rdo.create),ger=isAdm||!!(perms.rdcad&&perms.rdcad.view),nome=(ud&&ud.name)||user.displayName||user.email;
+      const quem=()=>({por:user.email,nome,em:Date.now()});
+      window.PlacasDB={adm:isAdm,marca:podeMarcar,ger,me:{email:user.email,nome},
         fixas:cb=>onSnapshot(doc(db,'placas_cfg','fixas'),s=>cb(s.exists()?(s.data().m||{}):{}),e=>cb({},e)),
         setFixas:(slug,l)=>isAdm?track(setDoc(doc(db,'placas_cfg','fixas'),{m:{[slug]:l.slice(0,40)},by:user.email,em:Date.now()},{merge:true})):Promise.reject(new Error('só o administrador')),
         cad:cb=>onSnapshot(collection(db,'placas_cad'),s=>cb(s.docs.map(d=>d.id).sort()),e=>cb([],e)),
         cadastra:pl=>podeMarcar?track(setDoc(doc(db,'placas_cad',pl),{placa:pl,por:user.email,nome,em:Date.now()})):Promise.reject(new Error('sem permissão')),
         dias:(de,ate,cb)=>onSnapshot(query(collection(db,'placas_dia'),where(documentId(),'>=',de+'__'),where(documentId(),'<=',ate+'__~')),s=>cb(s.docs.map(d=>({...d.data(),id:d.id}))),e=>cb(null,e)),
-        marcaDia:(data,eq,slug,v)=>podeMarcar?track(setDoc(doc(db,'placas_dia',data+'__'+slug),{data,eq,v,por:user.email,nome,em:Date.now()})):Promise.reject(new Error('sem permissão'))}}
+        marcaDia:(data,eq,slug,v)=>podeMarcar?track(setDoc(doc(db,'placas_dia',data+'__'+slug),{data,eq,v,por:user.email,nome,em:Date.now()})):Promise.reject(new Error('sem permissão')),
+        valida:(data,eq,slug,v)=>podeMarcar?track(setDoc(doc(db,'placas_dia',data+'__'+slug),{data,eq,v,por:user.email,nome,em:Date.now(),val:quem()})):Promise.reject(new Error('sem permissão')),
+        corrige:(id,eq,antes,depois,motivo,ped,obs)=>{if(!ger)return Promise.reject(new Error('só a gerência'));const q=quem(),lg=doc(collection(db,'placas_log')),b=writeBatch(db);
+          b.set(lg,{dia:id,eq,antes,depois,motivo:String(motivo||'').slice(0,500),ped:ped||null,...q});b.update(doc(db,'placas_dia',id),{v:depois,alt:{...q,log:lg.id}});
+          if(ped)b.update(doc(db,'placas_ped',ped),{st:'aprovado',dec:{...q,obs:String(obs||'').slice(0,300)}});return track(b.commit())},
+        pede:(id,eq,antes,v,motivo)=>podeMarcar?track(setDoc(doc(collection(db,'placas_ped')),{dia:id,eq,antes,v,motivo:String(motivo||'').slice(0,500),st:'aberto',...quem()})):Promise.reject(new Error('sem permissão')),
+        recusa:(ped,obs)=>ger?track(updateDoc(doc(db,'placas_ped',ped),{st:'recusado',dec:{...quem(),obs:String(obs||'').slice(0,300)}})):Promise.reject(new Error('só a gerência')),
+        peds:cb=>onSnapshot(query(collection(db,'placas_ped'),orderBy('em','desc'),limit(60)),s=>cb(s.docs.map(d=>({...d.data(),id:d.id}))),e=>cb([],e)),
+        logs:cb=>onSnapshot(query(collection(db,'placas_log'),orderBy('em','desc'),limit(60)),s=>cb(s.docs.map(d=>({...d.data(),id:d.id}))),e=>cb([],e))}}
+    if(isAdm||prd.view||ppv.view){
       window.RdoDB={subscribe:cb=>onSnapshot(collection(db,'rdo_envios'),{includeMetadataChanges:true},s=>cb(s.docs.map(d=>({...d.data(),id:d.id,__pend:d.metadata.hasPendingWrites}))),e=>cb(null,e)),
         save:(sum,raw)=>{const b=writeBatch(db);b.set(doc(db,'rdo_envios',sum.id),{...sum,status:'aguardando',enviado_por:user.email,enviado_em:Date.now()});b.set(doc(db,'rdo_envios_arq',sum.id),{id:sum.id,json:raw,enviado_por:user.email});return track(b.commit())},
         exists:async id=>{try{return (await getDoc(doc(db,'rdo_envios',id))).exists()}catch(e){return false}},
