@@ -124,7 +124,8 @@ async function openDoc(t,P){msg('Carregando o documento…');window.scrollTo(0,0
   loadPdf(A,dep);
   const S=$('sig'),papel=esc(PAPEL[A.papel]||A.papel);
   if(A.status==='assinado'){S.innerHTML=`<h2>Sua assinatura</h2><p class="am ok">Assinado como <b>${papel}</b> por ${esc(A.assinado_nome)} em ${quando(A.assinado_em)}.${A.obs?`<br>Observação: ${esc(A.obs)}`:''}</p>${A.assinatura?`<img class="asig" src="${A.assinatura}" alt="Assinatura">`:''}`;return}
-  if(A.status==='devolvido'){S.innerHTML=`<h2>Devolvido para correção</h2><p class="am bad">Devolvido por ${esc(A.devolvido_nome)} em ${quando(A.devolvido_em)}: ${esc(A.devolvido_motivo||'')}<br>O apontador corrige e envia um novo documento.</p>`;return}
+  if(A.status==='cancelado'){S.innerHTML=`<h2>Versão substituída</h2><p class="am">Este RDO foi corrigido e reenviado pelo apontador. Este link é da versão anterior e não precisa mais ser assinado: a nova versão chega com um link novo.</p>`;return}
+  if(A.status==='devolvido'){S.innerHTML=`<h2>Devolvido para correção</h2><p class="am bad">Devolvido por ${esc(A.devolvido_nome)} em ${quando(A.devolvido_em)}: ${esc(A.devolvido_motivo||'')}<br>O apontador corrige e reenvia o mesmo RDO; as assinaturas recomeçam com links novos.</p>`;return}
   if(dep&&dep.status==='devolvido'){S.innerHTML=`<h2>Assinatura · ${papel}</h2><p class="am bad">O ${esc(DEPN)} devolveu este documento para correção: ${esc(dep.devolvido_motivo||'')}<br>Não é preciso assinar: um novo documento será enviado depois da correção.</p>`;return}
   if(A.dep&&(!dep||dep.status!=='assinado')){S.innerHTML=`<h2>Assinatura · ${papel}</h2><p class="am">Este documento ainda aguarda a assinatura do <b>${esc(DEPN)}</b>. ${P?'Ele aparece em "Para assinar" assim que for liberado.':'O link continua valendo: abra de novo depois que ele assinar.'}</p>`;return}
   // pela página pessoal: assinatura padrão (pode trocar só neste documento)
