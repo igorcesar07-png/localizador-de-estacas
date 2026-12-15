@@ -9075,13 +9075,15 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     $('pshUs').innerHTML=L.length?L.map(u=>{const t=T[u.st],tp=[u.avisos.fis?'fiscal':'',u.avisos.apo?'equipe':''].filter(Boolean).join(' e ');
       return `<div class="psh-u"><span class="psh-st ${t[0]}">${t[1]}${u.st==='on'&&u.n>1?' · '+u.n+' aparelhos':''}</span><span><b>${esc(u.nome)}</b> <small>${esc(u.email)}${u.equipe?' · '+esc(u.equipe):''}</small>${u.st==='on'&&tp?`<small>Avisos de ${esc(tp)}${u.em?' · desde '+esc(new Date(u.em).toLocaleDateString('pt-BR')):''}</small>`:''}</span></div>`}).join(''):'<p class="pd-note">Nenhum usuário ativo.</p>'}
   async function pshRender(){const c=$('pshCard'),P=window.PushDB;if(!c||!P){if(c)c.hidden=true;return}c.hidden=false;
-    const a=window.ACL||{},eq=pdnMeuEq(),adm=!!a.admin,m=await P.meu(),perm=P.permissao(),sup=await P.suportado();
+    const a=window.ACL||{},eq=pdnMeuEq(),adm=!!a.admin,m=await P.meu(),perm=await P.permissao(),sup=await P.suportado();
     $('pshEqN').textContent=eq?`(${eq})`:'(sem equipe marcada: só os RDOs que você enviou)';
     if(!pshRender.ok){pshRender.ok=1;$('pshFis').checked=m?!!(m.avisos&&m.avisos.fis):!eq;$('pshApo').checked=m?!!(m.avisos&&m.avisos.apo):!!eq}
     const on=!!(m&&m.tokens&&m.tokens.length)&&perm==='granted';
     $('pshOn').textContent=on?'Salvar escolha dos avisos':'Ativar avisos neste aparelho';$('pshOff').hidden=!on;
-    $('pshMsg').textContent=!sup?'Este navegador não recebe avisos. No iPhone, instale o app na tela de início (Compartilhar › Adicionar à Tela de Início) e abra por lá.'
-      :perm==='denied'?'As notificações do app estão bloqueadas neste aparelho: libere nas configurações do navegador.':on?'Avisos ligados neste aparelho.':'Avisos desligados neste aparelho.';
+    const pm=$('pshMsg');pm.textContent=P.apkVelho?'Esta versão do aplicativo ainda não recebe avisos. Instale a versão nova do APK (os dados e as fotos continuam no aparelho).'
+      :!sup?'Este navegador não recebe avisos. No iPhone, instale o app na tela de início (Compartilhar › Adicionar à Tela de Início) e abra por lá.'
+      :perm==='denied'?(P.nativo?'As notificações do app estão bloqueadas neste aparelho: libere em Configurações do Android › Apps › Localizador de Estacas › Notificações.':'As notificações do app estão bloqueadas neste aparelho: libere nas configurações do navegador.'):on?'Avisos ligados neste aparelho.':'Avisos desligados neste aparelho.';
+    if(P.apkVelho){const a=document.createElement('a');a.href='https://github.com/igorcesar07-png/localizador-de-estacas/releases/latest/download/Localizador-Estacas.apk';a.textContent=' Baixar a versão nova do app';a.style.fontWeight='700';pm.appendChild(a);$('pshOn').disabled=true}
     $('pshAdm').hidden=!adm;if(adm&&!pshRender.adm){pshRender.adm=1;const k=await P.cfg();$('pshKey').value=k.vapid||'';$('pshLem').checked=k.lembrete_envio===true}}
   function pshInit(){if(!$('pshCard')||pshInit.ok)return;pshInit.ok=1;
     $('pshOn').onclick=async()=>{const b=$('pshOn');b.disabled=true;$('pshMsg').textContent='Ligando os avisos…';

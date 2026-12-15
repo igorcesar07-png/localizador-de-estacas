@@ -13,8 +13,13 @@ const db=admin.firestore();
 async function inscritos(){const s=await db.collection('push_tokens').get();return s.docs.map(d=>({...d.data(),id:d.id}))}
 // envia para todos os aparelhos das pessoas escolhidas e apaga os endereços que o aparelho já descartou
 async function enviar(subs,aviso){const por=new Map();for(const s of subs)for(const t of (s.tokens||[]))if(t)por.set(t,s.id);const tokens=[...por.keys()];if(!tokens.length)return 0;
-  let ok=0;for(let i=0;i<tokens.length;i+=500){const lote=tokens.slice(i,i+500);
-    const r=await admin.messaging().sendEachForMulticast({tokens:lote,data:{title:aviso.title,body:aviso.body,url:aviso.url||'/#rdo',tag:aviso.tag||''},webpush:{headers:{Urgency:'high',TTL:'86400'}}});ok+=r.successCount;
+  // endereços "app:…" são do APK Android (notificação nativa); os demais são do navegador (Web Push, mostrado pelo sw.js)
+  const data={title:aviso.title,body:aviso.body,url:aviso.url||'/#rdo',tag:aviso.tag||''};
+  const msgWeb=lote=>({tokens:lote,data,webpush:{headers:{Urgency:'high',TTL:'86400'}}});
+  const msgApp=lote=>({tokens:lote.map(t=>t.slice(4)),data,notification:{title:aviso.title,body:aviso.body},android:{priority:'high',ttl:86400000,notification:Object.assign({channelId:'avisos'},aviso.tag?{tag:aviso.tag}:{})}});
+  const grupos=[[tokens.filter(t=>!t.startsWith('app:')),msgWeb],[tokens.filter(t=>t.startsWith('app:')),msgApp]];
+  let ok=0;for(const [lista,fz] of grupos)for(let i=0;i<lista.length;i+=500){const lote=lista.slice(i,i+500);
+    const r=await admin.messaging().sendEachForMulticast(fz(lote));ok+=r.successCount;
     const mortos=[];r.responses.forEach((x,k)=>{const c=x.error&&x.error.code;if(c==='messaging/registration-token-not-registered'||c==='messaging/invalid-registration-token'||c==='messaging/invalid-argument')mortos.push(lote[k])});
     for(const t of mortos)await db.collection('push_tokens').doc(por.get(t)).update({tokens:admin.firestore.FieldValue.arrayRemove(t)}).catch(()=>{})}
   logger.info('aviso enviado',{tag:aviso.tag,aparelhos:tokens.length,ok});return ok}

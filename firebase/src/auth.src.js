@@ -402,19 +402,25 @@ onAuthStateChanged(auth,async user=>{
       const msg=async()=>{if(msgI)return msgI;if(!(await msgSupported().catch(()=>false)))throw new Error('Este navegador não recebe avisos. No iPhone, instale o app na tela de início (Compartilhar > Adicionar à Tela de Início) e abra por lá.');msgI=getMessaging(app);return msgI};
       const vapid=async()=>{const s=await getDoc(PUSH).catch(()=>null);const k=s&&s.exists()?String(s.data().vapid||''):'';if(!k)throw new Error('O administrador ainda não colou a chave pública de avisos (Firebase > Configurações do projeto > Cloud Messaging).');return k};
       const tokAtual=async()=>{if(!('serviceWorker' in navigator))throw new Error('Este navegador não recebe avisos.');const reg=await navigator.serviceWorker.ready;return getToken(await msg(),{vapidKey:await vapid(),serviceWorkerRegistration:reg})};
+      // APK (Android): a WebView não tem Web Push; os avisos usam o Firebase Cloud Messaging nativo (endereço "app:…")
+      const NAT=window.NATIVE||null,NP=NAT&&NAT.push||null,apkVelho=!!NAT&&!NP;
       window.PushDB={
-        suportado:async()=>'Notification' in window&&'serviceWorker' in navigator&&!!(await msgSupported().catch(()=>false)),
-        permissao:()=>('Notification' in window)?Notification.permission:'unsupported',
+        nativo:!!NP,apkVelho,
+        suportado:async()=>NP?true:'Notification' in window&&'serviceWorker' in navigator&&!!(await msgSupported().catch(()=>false)),
+        permissao:()=>NP?NP.permissao():('Notification' in window)?Notification.permission:'unsupported',
         cfg:async()=>{try{const s=await getDoc(PUSH);return s.exists()?s.data():{}}catch(e){return {}}},
         setCfg:o=>isAdm?track(setDoc(PUSH,{vapid:String(o.vapid||'').trim().slice(0,200),lembrete_envio:o.lembrete_envio===true,by:user.email,em:Date.now()})):Promise.reject(new Error('só o administrador')),
         meu:async()=>{try{const s=await getDoc(PT);return s.exists()?s.data():null}catch(e){return null}},
         // liga os avisos neste aparelho; avisos = {fis: RDO/RMP liberado para a assinatura do fiscal, apo: RDO da equipe devolvido ou pendente}
-        ativar:async avisos=>{if(!('Notification' in window))throw new Error('Este navegador não recebe avisos.');
-          const p=await Notification.requestPermission();
+        ativar:async avisos=>{let tn=null,p;
+          if(NP){try{tn=await NP.token();p='granted'}catch(e){if(e&&e.code!=='denied')throw e;p='denied'}}
+          else{if(apkVelho)throw new Error('Esta versão do aplicativo ainda não recebe avisos. Instale a versão nova do APK (os dados e fotos continuam).');
+            if(!('Notification' in window))throw new Error('Este navegador não recebe avisos.');
+            p=await Notification.requestPermission()}
           // bloqueou: fica registrado para o administrador ver (sem endereço de aviso)
           if(p==='denied'){try{const cur=await window.PushDB.meu();await setDoc(PT,{uid:user.uid,email:user.email,equipe:window.ACL&&window.ACL.equipe||null,avisos:{fis:!!(avisos&&avisos.fis),apo:!!(avisos&&avisos.apo)},tokens:(cur&&cur.tokens)||[],atualizado_em:Date.now(),permissao:'denied'})}catch(e){}}
-          if(p!=='granted')throw new Error('Os avisos foram bloqueados neste aparelho. Libere as notificações do app nas configurações do navegador e tente de novo.');
-          const t=await tokAtual();const eq=window.ACL&&window.ACL.equipe||null;
+          if(p!=='granted')throw new Error(NP?'Os avisos foram bloqueados neste aparelho. Libere as notificações do app Localizador de Estacas nas configurações do Android e tente de novo.':'Os avisos foram bloqueados neste aparelho. Libere as notificações do app nas configurações do navegador e tente de novo.');
+          const t=tn||await tokAtual();if(NP)try{localStorage.setItem('br277.pushApp',t)}catch(e){}const eq=window.ACL&&window.ACL.equipe||null;
           const cur=await window.PushDB.meu();const toks=[...new Set([t,...((cur&&cur.tokens)||[])])].slice(0,10);
           await setDoc(PT,{uid:user.uid,email:user.email,equipe:eq,avisos:{fis:!!(avisos&&avisos.fis),apo:!!(avisos&&avisos.apo)},tokens:toks,atualizado_em:Date.now(),permissao:'granted'});return true},
         // administrador: cada usuário ativo e a situação dos avisos dele (ligado, bloqueou ou ainda não ativou)
@@ -422,7 +428,7 @@ onAuthStateChanged(auth,async user=>{
           return u.docs.map(d=>({uid:d.id,...d.data()})).filter(x=>x.email&&x.active===true).map(x=>{const p=T.get(x.uid)||null,n=p&&Array.isArray(p.tokens)?p.tokens.length:0;
             return {email:normEmail(x.email),nome:x.name||x.email,equipe:x.equipe||'',st:n?'on':p&&p.permissao==='denied'?'neg':'nao',n,avisos:p&&p.avisos||{},em:p&&p.atualizado_em||0}})},
         // desliga só neste aparelho (os outros aparelhos da pessoa continuam recebendo)
-        desativar:async()=>{let t=null;try{t=await tokAtual();await deleteToken(await msg())}catch(e){}
+        desativar:async()=>{let t=null;if(NP){try{t=localStorage.getItem('br277.pushApp')}catch(e){}await NP.desligar()}else try{t=await tokAtual();await deleteToken(await msg())}catch(e){}
           const cur=await window.PushDB.meu();if(!cur)return true;const toks=(cur.tokens||[]).filter(x=>x!==t);
           if(!toks.length){await deleteDoc(PT);return true}await updateDoc(PT,{tokens:toks,atualizado_em:Date.now()});return true}};
     }

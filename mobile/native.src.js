@@ -46,6 +46,27 @@ if(Capacitor.isNativePlatform()){
   };
   N.googleSignOut=()=>FA.signOut().catch(()=>{});
 
+  // avisos no celular pelo Firebase Cloud Messaging nativo (a WebView do Android não tem o Web Push do navegador).
+  // O endereço do aparelho vai para push_tokens com o prefixo "app:"; as funções do servidor mandam a notificação nativa para ele.
+  if(Capacitor.isPluginAvailable('PushNotifications')){
+    const PN=registerPlugin('PushNotifications');
+    const abrir=u=>{u=String(u||'');if(!u)return;const h=u.includes('#')?u.slice(u.indexOf('#')):'';if(h){if(location.hash===h)window.dispatchEvent(new HashChangeEvent('hashchange'));else location.hash=h}};
+    PN.addListener('pushNotificationActionPerformed',a=>{const d=(a&&a.notification&&a.notification.data)||{};abrir(d.url)}).catch(()=>{});
+    N.push={
+      permissao:async()=>{try{const r=await PN.checkPermissions();return r.receive==='granted'?'granted':r.receive==='denied'?'denied':'default'}catch(e){return 'default'}},
+      // pede a permissão (Android 13+), cria o canal de avisos e devolve o endereço do aparelho
+      token:async()=>{let r=await PN.checkPermissions();if(r.receive!=='granted')r=await PN.requestPermissions();
+        if(r.receive!=='granted'){const e=new Error('Os avisos foram bloqueados neste aparelho. Libere as notificações do app Localizador de Estacas nas configurações do Android e tente de novo.');e.code='denied';throw e}
+        await PN.createChannel({id:'avisos',name:'Avisos do RDO',description:'RDO e RMP para assinar, RDO devolvido',importance:5,visibility:1,vibration:true}).catch(()=>{});
+        return await new Promise((ok,bad)=>{let h1,h2;const fim=()=>{clearTimeout(to);h1&&h1.remove();h2&&h2.remove()};
+          const to=setTimeout(()=>{fim();bad(new Error('O aparelho não respondeu ao pedido de avisos. Confira a internet e tente de novo.'))},20000);
+          PN.addListener('registration',t=>{fim();ok('app:'+t.value)}).then(h=>h1=h);
+          PN.addListener('registrationError',e=>{fim();bad(new Error('Não foi possível ligar os avisos: '+((e&&e.error)||'erro do aparelho')))}).then(h=>h2=h);
+          PN.register().catch(e=>{fim();bad(e)})})},
+      desligar:()=>PN.unregister().catch(()=>{})
+    };
+  }
+
   // ── atualização automática do app (telas e funções) sem reinstalar o APK ──
   // version.json e o pacote .zip são publicados junto com o site no Firebase Hosting.
   const UPDATE_URL='https://localizador-estacas.web.app/app-bundle/version.json';

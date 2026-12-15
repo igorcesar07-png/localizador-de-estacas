@@ -32,4 +32,7 @@ await t('lembrete das 7h30 só de devolvidos não corrigidos',async()=>{DB.rdo_e
 await t('lembrete das 18h30 desligado não manda nada',async()=>{await H['30 18 * * 1-6']();assert.equal(ENV.length,0)});
 await t('lembrete das 18h30 ligado avisa equipe sem RDO do dia',async()=>{DB.rdo_config.push={lembrete_envio:true};const hoje=new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});DB.rdo_envios={e1:{data:hoje,equipe:'Equipe Sandro'}};
   await H['30 18 * * 1-6']();assert.deepEqual(toks(),['tb'])});
+await t('aparelho do APK recebe notificação nativa e o do navegador continua Web Push',async()=>{DB.push_tokens.f1.tokens=['tf','app:nat1'];
+  await H['rdo_assin/{tok}:c'](ev({papel:'fis',status:'pendente',tipo:'RMP'},{tok:'k1'}));const w=ENV.find(m=>m.webpush),a=ENV.find(m=>m.android);
+  assert.deepEqual(w.tokens,['tf']);assert.ok(!w.notification);assert.deepEqual(a.tokens,['nat1']);assert.equal(a.android.notification.channelId,'avisos');assert.ok(a.notification.title&&a.data.url)});
 console.log(`\nFunções dos avisos: ${n}/${n+f} testes OK`);process.exit(f?1:0);
