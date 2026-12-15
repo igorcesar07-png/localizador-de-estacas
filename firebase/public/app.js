@@ -2722,7 +2722,7 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
   // layout visual: 'semi' (Layout 1, aprovado) ou 'trans' (Layout 2, logos sem caixa)
   let LAYOUT=store.get('fotoLayout','semi')==='trans'?'trans':'semi';
   // sentido e faixa informados pelo usuário para a foto (a estaca continua vindo do GPS)
-  const SENTS=['Crescente','Decrescente'],FAIXAS=['Faixa 1','Faixa 2','Faixa 2/3','Faixa 3','Acostamento'];
+  const SENTS=['Crescente','Decrescente'],FAIXAS=['Faixa 1','Faixa 2','Faixa 2/3','Faixa 3','Acostamento','Marginal'];
   let SENT=SENTS.includes(store.get('fotoSent',''))?store.get('fotoSent'):'Crescente',FAIXA=FAIXAS.includes(store.get('fotoFaixa',''))?store.get('fotoFaixa'):'Faixa 1';
   function noteUi(){$('fNoteLbl').textContent=NOTE||'Sem nota';$('fNoteBtn').classList.toggle('empty',!NOTE);live=null}
   // histórico de notas: sem duplicar textos iguais (ignora maiúsculas, acentos e espaços extras)
@@ -2757,10 +2757,13 @@ const __SRC277={Data,R,LANES,SIDE,PANOS,ODO,Loc};
   $('lmClose').onclick=()=>$('layModal').hidden=true;
   $('layModal').addEventListener('click',e=>{if(e.target.id==='layModal')$('layModal').hidden=true});
   $('fLayBtn').onclick=openLay;layUi();
-  function selUi2(){$('fSentTxt').textContent=SENT;$('fFxTxt').textContent=FAIXA;live=null}
+  function selUi2(){$('fSentTxt').textContent=SENT;$('fFxTxt').textContent=FAIXA;$('fFxSel').value=FAIXA;live=null}
   const flip=el=>{el.classList.remove('flip');void el.offsetWidth;el.classList.add('flip')};
   $('fSentBtn').onclick=e=>{e.stopPropagation();SENT=SENTS[(SENTS.indexOf(SENT)+1)%SENTS.length];store.set('fotoSent',SENT);selUi2();flip($('fSentBtn'))};
-  $('fFxBtn').onclick=e=>{e.stopPropagation();FAIXA=FAIXAS[(FAIXAS.indexOf(FAIXA)+1)%FAIXAS.length];store.set('fotoFaixa',FAIXA);selUi2();flip($('fFxBtn'))};
+  // faixa por lista de seleção (são várias opções; alternar a cada toque demorava)
+  $('fFxSel').innerHTML=FAIXAS.map(f=>`<option>${f}</option>`).join('');$('fFxSel').value=FAIXA;
+  $('fFxBtn').onclick=e=>e.stopPropagation();
+  $('fFxSel').onchange=e=>{e.stopPropagation();if(!FAIXAS.includes(e.target.value))return;FAIXA=e.target.value;store.set('fotoFaixa',FAIXA);selUi2();flip($('fFxBtn'))};
   selUi2();
   const pad2=n=>String(n).padStart(2,'0');
   const fmtDate=d=>`${pad2(d.getDate())}/${pad2(d.getMonth()+1)}/${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
@@ -8278,7 +8281,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='15/12/2026 18:41';
+  const CUR_VER='15/12/2026 19:01';
   // versão publicada no servidor (null sem internet); atualizar = baixa a versão nova e recarrega o app
   async function verPub(){if(location.protocol!=='https:')return null;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);return m?m[1].trim():null}catch(e){return null}}
   async function atualizarApp(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='tiles277').map(k=>caches.delete(k)))}catch(e){}location.reload()}

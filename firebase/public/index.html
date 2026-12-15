@@ -1923,6 +1923,7 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
 .fsb{width:100%;height:46px;box-sizing:border-box;border-radius:12px;border:1.5px solid rgba(255,255,255,.35);background:rgba(10,12,11,.66);color:#fff;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:0 12px;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);touch-action:manipulation;text-align:left}
 .fsb small{font:700 9px var(--body);letter-spacing:.1em;text-transform:uppercase;color:#F2B705}
 .fsb b{font:700 14.5px/1.15 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.fsb-sel{position:relative}.fsb-sel select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
 .fsb.flip{animation:fsflip .18s ease}@keyframes fsflip{from{background:rgba(242,183,5,.55)}to{background:rgba(10,12,11,.66)}}
 /* controles da câmera: coluna à direita (horizontal) ou faixa inferior (vertical), sempre fora da imagem */
 .fstage{--dockW:128px}
@@ -2058,7 +2059,7 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
     </div></section>
     <p class="nnone" id="navNone" hidden>Nenhuma página encontrada.</p>
   </div>
-  <div class="dfoot">Versão 15/12/2026 18:41 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
+  <div class="dfoot">Versão 15/12/2026 19:01 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
 </nav>
 <template id="menuIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></template>
 
@@ -2725,7 +2726,7 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
     <div class="ftop"><button class="menuBtn" type="button" data-menu aria-label="Abrir menu"></button><h1>Foto georreferenciada</h1><button type="button" class="fnuvem" id="fNuvem" hidden title="Fotos enviadas ao Histórico de fotos (Cloud Storage)"></button><button type="button" class="fgal" id="fGalBtn" aria-label="Fotos guardadas no app">Fotos <b id="fGalN">0</b></button><span class="status" id="fGps"><i></i><span id="fGpsTxt">GPS</span></span></div>
     <div class="fdock" id="fDock">
       <button type="button" class="fsb" id="fSentBtn" aria-label="Sentido da pista: toque para alternar"><small>Sentido</small><b id="fSentTxt">Crescente</b></button>
-      <button type="button" class="fsb" id="fFxBtn" aria-label="Faixa: toque para alternar"><small>Faixa</small><b id="fFxTxt">Faixa 1</b></button>
+      <label class="fsb fsb-sel" id="fFxBtn"><small>Faixa ▾</small><b id="fFxTxt">Faixa 1</b><select id="fFxSel" aria-label="Faixa da foto"></select></label>
       <button type="button" class="fnote2" id="fNoteBtn" aria-label="Nota da foto: toque para editar"><span class="nt1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>Nota</span><span class="nt2" id="fNoteLbl">Sem nota</span><span class="nt3">Toque para editar</span></button>
       <button type="button" class="fsb" id="fLayBtn" aria-label="Escolher layout da foto"><small>Layout</small><b id="fLayLbl">Semitransp.</b></button>
       <label class="fcam" for="fFile" id="fNative" data-acl="foto:create" aria-label="Abrir a câmera do aparelho" title="Câmera do aparelho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></label>
@@ -2920,10 +2921,10 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
 
 <script src="lib/leaflet.js"></script>
 <script src="lib/leaflet-rotate-src.js"></script>
-<script>window.APP_BUILD="20261215214134";</script>
-<script src="native.js?v=20261215214134"></script>
-<script src="firebase-config.js?v=20261215214134"></script>
-<script src="auth.js?v=20261215214134"></script>
+<script>window.APP_BUILD="20261215220103";</script>
+<script src="native.js?v=20261215220103"></script>
+<script src="firebase-config.js?v=20261215220103"></script>
+<script src="auth.js?v=20261215220103"></script>
 
 </body>
 </html>
