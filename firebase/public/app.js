@@ -6351,7 +6351,20 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
   // ===== RDO da Aplicação: caminhões de massa lidos pelo QR do ticket da balança da usina =====
   // Mapeamento do QR (texto separado por ";"). Se o formato do ticket mudar, ajuste só aqui: posição (0 = 1º campo) de cada informação.
   // c1..c4 = identificadores ainda sem significado confirmado (guardados para rastreabilidade); o texto original do QR também fica guardado.
-  const TK_MAP={n:8,peso:4,saida:5,ticket:6,placa:7,ids:{c1:0,c2:1,c3:2,c4:3}};
+  // Padrão confirmado em 15/12/2026 com 4 tickets: 1º = id da pesagem (único por ticket), 2º = cliente, 3º = fornecedor/origem da pedra (provável),
+  // 4º = produto, 5º = peso líquido, 6º = data/hora, 7º = EQUIPE (não é o id do ticket: repete em tickets diferentes da mesma equipe), 8º = placa
+  const TK_MAP={n:8,ticket:0,peso:4,saida:5,placa:7,ids:{cliente:1,fornecedor:2,produto:3,equipe:6}};
+  // códigos já conhecidos (aprendidos dos tickets enviados pelo usuário em 15/12/2026)
+  const TK_COD={cliente:{'eee0fca3-4b10-40d1-a315-07c8b085ae99':'Via Araucária'},
+    produto:{'39b31b53-16f5-46cd-8f0f-214c8ea221cf':'CBUQ (massa asfáltica)'},
+    equipe:{'c9317800-b65b-4e00-949e-8ab13a0c2792':'Johonatan','357e956f-5bc8-48ed-a077-f25f2e11774b':'Raimundo','7d012609-77de-49f7-b721-3188917f0672':'Marcelo'},
+    fornecedor:{'f9337ecb-2f7a-44e8-a45c-c8bed8cfe314':'Boscardin (provável)'}};
+  const tkNome=(k,v)=>(TK_COD[k]||{})[v]||'';
+  // conferência do ticket com o RDO: produto que não é massa, cliente diferente, equipe diferente da do RDO
+  function tkAvisos(o){const i=o.ids||{},w=[],eq=tkNome('equipe',i.equipe),pr=tkNome('produto',i.produto),cl=tkNome('cliente',i.cliente);
+    if(i.produto&&!pr)w.push('produto do ticket não reconhecido como massa asfáltica (CBUQ): confira se não é outro material, como pó de pedra');
+    if(i.cliente&&!cl)w.push('cliente do ticket diferente de Via Araucária');
+    if(eq&&!norm(CM.equipe||'').includes(norm(eq)))w.push(`ticket da equipe ${eq}, e o RDO é da equipe ${EQ_CURTO(CM.equipe||'')}`);return w}
   let CARG=[],CARG_RID=null,CARG_UN=null,APL_SEND=false,PL_CAD=null,PL_FIX=null;
   const canApl=()=>{const D=dia();return !!(D&&D.canApl)};
   const vivas=()=>CARG.filter(c=>!c.excl);
@@ -6395,7 +6408,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     const rows=L.map(c=>{const E=aplEspAll(c),Pv=(c.panos||[]).filter(linkOk),pend=!Pv.length,dd=String(c.saida||'').slice(0,10),pi=placaInfo(c.placa,c.id);
       return `<div class="apl-c${pend?' apl-pend':''}" data-aplc="${esc(c.id)}"><div class="apl-h"><b>🚚 ${esc(placaFmt(c.placa))}</b><span><b>${fmt(c.peso,2)} t</b> · pesagem ${dd!==CM.date?brD(dd)+' ':''}${esc(String(c.saida||'').slice(11,16))}</span>
           <span class="apl-acts2"><button type="button" class="pd-b" data-apldet="1" data-ro-ok>Detalhes</button>${ok?`<button type="button" class="pd-b" data-apled="1" data-ro-ok>Editar</button><button type="button" class="apl-x" data-apldel="1" aria-label="Excluir o caminhão ${esc(placaFmt(c.placa))}" data-ro-ok>✕</button>`:''}</span></div>
-        ${pi.ok?'':`<p class="apl-w">⚠ ${esc(pi.tx)}.</p>`}${dd!==CM.date?`<p class="apl-w">⚠ Ticket de ${brD(dd)}, diferente da data do RDO (${brD(CM.date)}).</p>`:''}${pend?'<p class="apl-w">⚠ Sem vinculação a pano: a massa conta como recebida, não como aplicada. Toque em Editar.</p>':''}
+        ${pi.ok?'':`<p class="apl-w">⚠ ${esc(pi.tx)}.</p>`}${tkAvisos(c).map(t=>`<p class="apl-w">⚠ ${esc(t)}.</p>`).join('')}${dd!==CM.date?`<p class="apl-w">⚠ Ticket de ${brD(dd)}, diferente da data do RDO (${brD(CM.date)}).</p>`:''}${pend?'<p class="apl-w">⚠ Sem vinculação a pano: a massa conta como recebida, não como aplicada. Toque em Editar.</p>':''}
         ${Pv.length?`<table class="apl-tb"><thead><tr><th>Pano</th><th class="n">Metros</th><th>Descarga</th><th class="n">Massa</th><th class="n">Esp. real</th></tr></thead><tbody>${(c.panos||[]).map((x,k)=>{const e=E[k];if(!e)return '';
           return `<tr><td>${esc(panoCurto(x.seg))}</td><td class="n">${fmt(+x.m,1)}</td><td>${esc(hIni(c,x)||'—')}–${esc(hFim(c,x)||'—')}</td><td class="n">${fmt(e.t,2)} t</td><td class="n${e.dif!=null&&Math.abs(e.dif)>0.05?' apl-bad':''}">${e.e!=null?`${fmt(e.e*100,2)} cm${e.ep?` (${difTx(e.dif)})`:''}`:'—'}</td></tr>`}).join('')}</tbody></table>`:''}</div>`}).join('');
     const pt=Object.entries(P).map(([k,o])=>{const f=o.f,w=f?+f.width||0:0,e=w&&d&&o.m?o.t/(o.m*w*d):null,ep=aplEP(f),df=e!=null&&ep?(e-ep)/ep:null;
@@ -6422,8 +6435,10 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       ov.innerHTML=`<div class="apl-dl" role="dialog" aria-modal="true" aria-label="Caminhão ${esc(placaFmt(o.placa))}"><h3>${novo?'Conferir e lançar o caminhão':ver?'Detalhes do lançamento':'Editar o lançamento'}</h3>
         <dl class="apl-dd"><dt>Placa</dt><dd><b>${esc(placaFmt(o.placa))}</b> <small class="${pi.ok?'apl-ok':'apl-wtx'}">${pi.ok?'✓ ':'⚠ '}${esc(pi.tx)}</small></dd><dt>Massa do ticket</dt><dd><b>${fmt(o.peso,2)} t</b> (peso líquido)</dd>
           <dt>Pesagem</dt><dd>${brD(String(o.saida).slice(0,10))} ${esc(String(o.saida).slice(11,16))}${String(o.saida).slice(0,10)!==CM.date?` <small class="apl-wtx">⚠ data diferente do RDO (${brD(CM.date)})</small>`:''}</dd><dt>Ticket</dt><dd><small>${esc(o.tk||'')}</small></dd>
+          <dt>Produto · equipe</dt><dd>${esc(tkNome('produto',(o.ids||{}).produto)||'não identificado')} · ${esc(tkNome('equipe',(o.ids||{}).equipe)||'equipe não identificada')}</dd>
           <dt>RDO</dt><dd>${brD(CM.date)} · ${CM.job==='BR373'?'BR-373':'BR-277'} · ${esc(EQ_CURTO(CM.equipe||''))}</dd></dl>
-        <details><summary>Conteúdo original do QR e identificadores</summary><p class="apl-raw">${esc(o.qr||'')}</p><p class="apl-raw">${Object.entries(o.ids||{}).map(([k,v])=>`${k}: ${esc(v)}`).join('<br>')}</p></details>
+        <details><summary>Conteúdo original do QR e identificadores</summary><p class="apl-raw">${esc(o.qr||'')}</p><p class="apl-raw">${Object.entries(o.ids||{}).map(([k,v])=>`${k}: ${esc(v)}${tkNome(k,v)?' = '+esc(tkNome(k,v)):''}`).join('<br>')}</p></details>
+        ${tkAvisos(o).map(t=>`<p class="apl-w">⚠ ${esc(t)}.</p>`).join('')}
         <h4>Panos atendidos</h4>${o.panos.map((x,k)=>{const e=E[k];return `<div class="apl-r" data-k="${k}">
           <div class="fld apl-pn"><label>Pano (cadastrado pela fresagem)</label><select data-dl="seg" ${ver?'disabled':''}><option value="">— escolha o pano —</option>${F.map((f,i)=>`<option value="${esc(String(f.id))}"${String(f.id)===String(x.seg)?' selected':''}>${esc(panoLbl(f,i))}</option>`).join('')}${x.seg&&!fById(x.seg)?'<option selected value="'+esc(x.seg)+'">pano excluído da fresagem</option>':''}</select></div>
           <div class="fld"><label>Metros</label><input type="number" step="0.1" min="0" inputmode="decimal" data-dl="m" value="${x.m||''}" ${ver?'disabled':''}></div>
@@ -6441,7 +6456,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       if(b.dataset.dlx){close();return}
       if(b.dataset.dladd){const last=o.panos[o.panos.length-1]||{};o.panos.push({seg:'',m:'',ini:last.fim||'',fim:''});draw();return}
       if(b.dataset.dlrm!=null){o.panos.splice(+b.dataset.dlrm,1);draw();return}
-      if(b.dataset.dlok){const er=aplVal(o);if(er.length){draw();return}
+      if(b.dataset.dlok){const er=aplVal(o);if(er.length){draw();return}const W=novo?tkAvisos(o):[];if(W.length&&!confirm('Atenção:\n• '+W.join('\n• ')+'\n\nLançar mesmo assim?'))return;
         const P=o.panos.filter(x=>x.seg||x.m).map(x=>({seg:x.seg,m:+x.m,ini:x.ini,fim:x.fim})),D0=dia(),me=D0&&D0.me||{};
         const tx=novo?`${P.length} pano(s): ${P.map(x=>`${panoCurto(x.seg)} ${fmt(x.m,1)} m ${x.ini}–${x.fim}`).join('; ')}`:aplDiff(base,{...o,panos:P});
         if(!novo&&!tx){close();return}
@@ -6451,7 +6466,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
         catch(x){alert('Não foi possível salvar: '+(x.message||x))}}})}
   function aplDiff(a,b){const f=c=>(c.panos||[]).map(x=>`${panoCurto(x.seg)} ${fmt(+x.m||0,1)} m ${x.ini||c.ini||''}–${x.fim||c.fim||''}`).join('; ');const A=f(a),B=f(b);return A===B?'':`antes: ${A||'sem pano'} → depois: ${B}`}
   async function aplAdd(txt){const c=tkParse(txt);if(!c){toast('Não reconheci o código do ticket (esperado o QR da balança da usina).',5000);return false}
-    const ja=CARG.find(x=>x.id===c.id);
+    const ja=CARG.find(x=>x.id===c.id||x.qr===c.qr);
     if(ja){if(ja.excl){toast(`Este ticket (${placaFmt(c.placa)} · ${fmt(c.peso,2)} t) foi lançado e excluído. Para usar de novo, toque em Restaurar no histórico de excluídos.`,7000)}else{toast(`Este ticket já está lançado: ${placaFmt(c.placa)} · ${fmt(c.peso,2)} t. Ele não é contado duas vezes.`,6000);aplDlg(ja,'ver')}return false}
     aplDlg({...c,panos:[],hist:[]},'novo');return true}
   // leitura do QR: câmera ao vivo (BarcodeDetector quando houver; senão jsQR) ou foto do ticket
@@ -8228,7 +8243,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='14/12/2026 21:31';
+  const CUR_VER='15/12/2026 12:38';
   // versão publicada no servidor (null sem internet); atualizar = baixa a versão nova e recarrega o app
   async function verPub(){if(location.protocol!=='https:')return null;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);return m?m[1].trim():null}catch(e){return null}}
   async function atualizarApp(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='tiles277').map(k=>caches.delete(k)))}catch(e){}location.reload()}
