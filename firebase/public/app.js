@@ -6351,14 +6351,13 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
   // ===== RDO da Aplicação: caminhões de massa lidos pelo QR do ticket da balança da usina =====
   // Mapeamento do QR (texto separado por ";"). Se o formato do ticket mudar, ajuste só aqui: posição (0 = 1º campo) de cada informação.
   // c1..c4 = identificadores ainda sem significado confirmado (guardados para rastreabilidade); o texto original do QR também fica guardado.
-  // Padrão confirmado em 15/12/2026 com 4 tickets: 1º = id da pesagem (único por ticket), 2º = cliente, 3º = fornecedor/origem da pedra (provável),
+  // Padrão confirmado em 15/12/2026 com 4 tickets: 1º = id da pesagem (único por ticket), 2º = cliente, 3º = não identificado (o campo Fornecedor do ticket vem em branco; guardado só para rastreabilidade),
   // 4º = produto, 5º = peso líquido, 6º = data/hora, 7º = EQUIPE (não é o id do ticket: repete em tickets diferentes da mesma equipe), 8º = placa
-  const TK_MAP={n:8,ticket:0,peso:4,saida:5,placa:7,ids:{cliente:1,fornecedor:2,produto:3,equipe:6}};
+  const TK_MAP={n:8,ticket:0,peso:4,saida:5,placa:7,ids:{cliente:1,c3:2,produto:3,equipe:6}};
   // códigos já conhecidos (aprendidos dos tickets enviados pelo usuário em 15/12/2026)
   const TK_COD={cliente:{'eee0fca3-4b10-40d1-a315-07c8b085ae99':'Via Araucária'},
     produto:{'39b31b53-16f5-46cd-8f0f-214c8ea221cf':'CBUQ (massa asfáltica)'},
-    equipe:{'c9317800-b65b-4e00-949e-8ab13a0c2792':'Johonatan','357e956f-5bc8-48ed-a077-f25f2e11774b':'Raimundo','7d012609-77de-49f7-b721-3188917f0672':'Marcelo'},
-    fornecedor:{'f9337ecb-2f7a-44e8-a45c-c8bed8cfe314':'Boscardin (provável)'}};
+    equipe:{'c9317800-b65b-4e00-949e-8ab13a0c2792':'Johonatan','357e956f-5bc8-48ed-a077-f25f2e11774b':'Raimundo','7d012609-77de-49f7-b721-3188917f0672':'Marcelo'}};
   const tkNome=(k,v)=>(TK_COD[k]||{})[v]||'';
   // conferência do ticket com o RDO: produto que não é massa, cliente diferente, equipe diferente da do RDO
   function tkAvisos(o){const i=o.ids||{},w=[],eq=tkNome('equipe',i.equipe),pr=tkNome('produto',i.produto),cl=tkNome('cliente',i.cliente);
@@ -8243,7 +8242,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='15/12/2026 12:38';
+  const CUR_VER='15/12/2026 15:01';
   // versão publicada no servidor (null sem internet); atualizar = baixa a versão nova e recarrega o app
   async function verPub(){if(location.protocol!=='https:')return null;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);return m?m[1].trim():null}catch(e){return null}}
   async function atualizarApp(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='tiles277').map(k=>caches.delete(k)))}catch(e){}location.reload()}
