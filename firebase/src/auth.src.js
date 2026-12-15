@@ -370,7 +370,13 @@ onAuthStateChanged(auth,async user=>{
         setCfg:c=>isAdm?track(setDoc(doc(db,'rmp_config','app'),{corte:String(c.corte||''),by:user.email,em:Date.now()})):Promise.reject(new Error('só o administrador')),
         // e-mail dos RMPs (script do Gmail do administrador): endereço, chave e destinatários
         mailCfg:async()=>{try{const s=await getDoc(doc(db,'rmp_config','email'));return s.exists()?s.data():null}catch(e){return null}},
-        setMailCfg:c=>isAdm?track(setDoc(doc(db,'rmp_config','email'),{url:String(c.url||'').slice(0,300),chave:String(c.chave||'').slice(0,120),para:(c.para||[]).slice(0,10),auto:!!c.auto,desde:c.auto?(+c.desde||Date.now()):null,by:user.email,em:Date.now()})):Promise.reject(new Error('só o administrador')),
+        setMailCfg:c=>isAdm?track(setDoc(doc(db,'rmp_config','email'),{url:String(c.url||'').slice(0,300),chave:String(c.chave||'').slice(0,120),para:(c.para||[]).slice(0,10),auto:!!c.auto,desde:c.auto?(+c.desde||Date.now()):null,
+          rdoAuto:!!c.rdoAuto,rdoPara:(c.rdoPara||[]).slice(0,10),rdoFoto:c.rdoFoto!==false,rdoDesde:c.rdoAuto?(+c.rdoDesde||Date.now()):null,by:user.email,em:Date.now()})):Promise.reject(new Error('só o administrador')),
+        // e-mail dos RDOs assinados: situação por envio (rdo_mail/{envio}); a reserva evita dois aparelhos enviarem o mesmo RDO
+        rdoMailSub:cb=>onSnapshot(collection(db,'rdo_mail'),s=>cb(s.docs.map(d=>({...d.data(),id:d.id}))),e=>cb(null,e)),
+        claimRdoMail:id=>runTransaction(db,async tx=>{const r=doc(db,'rdo_mail',id),s=await tx.get(r),m=s.exists()?s.data():{};
+          if(m.st==='enviado'||(m.st==='enviando'&&Date.now()-(m.em||0)<600000))return false;tx.set(r,{st:'enviando',por:user.email,em:Date.now()});return true}),
+        rdoMailSet:(id,o)=>track(setDoc(doc(db,'rdo_mail',id),{...o,por:user.email,em:Date.now()})),
         // reserva o envio do e-mail de um RMP (evita dois aparelhos enviarem o mesmo): só reserva se ainda não foi enviado nem está sendo enviado há menos de 10 min
         claimMail:id=>runTransaction(db,async tx=>{const r=doc(db,C,id),s=await tx.get(r);if(!s.exists())return false;const d=s.data(),m=d.email||{};
           if(m.st==='enviado'||(m.st==='enviando'&&Date.now()-(m.em||0)<600000))return false;

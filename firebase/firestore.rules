@@ -202,6 +202,12 @@ service cloud.firestore {
     }
     // data de corte do controle de pendências de RMP: leitura para quem vê o controle; só o administrador altera
     // e-mail dos RMPs (id "email"): endereço do script de envio, chave e destinatários; lê quem usa o controle (o app envia), só o administrador altera
+    // e-mail dos RDOs assinados (mesmo script de e-mail dos RMPs): situação por envio, gravada por quem tem acesso aos RMPs
+    match /rdo_mail/{id} {
+      allow read: if rmpRead() || rdoRead();
+      allow create, update: if rmpRead() && id.size() <= 200 && request.resource.data.por == request.auth.token.email
+                    && request.resource.data.st in ['enviando', 'enviado', 'erro'];
+    }
     match /rmp_config/{id} {
       allow read: if rmpRead();
       allow write: if isAdmin() && ((id != 'email' && request.resource.data.corte is string

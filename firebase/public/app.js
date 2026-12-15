@@ -5731,7 +5731,7 @@ const PROD=(function(){
       for(const e of DEV)if(relVolta(e))ch=true;
       if(relEnvFill())ch=true;
       if(ch){cmStore();if(!ok)setTimeout(cmRender,0)}}catch(e){}}
-  function rdOnList(){const l=rdoEff(RDRAW);RDOS=l;window.__RDOS=l;
+  function rdOnList(){const l=rdoEff(RDRAW);RDOS=l;window.__RDOS=l;setTimeout(()=>{try{window.__rdMailAuto&&window.__rdMailAuto()}catch(e){}},1500);
     // situação dos segmentos enviados (aguardando, validado ou devolvido) volta para o RDO do aparelho
     rdEnvSync(true);
     l.forEach(x=>RDSEEN.add(x.id));RES=null;rdRender();render();cmRender();rdcRender();pesRender();emit('prod',1)}
@@ -6989,7 +6989,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
   let RDC_N=40;
   function rdcRender(){const box=$('rdCentral');if(!box||Router.cur()!=='rdcad')return;const can=canRdo()||!!(window.RdoDB&&window.RdoDB.val);
     if(!box.__f){box.__f=1;box.addEventListener('change',e=>{const t=e.target,k={rdcDe:'de',rdcAte:'ate',rdcEq:'eq',rdcCt:'ct'}[t.id];if(!k)return;RDCF[k]=t.value;store.set('rdcF',RDCF);RDC_N=40;rdcRender()});
-      box.addEventListener('click',e=>{const b=e.target.closest('#rdcLimpa,#rdcZip,#rdcXls,#rdcFz,#rdcMais,[data-rdfoto]');if(!b)return;if(b.id==='rdcMais'){RDC_N+=40;rdcRender();return}if(b.id==='rdcFz'){rdcFotosZip();return}if(b.id==='rdcLimpa'){Object.assign(RDCF,{de:'',ate:'',eq:'',ct:''});store.set('rdcF',RDCF);rdcRender()}else if(b.id==='rdcZip')rdcZip();else if(b.id==='rdcXls')rdcXls();else rdcFotoSave(b.dataset.rdfoto,b)})}
+      box.addEventListener('click',e=>{const b=e.target.closest('#rdcLimpa,#rdcZip,#rdcXls,#rdcFz,#rdcMais,[data-rdfoto],[data-rdmail]');if(!b)return;if(b.id==='rdcMais'){RDC_N+=40;rdcRender();return}if(b.dataset.rdmail){window.__rdMailBtn&&window.__rdMailBtn(b.dataset.rdmail,b);return}if(b.id==='rdcFz'){rdcFotosZip();return}if(b.id==='rdcLimpa'){Object.assign(RDCF,{de:'',ate:'',eq:'',ct:''});store.set('rdcF',RDCF);rdcRender()}else if(b.id==='rdcZip')rdcZip();else if(b.id==='rdcXls')rdcXls();else rdcFotoSave(b.dataset.rdfoto,b)})}
     const l=rdcList();
     if(!rdcAll().length){box.innerHTML='<p class="pd-note">Nenhum RDO gerado com assinatura ainda. Use <b>Gerar RDO e enviar para assinatura</b> no Controle de massa.</p>';return}
     if(!l.length){box.innerHTML=rdcFil()+'<p class="pd-note">Nenhum RDO com esses filtros.</p>';return}
@@ -7005,7 +7005,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       const d=e.data!==last?`<tr class="rdc-dia"><td colspan="8"><div class="rdc-dl">📅 ${brD(e.data)}<span>${DS[new Date(e.data+'T12:00').getDay()]} · ${nD} RDO${nD>1?'s':''}</span></div></td></tr>`:'';last=e.data;
       const hs=(e.hist||[]).filter(x=>x.ev==='devolvido'),hx=hs.length?`<small class="rdc-hist" title="${esc((e.hist||[]).map(x=>`${x.ev} ${x.em?new Date(x.em).toLocaleString('pt-BR'):''} ${x.por||''} ${x.mot||''}`).join('\n'))}">↻ reenviado após ${hs.length} devolução(ões) · última: ${esc(String(hs[hs.length-1].mot||'').slice(0,140))}</small>`:'';
       return `${d}<tr class="rdc-r"><td>${esc(EQ_CURTO(e.equipe||''))}<small>${esc(e.obra||'')}</small>${hx}</td><td>${esc(e.rel&&e.rel.numero||'—')}</td><td>${ck(true,'gerado')}<small>${new Date(e.enviado_em||Date.now()).toLocaleDateString('pt-BR')}</small></td>${cel(e,'eng')}${cel(e,'enc')}${cel(e,'fis')}
-        <td>${e.status==='devolvido'?'<span class="pd-erro">devolvido</span>':eng||e.status==='validado'?'<b style="color:#1E7A4C">no banco ✓</b>':'aguarda o engenheiro'}</td><td><span class="rdc-ln"><button type="button" class="pd-b rd-v" data-rdpdf="${esc(e.id)}">PDF</button>${dia()?`<button type="button" class="pd-b rd-v" data-rdfoto="${esc(e.id)}" title="Relatório fotográfico (PDF) do RDO do dia">Relatório fotográfico</button>`:''}${dia()?`<button type="button" class="pd-b rd-v" data-rddia="${esc(e.id)}" title="Abre o RDO compartilhado deste dia e equipe${rdAdm()?'':' (só o administrador altera)'}">RDO do dia</button>`:''}</span></td></tr>`}).join('')}</tbody></table>${l.length>RDC_N?`<p class="pd-acts"><button type="button" class="pd-b" id="rdcMais">Mostrar mais (${Math.min(40,l.length-RDC_N)} de ${l.length-RDC_N} restantes)</button></p>`:''}`}
+        <td>${e.status==='devolvido'?'<span class="pd-erro">devolvido</span>':eng||e.status==='validado'?'<b style="color:#1E7A4C">no banco ✓</b>':'aguarda o engenheiro'}</td><td><span class="rdc-ln"><button type="button" class="pd-b rd-v" data-rdpdf="${esc(e.id)}">PDF</button>${window.__rdMailOk&&window.__rdMailOk()?`<button type="button" class="pd-b rd-v" data-rdmail="${esc(e.id)}" title="${esc(window.__rdMailSt(e.id)||'Enviar o RDO (PDF e relatório fotográfico) por e-mail')}">${window.__rdMailSt(e.id).startsWith('✉ e-mail enviado')?'✉ Enviado':'✉ E-mail'}</button>`:''}${dia()?`<button type="button" class="pd-b rd-v" data-rdfoto="${esc(e.id)}" title="Relatório fotográfico (PDF) do RDO do dia">Relatório fotográfico</button>`:''}${dia()?`<button type="button" class="pd-b rd-v" data-rddia="${esc(e.id)}" title="Abre o RDO compartilhado deste dia e equipe${rdAdm()?'':' (só o administrador altera)'}">RDO do dia</button>`:''}</span></td></tr>`}).join('')}</tbody></table>${l.length>RDC_N?`<p class="pd-acts"><button type="button" class="pd-b" id="rdcMais">Mostrar mais (${Math.min(40,l.length-RDC_N)} de ${l.length-RDC_N} restantes)</button></p>`:''}`}
   const rdcNome=e=>`${e.data}_${rdSlug(EQ_CURTO(e.equipe||''))}`;
   // relatório fotográfico de um RDO da Central: dados do envio + fotos do RDO compartilhado do dia
   async function rdcFoto(e,quiet){const D=dia();if(!D||!D.load)throw new Error('RDO compartilhado indisponível neste aparelho');
@@ -7860,7 +7860,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
         const A=Object.assign({},au,c.arq||{});const a=Object.assign({},A,{anexos:A.anexos||`Anexo 1 – Foto(s) da patologia (${(c.fotos.patologia||[]).length}).\nAnexo 2 – Foto(s) da linha mostrando a espessura (${(c.fotos.espessura||[]).length}).`,motivacao:A.motivacao||rmMot(r,c,A),rdo:au.rdo,contrato:ctOf(r).c,auto:true});
         try{await rmEnviarAss(r,a);toast(`RMP ${val(r,'ini')} enviado para assinatura (${a.sol} → ${a.fiscal}).`,4000)}catch(x){console.log('RMP automático',r.id,x)}}}
     finally{RMAA=false}}
-  const rmAutoAll=()=>{try{rmAuto()}catch(e){}try{rmAutoAss()}catch(e){}};
+  const rmAutoAll=()=>{try{rmAuto()}catch(e){}try{rmAutoAss()}catch(e){}try{rdMailWatch();rdMailAuto()}catch(e){}};window.__rdMailAuto=()=>{try{rdMailWatch();rdMailAuto()}catch(e){}};
   setInterval(()=>{try{rmAutoAss()}catch(e){}},300000);   // tenta de novo os RMPs que esperavam as fotos chegarem
   async function rmEnviarAss(r,a){const D=window.RmpDB;if(!D||!D.assCreate)throw new Error('sem conexão com o servidor do app');const c=RMPC.get(RK(r.id))||{},K=r.k==='B4'?'B4':'B23',CT=CONTR[K];
     const seq=a.seq||rmSeq(K),numero=a.numero||`RMP-${CT.n}-${String(seq).padStart(3,'0')}`,versao=(+a.versao||0)+1,env=`RMP:${RK(r.id)}:${versao}`,tk={sol:tokNew(),fis:tokNew()},tp=tokNew();
@@ -7949,9 +7949,9 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       m.textContent=`${l.length} RMP(s) no ZIP (${mod==='semana'?'semana › dia › RMP':'dia › RMP'}).`}
     catch(x){m.textContent='Não foi possível montar o ZIP: '+(x.message||x)}finally{$('rmZip').disabled=false}}
   // e-mail pelo script do Gmail do administrador (Google Apps Script); automático quando o RMP fica concluído e assinado
-  async function rmMailLoad(){if(!window.RmpDB||!window.RmpDB.mailCfg)return;RMMAIL=await window.RmpDB.mailCfg();rmMailUi();rmAuto()}
-  async function rmPost(body){const M=RMMAIL;if(!M||!M.url||!(M.para||[]).length)throw new Error('e-mail não configurado (o administrador configura em "E-mail dos RMPs")');
-    const res=await fetch(M.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({chave:M.chave,para:M.para,remetente:'Neovia Restauração – RMP'},body))});
+  async function rmMailLoad(){if(!window.RmpDB||!window.RmpDB.mailCfg)return;RMMAIL=await window.RmpDB.mailCfg();rmMailUi();rmAuto();rdMailWatch();rdMailAuto()}
+  async function rmPost(body){const M=RMMAIL,para=body.para||M&&M.para;if(!M||!M.url||!(para||[]).length)throw new Error('e-mail não configurado (o administrador configura em "E-mail dos RMPs e RDOs")');
+    const res=await fetch(M.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({chave:M.chave,remetente:'Neovia Restauração – RMP'},body,{para}))});
     const j=await res.json().catch(()=>({}));if(!res.ok||!j.ok)throw new Error(j.erro||('resposta '+res.status+' do script de e-mail'));return j}
   async function rmMail(r,auto){const c=RMPC.get(RK(r.id))||{},a=c.arq||{},A=rmAss(c);
     const assunto=`${a.numero||'RMP'} · ${rodBlk(r)} · ${a.estIni||val(r,'ini')} a ${a.estFim||val(r,'fim')} · ${brD(r.data)}`;
@@ -7970,6 +7970,33 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     const l=rmpList().filter(r=>{const c=RMPC.get(RK(r.id))||{},m=c.email||{},A=rmAss(c);return rmpOk(r)&&rmAssOk(c)&&m.st!=='enviado'&&m.st!=='enviando'&&!(m.st==='erro'&&Date.now()-(m.em||0)<3600000)&&(!M.desde||(A.fis&&A.fis.assinado_em>=M.desde))});
     if(!l.length)return;RMAUTO=true;try{for(const r of l){let ok=false;try{ok=await window.RmpDB.claimMail(RK(r.id))}catch(e){}if(!ok)continue;
         try{await rmMail(r,true)}catch(x){try{await rmSave(r,{email:{st:'erro',em:Date.now(),erro:String(x.message||x).slice(0,200)}})}catch(e){}}}}finally{RMAUTO=false}}
+  // ===== e-mail dos RDOs: mesmo script do Gmail; automático quando o RDO tem todas as assinaturas (engenheiro, encarregado e fiscal) =====
+  let RDML=new Map(),RDML_ON=false,RDAUTO=false;
+  function rdMailWatch(){if(RDML_ON||!window.RmpDB||!window.RmpDB.rdoMailSub)return;RDML_ON=true;window.RmpDB.rdoMailSub(l=>{if(!l)return;RDML=new Map(l.map(x=>[x.id,x]));try{if(Router.cur()==='rdcad')rdcRender()}catch(e){}})}
+  const rdParaMail=()=>{const M=RMMAIL||{};return (M.rdoPara&&M.rdoPara.length?M.rdoPara:M.para)||[]};
+  // RDO concluído = todas as assinaturas criadas para ele estão assinadas, com engenheiro e fiscal (o RDO da aplicação tem só o engenheiro e não entra aqui)
+  function rdAssFim(e){const a=ASS[e.id]||{},P=['eng','enc','fis'].filter(p=>a[p]);if(!a.eng||!a.fis||!P.every(p=>a[p].status==='assinado'))return 0;return Math.max(...P.map(p=>+a[p].assinado_em||0))}
+  async function rdMail(e,auto){const a=ASS[e.id]||{},rel=e.rel||{},para=rdParaMail();if(!para.length)throw new Error('sem destinatário de e-mail para os RDOs');
+    const nome=`RDO_${rel.numero||''}_${e.data}_${EQ_CURTO(e.equipe||'').replace(/\W+/g,'_')}`.replace(/_+/g,'_');
+    const d=await rdoPdf(e,a),anexos=[{nome:nome+'.pdf',tipo:'application/pdf',b64:b64Of(d.output('datauristring'))}];let semFoto='';
+    if((RMMAIL||{}).rdoFoto!==false){try{const f=await rdcFoto(e,true);if(f&&f.doc){const b=b64Of(f.doc.output('datauristring'));if(b.length<18e6)anexos.push({nome:f.name,tipo:'application/pdf',b64:b});else semFoto='O relatório fotográfico ficou grande demais para o e-mail; baixe-o pela Central de RDOs.'}}catch(x){semFoto='Relatório fotográfico indisponível neste envio ('+(x.message||x)+').'}}
+    const drn=e.tipo==='dreno'||((e.drn||[]).length&&!(e.segs||[]).length),nS=drn?(e.drn||[]).length:(e.segs||[]).length;
+    const nm=p=>a[p]?`${a[p].assinado_nome||a[p].nome||''} (${new Date(a[p].assinado_em||0).toLocaleString('pt-BR')})`:'—';
+    const li=(k,v)=>`<tr><td style="padding:3px 10px 3px 0;color:#555">${k}</td><td style="padding:3px 0"><b>${esc(v)}</b></td></tr>`;
+    const assunto=`RDO ${rel.numero||''} · ${brD(e.data)} · ${EQ_CURTO(e.equipe||'')} · ${e.obra||''}`.replace(/\s+/g,' ');
+    const html=`<p>Prezados,</p><p>Segue o <b>Relatório Diário de Obra${drn?' (drenagem)':''}</b> de ${brD(e.data)}, assinado pelo engenheiro${a.enc?', pelo encarregado':''} e pelo fiscal.</p><table style="font:14px Arial,sans-serif;border-collapse:collapse">
+      ${li('Contrato',rel.numero||'')}${li('Obra',e.obra||'')}${li('Data',brD(e.data))}${li('Equipe',EQ_CURTO(e.equipe||''))}${li(drn?'Drenos':'Segmentos',String(nS))}${drn?'':li('Massa aplicada',fmt(+e.t||0,2)+' t')}
+      ${li('Engenheiro',nm('eng'))}${a.enc?li('Encarregado',nm('enc')):''}${li('Fiscal',nm('fis'))}</table><p>Anexos: PDF do RDO${anexos.length>1?' e relatório fotográfico':''}.${semFoto?' '+esc(semFoto):''}</p><p>Neovia Restauração</p>`;
+    await rmPost({para,assunto,html,texto:assunto,anexos,remetente:'Neovia Restauração – RDO'});
+    RDML.set(e.id,{st:'enviado',em:Date.now()});await window.RmpDB.rdoMailSet(e.id,{st:'enviado',para:para.join(', '),auto:!!auto,data:e.data,equipe:e.equipe||'',nome:userName()})}
+  async function rdMailAuto(){const M=RMMAIL;if(RDAUTO||!M||!M.rdoAuto||!M.url||!rdParaMail().length||!window.RmpDB||!window.RmpDB.claimRdoMail||navigator.onLine===false)return;
+    const l=(RDOS||[]).filter(e=>{const t=rdAssFim(e),m=RDML.get(e.id)||{};return t&&t>=(M.rdoDesde||0)&&m.st!=='enviado'&&!(m.st==='enviando'&&Date.now()-(m.em||0)<600000)&&!(m.st==='erro'&&Date.now()-(m.em||0)<3600000)});
+    if(!l.length)return;RDAUTO=true;try{for(const e of l){let ok=false;try{ok=await window.RmpDB.claimRdoMail(e.id)}catch(x){}if(!ok)continue;
+        try{await rdMail(e,true)}catch(x){RDML.set(e.id,{st:'erro',em:Date.now()});try{await window.RmpDB.rdoMailSet(e.id,{st:'erro',erro:String(x.message||x).slice(0,200)})}catch(_){}}}}finally{RDAUTO=false}}
+  window.__rdMailBtn=async(id,b)=>{const e=(RDOS||[]).find(x=>x.id===id);if(!e)return;const m=RDML.get(id)||{};if(!rdAssFim(e)&&!confirm('Este RDO ainda não tem todas as assinaturas. Enviar por e-mail assim mesmo?'))return;
+    if(m.st==='enviado'&&!confirm('Este RDO já foi enviado por e-mail. Enviar de novo?'))return;if(b)b.disabled=true;try{toast('Enviando o RDO por e-mail…');await rdMail(e,false);toast('RDO enviado por e-mail para '+rdParaMail().join(', ')+'.',5000)}catch(x){toast('Não foi possível enviar: '+(x.message||x),6000)}finally{if(b)b.disabled=false}};
+  window.__rdMailSt=id=>{const m=RDML.get(id);if(!m)return '';return m.st==='enviado'?`✉ e-mail enviado ${new Date(m.em||0).toLocaleDateString('pt-BR')}`:m.st==='erro'?`✉ erro no e-mail: ${m.erro||''}`:m.st==='enviando'?'✉ enviando…':''};
+  window.__rdMailOk=()=>!!(RMMAIL&&RMMAIL.url&&rdParaMail().length);
   const RM_GS=`// Localizador de Estacas – envio dos RMPs por e-mail (Google Apps Script, na conta Gmail que vai enviar)
 // 1) script.google.com > Novo projeto > apague o conteúdo e cole este código > Salvar.
 // 2) Configurações do projeto (engrenagem) > Propriedades do script > Adicionar: CHAVE = uma senha longa (a mesma vai no app).
@@ -7990,19 +8017,25 @@ function doPost(e){
 }
 function doGet(){return ContentService.createTextOutput('Envio de RMP ativo.')}`;
   function rmMailUi(){const b=$('rmMail');if(!b)return;const adm=!!(window.RmpDB&&window.RmpDB.admin),M=RMMAIL||{};
-    const st=M.url&&(M.para||[]).length?`E-mail configurado: destinatário(s) <b>${esc((M.para||[]).join(', '))}</b> · envio automático <b>${M.auto?'ligado':'desligado'}</b>.`:'E-mail ainda não configurado.';
+    const st=M.url&&(M.para||[]).length?`E-mail configurado. RMPs: <b>${esc((M.para||[]).join(', '))}</b> · automático <b>${M.auto?'ligado':'desligado'}</b>. RDOs: <b>${esc(((M.rdoPara&&M.rdoPara.length)?M.rdoPara:M.para||[]).join(', '))}</b> · automático <b>${M.rdoAuto?'ligado':'desligado'}</b>.`:'E-mail ainda não configurado.';
     if(b.dataset.on==='1'){const p=b.querySelector('.rm-mst');if(p)p.innerHTML=st;return}
-    b.innerHTML=`<p class="pd-note rm-mst">${st}</p>${adm?`<details class="rm-mcf"><summary>Configurar e-mail dos RMPs (administrador)</summary>
+    b.innerHTML=`<p class="pd-note rm-mst">${st}</p>${adm?`<details class="rm-mcf"><summary>Configurar e-mail dos RMPs e dos RDOs (administrador)</summary>
       <div class="cm-g2"><div class="fld"><label for="rmMu">URL do script (termina em /exec)</label><input id="rmMu" value="${esc(M.url||'')}" placeholder="https://script.google.com/macros/s/…/exec"></div>
         <div class="fld"><label for="rmMk">Chave (a mesma da propriedade CHAVE do script)</label><input id="rmMk" value="${esc(M.chave||'')}" autocomplete="off"></div>
         <div class="fld"><label for="rmMp">Destinatário(s) — separe por vírgula</label><input id="rmMp" value="${esc((M.para||[]).join(', '))}" inputmode="email"></div></div>
       <label class="rm-ck"><input type="checkbox" id="rmMa"${M.auto?' checked':''}> Enviar automaticamente cada RMP assim que ficar completo e assinado (solicitante e fiscal)</label>
+      <h4 style="margin:14px 0 4px">RDOs (fresagem e dreno)</h4>
+      <div class="cm-g2"><div class="fld"><label for="rmMrp">Destinatário(s) dos RDOs — vazio = os mesmos dos RMPs</label><input id="rmMrp" value="${esc((M.rdoPara||[]).join(', '))}" inputmode="email"></div></div>
+      <label class="rm-ck"><input type="checkbox" id="rmMra"${M.rdoAuto?' checked':''}> Enviar automaticamente cada RDO assim que tiver todas as assinaturas (engenheiro, encarregado e fiscal)</label>
+      <label class="rm-ck"><input type="checkbox" id="rmMrf"${M.rdoFoto!==false?' checked':''}> Anexar o relatório fotográfico do RDO</label>
       <div class="pd-acts"><button type="button" class="pd-b pri" id="rmMs">Salvar</button><button type="button" class="pd-b" id="rmMt">Enviar e-mail de teste</button><button type="button" class="pd-b" id="rmMg">Copiar o código do script</button><span class="pd-note" id="rmMm" aria-live="polite"></span></div>
       <p class="pd-note">Como ligar (uma vez, na conta Gmail que vai enviar): 1) <b>script.google.com</b> › Novo projeto › cole o código do script; 2) Configurações do projeto › Propriedades do script › <b>CHAVE</b> = uma senha longa; 3) Implantar › Nova implantação › App da Web › Executar como <b>Eu</b> › Acesso <b>Qualquer pessoa</b>; 4) cole aqui a URL e a chave e envie o teste.</p></details>`:''}`;
     b.dataset.on='1';if(!adm)return;
-    const rd=()=>({url:$('rmMu').value.trim(),chave:$('rmMk').value.trim(),para:$('rmMp').value.split(/[,;\s]+/).map(x=>x.trim()).filter(x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)),auto:$('rmMa').checked});
+    const em=v=>v.split(/[,;\s]+/).map(x=>x.trim()).filter(x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+    const rd=()=>({url:$('rmMu').value.trim(),chave:$('rmMk').value.trim(),para:em($('rmMp').value),auto:$('rmMa').checked,rdoPara:em($('rmMrp').value),rdoAuto:$('rmMra').checked,rdoFoto:$('rmMrf').checked});
     $('rmMs').onclick=async()=>{const o=rd(),mm=$('rmMm');if(o.url&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(o.url)){mm.textContent='A URL deve ser do Google Apps Script (https://script.google.com/…).';return}
-      const M2=RMMAIL||{};o.desde=o.auto?(M2.auto&&M2.desde?M2.desde:Date.now()):null;try{await window.RmpDB.setMailCfg(o);RMMAIL=Object.assign({},o);mm.textContent='Configuração salva.'+(o.auto?' Os RMPs assinados a partir de agora serão enviados automaticamente.':'');rmAuto()}catch(x){mm.textContent='Não foi possível salvar: '+(x.message||x)}};
+      const M2=RMMAIL||{};o.desde=o.auto?(M2.auto&&M2.desde?M2.desde:Date.now()):null;o.rdoDesde=o.rdoAuto?(M2.rdoAuto&&M2.rdoDesde?M2.rdoDesde:Date.now()):null;
+      try{await window.RmpDB.setMailCfg(o);RMMAIL=Object.assign({},o);mm.textContent='Configuração salva.'+(o.auto?' Os RMPs assinados a partir de agora serão enviados automaticamente.':'')+(o.rdoAuto?' Os RDOs que ficarem com todas as assinaturas a partir de agora também.':'');rmAuto();rdMailWatch();rdMailAuto()}catch(x){mm.textContent='Não foi possível salvar: '+(x.message||x)}};
     $('rmMt').onclick=async()=>{const o=rd(),mm=$('rmMm');const keep=RMMAIL;RMMAIL=Object.assign({},RMMAIL||{},o);try{mm.textContent='Enviando o teste…';const j=await rmPost({assunto:'Teste – envio de RMP (Localizador de Estacas)',texto:'Teste do envio automático dos RMPs.',html:'<p>Teste do envio automático dos <b>RMPs</b> pelo Localizador de Estacas.</p>',anexos:[]});mm.textContent=`Teste enviado para ${o.para.join(', ')}.${j.cota!=null?' Cota restante hoje: '+j.cota+'.':''}`}
       catch(x){mm.textContent='O teste falhou: '+(x.message||x)}finally{RMMAIL=keep}};
     $('rmMg').onclick=()=>{(navigator.clipboard?navigator.clipboard.writeText(RM_GS):Promise.reject()).then(()=>{$('rmMm').textContent='Código do script copiado.'},()=>prompt('Copie o código do script:',RM_GS))}}
@@ -8242,7 +8275,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='15/12/2026 15:01';
+  const CUR_VER='15/12/2026 15:20';
   // versão publicada no servidor (null sem internet); atualizar = baixa a versão nova e recarrega o app
   async function verPub(){if(location.protocol!=='https:')return null;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);return m?m[1].trim():null}catch(e){return null}}
   async function atualizarApp(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='tiles277').map(k=>caches.delete(k)))}catch(e){}location.reload()}
