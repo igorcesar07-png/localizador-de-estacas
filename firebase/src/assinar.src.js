@@ -156,10 +156,15 @@ async function openDoc(t,P){msg('Carregando o documento…');window.scrollTo(0,0
 function bindDev(t,A,P,useP){const b=$('dv');if(!b)return;b.onclick=async()=>{const em=$('em');em.hidden=true;const nm=useP?P.nome:($('nm')?$('nm').value.trim():'');const ob=$('ob').value.trim();
     if(nm.length<3){em.textContent='Informe o nome completo.';em.hidden=false;return}
     if(ob.length<5){em.textContent='Para devolver, escreva na observação o que precisa ser corrigido.';em.hidden=false;$('ob').focus();return}
-    if(!confirm('Devolver este documento para correção? Ele não poderá mais ser assinado; o apontador corrige e envia um novo.'))return;
+    if(!confirm('Devolver este documento para correção? Ele não poderá mais ser assinado; o apontador corrige e envia um novo.'+(A.papel==='fis'?' As assinaturas já feitas pelos outros responsáveis também serão derrubadas.':'')))return;
     b.disabled=true;b.textContent='Enviando…';
-    try{const at=Date.now();await updateDoc(doc(db,'rdo_assin',t),{status:'devolvido',devolvido_nome:nm,...(useP&&P.funcao?{devolvido_funcao:String(P.funcao).slice(0,80)}:{}),devolvido_em:at,devolvido_motivo:ob.slice(0,600),ua:String(navigator.userAgent||'').slice(0,200)});
-      $('sig').innerHTML=`<h2>Devolvido para correção</h2><p class="am bad">Você devolveu o documento em ${quando(at)}: ${esc(ob)}<br>O apontador recebe o aviso no aplicativo, corrige e envia um novo documento.</p>${P?'<p><button type="button" class="ab sec" id="bk2">← Minhas assinaturas</button></p>':''}`;if($('bk2'))$('bk2').onclick=portal}
+    try{const at=Date.now(),dv={status:'devolvido',devolvido_nome:nm,...(useP&&P.funcao?{devolvido_funcao:String(P.funcao).slice(0,80)}:{}),devolvido_em:at,devolvido_motivo:ob.slice(0,600),ua:String(navigator.userAgent||'').slice(0,200)};
+      // devolução do fiscal derruba as demais assinaturas do mesmo documento (RDO: engenheiro e encarregado; RMP: solicitante), já feitas ou pendentes
+      const outros=A.papel==='fis'?Object.entries(A.grupo||{}).filter(([p,k])=>p!=='fis'&&k&&k!==t).map(([p,k])=>k):[];
+      if(outros.length){const st=await Promise.all(outros.map(k=>get('rdo_assin',k).then(x=>[k,x]).catch(()=>[k,null])));const b=writeBatch(db);b.update(doc(db,'rdo_assin',t),dv);
+        for(const [k,x] of st)if(x&&x.envio===A.envio&&(x.status==='assinado'||x.status==='pendente'))b.update(doc(db,'rdo_assin',k),{status:'anulado',anulado_em:at,anulado_por_tok:t,anulado_motivo:'devolvido pelo fiscal: '+ob.slice(0,300)});
+        await b.commit()}else await updateDoc(doc(db,'rdo_assin',t),dv);
+      $('sig').innerHTML=`<h2>Devolvido para correção</h2><p class="am bad">Você devolveu o documento em ${quando(at)}: ${esc(ob)}<br>O apontador recebe o aviso no aplicativo, corrige e envia um novo documento.${A.papel==='fis'?' As demais assinaturas deste documento foram derrubadas e serão feitas de novo na versão corrigida.':''}</p>${P?'<p><button type="button" class="ab sec" id="bk2">← Minhas assinaturas</button></p>':''}`;if($('bk2'))$('bk2').onclick=portal}
     catch(e){b.disabled=false;b.textContent='Devolver para correção';em.textContent='Não foi possível devolver: '+(e.code==='permission-denied'?'o documento já foi assinado ou devolvido.':(e.message||e));em.hidden=false}}}
 
 // PDF atual: o arquivo enviado + as assinaturas já feitas (carimbadas nos lugares do modelo), visto dentro da página (sem baixar)

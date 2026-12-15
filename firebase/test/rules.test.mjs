@@ -448,6 +448,16 @@ await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
   await t('Aplicação: com a permissão marcada lança o caminhão',()=>assertSucceeds(setDoc(doc(ctx('aplOk','aplok@x.com'),'rdo_dia','r1','cargas','tk_1'),CG('aplok@x.com'))));
   await t('Aplicação: sem a permissão (vem desmarcada) não lança',()=>assertFails(setDoc(doc(ctx('aplNo','aplno@x.com'),'rdo_dia','r1','cargas','tk_2'),{...CG('aplno@x.com'),id:'tk_2'})));
   await t('Aplicação: peso fora do normal é recusado',()=>assertFails(setDoc(doc(ctx('aplOk','aplok@x.com'),'rdo_dia','r1','cargas','tk_3'),{...CG('aplok@x.com'),id:'tk_3',peso:500})));
+  await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
+    await setDoc(doc(d,'rdo_assin','anEng000000000000000000000'),{tok:'anEng000000000000000000000',envio:'rsAn',papel:'eng',status:'assinado',dep:null});
+    await setDoc(doc(d,'rdo_assin','anEnc000000000000000000000'),{tok:'anEnc000000000000000000000',envio:'rsAn',papel:'enc',status:'pendente',dep:null});
+    await setDoc(doc(d,'rdo_assin','anFis000000000000000000000'),{tok:'anFis000000000000000000000',envio:'rsAn',papel:'fis',status:'pendente',dep:null});
+    await setDoc(doc(d,'rdo_assin','anOut000000000000000000000'),{tok:'anOut000000000000000000000',envio:'outro',papel:'eng',status:'assinado',dep:null})});
+  {const an=env.unauthenticatedContext().firestore(),DV={status:'devolvido',devolvido_nome:'Fiscal X',devolvido_em:1,devolvido_motivo:'corrigir estacas'},AN={status:'anulado',anulado_em:1,anulado_por_tok:'anFis000000000000000000000',anulado_motivo:'devolvido pelo fiscal'};
+    await t('Assinaturas: sem a devolução do fiscal não derruba a assinatura do engenheiro',()=>assertFails(updateDoc(doc(an,'rdo_assin','anEng000000000000000000000'),AN)));
+    await t('Assinaturas: a devolução do fiscal derruba as do engenheiro e do encarregado',()=>{const b=writeBatch(an);b.update(doc(an,'rdo_assin','anFis000000000000000000000'),DV);
+      b.update(doc(an,'rdo_assin','anEng000000000000000000000'),AN);b.update(doc(an,'rdo_assin','anEnc000000000000000000000'),AN);return assertSucceeds(b.commit())});
+    await t('Assinaturas: a devolução não derruba assinatura de outro documento',()=>assertFails(updateDoc(doc(an,'rdo_assin','anOut000000000000000000000'),AN)));}
   await t('Reenvio: não reenvia de novo sem nova devolução',()=>assertFails(setDoc(doc(ra,'rdo_envios','rsE1'),N('rsE1',{rodada:2,devTok:'rsTokFis0000000000000000000'}))));}
 await env.cleanup();
 const ok=results.filter(r=>r[0]==='OK').length;

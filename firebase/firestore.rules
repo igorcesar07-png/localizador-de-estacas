@@ -408,6 +408,14 @@ service cloud.firestore {
                     && request.resource.data.devolvido_nome is string && request.resource.data.devolvido_nome.size() > 1 && request.resource.data.devolvido_nome.size() <= 120
                     && request.resource.data.devolvido_motivo is string && request.resource.data.devolvido_motivo.size() >= 3 && request.resource.data.devolvido_motivo.size() <= 600
                     && (resource.data.dep == null || get(/databases/$(database)/documents/rdo_assin/$(resource.data.dep)).data.status == 'assinado');
+      // devolução do fiscal derruba as demais assinaturas do mesmo documento (RDO: engenheiro e encarregado; RMP: solicitante), na mesma gravação da devolução
+      allow update: if resource.data.status in ['assinado', 'pendente'] && request.resource.data.status == 'anulado' && resource.data.papel != 'fis'
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'anulado_em', 'anulado_por_tok', 'anulado_motivo'])
+                    && request.resource.data.anulado_por_tok is string && request.resource.data.get('anulado_motivo', '') is string && request.resource.data.get('anulado_motivo', '').size() <= 400
+                    && getAfter(/databases/$(database)/documents/rdo_assin/$(request.resource.data.anulado_por_tok)).data.status == 'devolvido'
+                    && getAfter(/databases/$(database)/documents/rdo_assin/$(request.resource.data.anulado_por_tok)).data.papel == 'fis'
+                    && getAfter(/databases/$(database)/documents/rdo_assin/$(request.resource.data.anulado_por_tok)).data.envio == resource.data.envio
+                    && getAfter(/databases/$(database)/documents/rdo_assin/$(request.resource.data.anulado_por_tok)).data.get('rodada', 0) == resource.data.get('rodada', 0);
       // reenvio do RDO devolvido: os links ainda pendentes da rodada anterior são cancelados por quem reenvia (na mesma gravação do envio)
       allow update: if canDo('rdo', 'create') && resource.data.status == 'pendente' && request.resource.data.status == 'cancelado'
                     && resource.data.papel in ['eng', 'enc', 'fis']
