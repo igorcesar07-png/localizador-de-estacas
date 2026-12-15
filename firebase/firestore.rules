@@ -79,6 +79,10 @@ service cloud.firestore {
     function featOk(page, f) {
       return isAdmin() || (hasMe() && me().active == true && canView(permsOf(me()), page) && permsOf(me()).get(page, {}).get('f', {}).get(f, true) != false);
     }
+    // funcionalidade que vem desmarcada (só vale quando o administrador marca)
+    function aplOk() {
+      return isAdmin() || (hasMe() && me().active == true && canView(permsOf(me()), 'rdo') && permsOf(me()).get('rdo', {}).get('f', {}).get('apl', false) == true);
+    }
     function levRead() { return isAdmin() || (hasMe() && me().active == true && canView(permsOf(me()), 'levbe')); }
     function anyView(p) {
       return canView(p, 'localizacao') || canView(p, 'mapa') || canView(p, 'mapab4') || canView(p, 'calculadora')
@@ -234,6 +238,14 @@ service cloud.firestore {
                       && request.resource.data.th.size() < 150000 && request.resource.data.cls in ['antes', 'durante', 'depois'];
         allow update: if (canDo('rdo', 'create') && featOk('rdo', 'seg')) || resource.data.por == request.auth.token.email;
         allow delete: if (canDo('rdo', 'create') && featOk('rdo', 'seg')) || resource.data.por == request.auth.token.email;
+      }
+      // RDO da aplicação: caminhões de massa (ticket da balança lido pelo QR), por quem tem "Aplicação: lançar caminhões" (desmarcada por padrão)
+      match /cargas/{cid} {
+        allow read: if rdoRead();
+        allow create, update: if aplOk() && cid.size() <= 100 && request.resource.data.id == cid && request.resource.data.peso is number
+                      && request.resource.data.peso > 0 && request.resource.data.peso < 80 && request.resource.data.panos is list && request.resource.data.panos.size() <= 10
+                      && request.resource.data.por == request.auth.token.email;
+        allow delete: if aplOk() || canDo('rdo', 'edit');
       }
       match /msgs/{mid} {
         allow read: if rdoRead();

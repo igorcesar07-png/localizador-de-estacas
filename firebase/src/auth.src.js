@@ -34,7 +34,7 @@ export const PAGES=[
     feats:[{k:'mapalink',t:'Botão "ver no mapa" em cada segmento'}]},
   {k:'rmp',t:'Controle de RMPs',acts:['view','create'],help:{view:'Ver os RMPs da produção executada, o que falta em cada um e exportar o relatório de pendências',create:'Registrar o motivo e as fotos dos RMPs (RMP assinado, patologia e espessura)'}},
   {k:'rdo',t:'RDO de massa',acts:['view','create','edit'],help:{view:'Abrir o RDO de massa, ver os envios, conferir com a planilha de produção e exportar a planilha',create:'Apontar e enviar o RDO do dia para validação',edit:'Validar ou devolver os RDOs enviados (validado = produção executada)'},
-    feats:[{g:'RDO compartilhado da equipe no dia'},{k:'seg',t:'Alterar os segmentos e os dados do RDO (precisa de "Criar")'},{k:'foto',t:'Adicionar fotos aos segmentos (antes, durante e depois)'},{k:'coment',t:'Enviar comentários e mensagens no RDO'}]},
+    feats:[{g:'RDO compartilhado da equipe no dia'},{k:'seg',t:'Alterar os segmentos e os dados do RDO (precisa de "Criar")'},{k:'foto',t:'Adicionar fotos aos segmentos (antes, durante e depois)'},{k:'coment',t:'Enviar comentários e mensagens no RDO'},{g:'RDO da aplicação'},{k:'apl',t:'Aplicação: lançar caminhões (ler o QR do ticket da balança, vincular aos panos, metros e horários) — vem desmarcada',off:true}]},
   {k:'rdcad',t:'Cadastros e assinaturas (gerência)',acts:['view'],help:{view:'Central de RDOs, validação dos envios, responsáveis e assinaturas, projetos de massa e quem altera os segmentos de cada equipe (a validação também precisa de "Editar" no RDO de massa)'}},
   {k:'relatorios',t:'Relatórios',acts:['view','create','edit','delete'],help:{view:'Ver e exportar PDF/Excel',create:'Importar planilha e concluir programações',edit:'Reabrir programações',delete:'Remover dados importados e registros'}}];
 const ACTS={view:'Visualizar',create:'Criar',edit:'Editar',delete:'Excluir'};
@@ -504,7 +504,12 @@ onAuthStateChanged(auth,async user=>{
         dia:(()=>{const F=prd.f||{},canSeg=isAdm||(!!prd.create&&F.seg!==false),canFoto=isAdm||(!!prd.view&&F.foto!==false),canMsg=isAdm||(!!prd.view&&F.coment!==false);
           const R=rid=>doc(db,'rdo_dia',rid),nome=(ud&&ud.name)||user.displayName||user.email;
           const mp=s=>s.docs.map(d=>({...d.data(),id:d.id,__pend:d.metadata.hasPendingWrites}));
-          return {canSeg,canFoto,canMsg,me:{email:user.email,nome},
+          // RDO da aplicação: caminhões de massa lidos pelo QR do ticket da balança (rdo_dia/{rid}/cargas); permissão própria, desmarcada por padrão
+          const canApl=isAdm||(!!prd.view&&F.apl===true);
+          return {canSeg,canFoto,canMsg,canApl,me:{email:user.email,nome},
+            cargaSub:(rid,cb)=>onSnapshot(collection(R(rid),'cargas'),{includeMetadataChanges:true},s=>cb(mp(s)),e=>cb(null,e)),
+            cargaSet:(rid,c)=>canApl?track(setDoc(doc(R(rid),'cargas',c.id),{...c,upd:Date.now(),por:user.email,nome})):Promise.reject(new Error('sem permissão para lançar caminhões')),
+            cargaDel:(rid,id)=>track(deleteDoc(doc(R(rid),'cargas',id))),
             sub:(rid,cb)=>{const r=R(rid),er=e=>cb('err',e);
               const us=[onSnapshot(r,{includeMetadataChanges:true},s=>cb('h',s.exists()?s.data():null,{pend:s.metadata.hasPendingWrites,cache:s.metadata.fromCache}),er),
                 onSnapshot(collection(r,'itens'),{includeMetadataChanges:true},s=>cb('it',mp(s),{cache:s.metadata.fromCache}),er),
@@ -586,7 +591,7 @@ function permsSummary(p){const n=PAGES.filter(pg=>p&&p[pg.k]&&p[pg.k].view).leng
 function matrix(perms,editable){return `<table class="adm-mx"><thead><tr><th>Página</th>${Object.values(ACTS).map(a=>`<th>${a}</th>`).join('')}</tr></thead><tbody>
   ${PAGES.map(pg=>`<tr><td>${pg.t}<small>${Object.entries(pg.help).map(([a,t])=>`${ACTS[a]}: ${t}`).join(' · ')}</small></td>${Object.keys(ACTS).map(a=>pg.acts.includes(a)?`<td><input type="checkbox" data-pg="${pg.k}" data-a="${a}" ${perms&&perms[pg.k]&&perms[pg.k][a]?'checked':''} ${editable?'':'disabled'} aria-label="${ACTS[a]} — ${pg.t}"></td>`:'<td class="na">—</td>').join('')}</tr>`
     +(pg.feats?`<tr class="adm-fr" data-fpg="${pg.k}"><td colspan="${1+Object.keys(ACTS).length}"><details><summary>Funcionalidades da página (${pg.feats.filter(f=>f.k).length})</summary><div class="adm-feats">${pg.feats.map(f=>f.g?`<b class="adm-fg">${esc(f.g)}</b>`
-      :`<label><input type="checkbox" data-pg="${pg.k}" data-f="${f.k}" ${perms&&perms[pg.k]&&perms[pg.k].view&&((perms[pg.k].f||{})[f.k]!==false)?'checked':''} ${editable?'':'disabled'}> ${esc(f.t)}</label>`).join('')}</div></details></td></tr>`:'')).join('')}</tbody></table>`}
+      :`<label><input type="checkbox" data-pg="${pg.k}" data-f="${f.k}" ${perms&&perms[pg.k]&&perms[pg.k].view&&(f.off?((perms[pg.k].f||{})[f.k]===true):((perms[pg.k].f||{})[f.k]!==false))?'checked':''} ${editable?'':'disabled'}> ${esc(f.t)}</label>`).join('')}</div></details></td></tr>`:'')).join('')}</tbody></table>`}
 function readMatrix(root){const p={};root.querySelectorAll('.adm-mx input[data-pg][data-a]').forEach(c=>{const pg=c.dataset.pg,a=c.dataset.a;if(!p[pg])p[pg]={};p[pg][a]=c.checked});
   root.querySelectorAll('.adm-mx input[data-pg][data-f]').forEach(c=>{const o=p[c.dataset.pg]||(p[c.dataset.pg]={});(o.f||(o.f={}))[c.dataset.f]=c.checked});
   for(const k in p){if(!p[k].view)for(const a in p[k]){if(a==='f')for(const f in p[k].f)p[k].f[f]=false;else p[k][a]=false}}return p} // sem visualizar, nenhuma ação nem funcionalidade

@@ -441,6 +441,13 @@ await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
     b.set(doc(ra,'rdo_envios_arq','rsE1__r0'),{id:'rsE1__r0',json:'{}',enviado_por:'rsap@x.com',versao_de:'rsE1',rodada:0});
     b.set(doc(ra,'rdo_envios','rsE1'),N('rsE1',{devTok:'rsTokFis0000000000000000000'}));b.set(doc(ra,'rdo_envios_arq','rsE1'),{id:'rsE1',json:'{"a":1}',enviado_por:'rsap@x.com',rodada:1});
     b.update(doc(ra,'rdo_assin','rsTokEnc0000000000000000000'),{status:'cancelado',cancelado_em:1,cancelado_por:'rsap@x.com'});return assertSucceeds(b.commit())});
+  await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
+    await setDoc(doc(d,'users','aplOk'),{email:'aplok@x.com',name:'AO',profile:null,custom:true,perms:{rdo:{view:true,create:true,f:{apl:true}}},active:true,invited:true});
+    await setDoc(doc(d,'users','aplNo'),{email:'aplno@x.com',name:'AN',profile:null,custom:true,perms:{rdo:{view:true,create:true}},active:true,invited:true})});
+  const CG=(por)=>({id:'tk_1',peso:22.82,placa:'AMH5C96',saida:'2026-12-11T15:04',panos:[{seg:'p1',m:40}],ini:'15:30',fim:'',por});
+  await t('Aplicação: com a permissão marcada lança o caminhão',()=>assertSucceeds(setDoc(doc(ctx('aplOk','aplok@x.com'),'rdo_dia','r1','cargas','tk_1'),CG('aplok@x.com'))));
+  await t('Aplicação: sem a permissão (vem desmarcada) não lança',()=>assertFails(setDoc(doc(ctx('aplNo','aplno@x.com'),'rdo_dia','r1','cargas','tk_2'),{...CG('aplno@x.com'),id:'tk_2'})));
+  await t('Aplicação: peso fora do normal é recusado',()=>assertFails(setDoc(doc(ctx('aplOk','aplok@x.com'),'rdo_dia','r1','cargas','tk_3'),{...CG('aplok@x.com'),id:'tk_3',peso:500})));
   await t('Reenvio: não reenvia de novo sem nova devolução',()=>assertFails(setDoc(doc(ra,'rdo_envios','rsE1'),N('rsE1',{rodada:2,devTok:'rsTokFis0000000000000000000'}))));}
 await env.cleanup();
 const ok=results.filter(r=>r[0]==='OK').length;

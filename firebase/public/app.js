@@ -6298,7 +6298,8 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     return `${CM.progRef?`<div class="cm-prog"><b>Programação de ${brD(CM.progRef.data)} · ${esc(CM.progRef.equipe)}</b><span>${CM.progRef.n} pano(s) programados · ${fmt(CM.progRef.t,1)} t previstas. Os valores programados ficam como referência; confira e corrija o que foi executado. Exclua (×) o pano que não foi executado.</span></div>`:''}
       <div class="cm-g2"><div class="fld"><label>Densidade do CBUQ (t/m³)</label>${(()=>{const pj=CM.rel&&CM.rel.projeto,m=pj&&massas().find(x=>x.p===pj);
         return `<div class="cm-dro"><b>${CM.density?fmt(CM.density,3):'—'}</b><small>${m&&m.d>0?esc(pj):'escolha o projeto da massa na aba RDO'}</small></div>`})()}</div>
-      <div class="fld"><label for="cmUsi">Massa total usinada do dia (t)</label><input id="cmUsi" type="number" step="0.01" inputmode="decimal" value="${CM.usinado||''}"></div></div>
+      <div class="fld"><label for="cmUsi">Massa total usinada do dia (t)</label><input id="cmUsi" type="number" step="0.01" inputmode="decimal" value="${CM.usinado||''}"></div>
+      <div class="fld"><label>Massa aplicada (tickets lidos na aba Aplicação)</label><p class="apl-rdo" id="cmAplRes" role="status">${aplResumoTxt()}</p></div></div>
       <div class="cm-kpi"><div><b>${T.n}</b><span>segmentos fresados${CM.fres.length>T.n?` <small>(+${CM.fres.length-T.n} ainda não fresado${CM.fres.length-T.n>1?'s':''})</small>`:''}</span></div><div><b>${fmt(Tx.ext,1)}</b><span>m executados</span></div><div><b>${fmt(Tx.t,2)}</b><span>t executadas</span></div><div><b>${fmt((CM.usinado||0)-Tx.t,2)}</b><span>t usinado − executado</span></div></div>
       ${CM.fres.length?`<div class="cm-leg" aria-label="Legenda das cores"><span><i style="background:#15803D"></i>Projeto</span><span><i style="background:#E07B00"></i>RMP de espessura ou extensão</span><span><i style="background:#C62828"></i>Segmento adicional (RMP)</span>${CM.fres.some(f=>f.classe==='TRO')?'<span><i style="background:#5FA89A"></i>TRO</span>':''}${CM.fres.some(f=>f.classe==='Monitoramento')?'<span><i style="background:#9B84CC"></i>Monitoramento</span>':''}</div><div class="cm-list">${(()=>{let acc=0;return CM.fres.map((f,i)=>{const P=f.prog||null,st=fSt(f),lock=!!f.envio,off=!!f.naoFres&&!lock;if(!off)acc+=mas(f)||0;const al=CM.rdo[f.id]&&CM.rdo[f.id].over&&Object.keys(CM.rdo[f.id].over).length;
         const inp=(k,v,step,lbl,unit,df)=>`<label class="cm-in${st==='prog'?' req':''}"><span>${lbl}</span><span class="cm-iw"><input type="number" step="${step}" inputmode="decimal" data-fi="${i}" data-fk="${k}" value="${v??''}"${lock?' disabled':''}><em>${unit}</em></span>${df||''}</label>`;
@@ -6347,14 +6348,116 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
   function cmHead(){const h=$('cmH2'),p=$('cmIntro');if(!h||!p)return;const D=isDrn();if(h.dataset.m===(D?'d':'p'))return;h.dataset.m=D?'d':'p';
     h.textContent=D?'Controle de drenagem':'Controle de massa';
     p.innerHTML=(D?'Drenos longitudinais (raso e profundo), saídas de dreno e RDO da drenagem do dia.':'Fresagem, RDO da aplicação e acompanhamento do CBUQ do dia.')+' Os dados ficam salvos neste aparelho a cada alteração (funciona sem internet) e, no fim do dia, <b>Enviar o RDO do dia</b> grava no banco do app e alimenta a conferência da Produção executada.'}
+  // ===== RDO da aplicação: caminhões de massa lidos pelo QR do ticket da balança da usina =====
+  // QR do ticket: 8 campos separados por ";" — 4 identificadores, peso líquido (t, ponto decimal), data/hora da saída, identificador do ticket, placa
+  let CARG=[],CARG_RID=null,CARG_UN=null,APL_SEND=false;
+  const canApl=()=>{const D=dia();return !!(D&&D.canApl)};
+  function aplWatch(){const D=dia(),rid=CM.rid||null;if(rid===CARG_RID)return;if(CARG_UN){try{CARG_UN()}catch(e){}CARG_UN=null}CARG=[];CARG_RID=rid;
+    if(rid&&D&&D.cargaSub)CARG_UN=D.cargaSub(rid,l=>{if(!l)return;CARG=l.filter(c=>c&&c.peso>0);if(Router.cur()==='rdo'){if(CMTAB==='apl'){const a=document.activeElement;if(!(a&&a.closest&&a.closest('#aplBox')&&/INPUT|SELECT/.test(a.tagName)))cmRender()}else aplResumoUpd()}})}
+  function tkParse(s){const p=String(s||'').trim().split(';').map(x=>x.trim());if(p.length<8)return null;const peso=parseFloat(String(p[4]).replace(',','.'));
+    const m=String(p[5]).match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{1,2}):(\d{2})/);const placa=String(p[7]).toUpperCase().replace(/[^A-Z0-9]/g,'');
+    if(!(peso>0&&peso<80)||!m||!/^[A-Z0-9]{7}$/.test(placa))return null;
+    const tk=String(p[6]||'').replace(/[^\w-]/g,'').slice(0,60)||hashStr(s);
+    return {id:'tk_'+tk,qr:String(s).slice(0,600),tk,ids:p.slice(0,4).map(x=>String(x).slice(0,60)),peso:Math.round(peso*1000)/1000,saida:`${m[3]}-${m[2]}-${m[1]}T${m[4].padStart(2,'0')}:${m[5]}`,placa}}
+  const placaFmt=p=>String(p||'').replace(/^([A-Z]{3})(\w{4})$/,'$1-$2');
+  const aplTot=()=>CARG.reduce((a,c)=>a+(+c.peso||0),0);
+  function aplResumoTxt(){const t=aplTot(),u=+CM.usinado||0;return CARG.length?`${fmt(t,2)} t em ${CARG.length} caminhão(ões) com ticket lido${u>0?` · ${fmt(t/u*100,1)}% do usinado (${fmt(u,2)} t)`:' · informe a massa usinada para ver o %'}`:'nenhum ticket lido ainda (aba Aplicação)'}
+  function aplResumoUpd(){const el=$('cmAplRes');if(el)el.textContent=aplResumoTxt()}
+  const fById=id=>(CM.fres||[]).find(f=>String(f.id)===String(id));
+  const panoLbl=(f,i)=>`Pano ${i+1} · ${f.start} ${f.direction==='Decrescente'?'↓':'↑'} ${LANE_N[f.lane]||''} · ${fmt(+f.length||0,1)} m × ${fmt(+f.width||0,2)} m × ${fmt((+f.thickness||0)*100,1)} cm`;
+  const aplEP=f=>f?(+f.espProjeto>0?+f.espProjeto:+f.thickness||0):0;
+  // espessura real de cada pano da carga: a massa é dividida pelos metros de cada pano; esp = t ÷ (m × largura × densidade)
+  function aplEspAll(c){const P=c.panos||[],M=P.filter(x=>x.seg&&+x.m>0).reduce((a,x)=>a+(+x.m),0),d=+CM.density||0;
+    return P.map(x=>{if(!(x.seg&&+x.m>0))return null;const f=fById(x.seg),t=M?c.peso*(+x.m)/M:0,w=f?+f.width||0:0,e=(w&&d&&+x.m)?t/((+x.m)*w*d):null,ep=aplEP(f),dif=e!=null&&ep?(e-ep)/ep:null;return {...x,f,t,e,ep,dif}})}
+  const aplEsp=c=>aplEspAll(c).filter(Boolean),difTx=d=>d==null?'':`${d>0?'+':''}${fmt(d*100,1)}%`;
+  function aplHtml(){if(!CM.rid)return `<p class="pd-note">O RDO da aplicação fica no RDO compartilhado da equipe: abra a programação do dia pelo <b>Histórico de programações</b>.</p>`;
+    const ok=canApl(),u=+CM.usinado||0,t=aplTot(),F=CM.fres||[],idx=new Map(F.map((f,i)=>[String(f.id),i]));
+    const L=CARG.slice().sort((a,b)=>String(a.saida).localeCompare(String(b.saida)));
+    const P={};for(const c of L)for(const x of aplEsp(c)){const o=P[x.seg]||(P[x.seg]={m:0,t:0,f:x.f});o.m+=+x.m;o.t+=x.t}
+    const d=+CM.density||0;
+    const cards=L.map(c=>{const EA=aplEspAll(c),soma=(c.panos||[]).reduce((a,x)=>a+(+x.m||0),0),hh=String(c.saida||'').slice(11,16),dd=String(c.saida||'').slice(0,10);
+      return `<div class="apl-c" data-aplc="${esc(c.id)}"><div class="apl-h"><b>🚚 ${esc(placaFmt(c.placa))}</b><span><b>${fmt(c.peso,2)} t</b> · saída da usina ${dd!==CM.date?brD(dd)+' ':''}${esc(hh)}${c.nome?` · lido por ${esc(String(c.nome).split(' ')[0])}`:''}</span>${ok?`<button type="button" class="apl-x" data-apldel="${esc(c.id)}" aria-label="Excluir o caminhão ${esc(placaFmt(c.placa))}" data-ro-ok>✕</button>`:''}</div>
+        ${dd&&dd!==CM.date?`<p class="apl-w">⚠ Ticket de ${brD(dd)}, diferente da data do RDO (${brD(CM.date)}).</p>`:''}
+        <div class="apl-g"><div class="fld"><label>Início da descarga</label><input type="time" data-aplf="ini" value="${esc(c.ini||'')}" data-ro-ok ${ok?'':'disabled'}></div><div class="fld"><label>Fim da descarga</label><input type="time" data-aplf="fim" value="${esc(c.fim||'')}" data-ro-ok ${ok?'':'disabled'}></div></div>
+        <div class="apl-p">${(c.panos||[]).map((x,k)=>{const e=EA[k];
+          return `<div class="apl-r" data-k="${k}"><div class="fld"><label>Pano</label><select data-aplp="seg" data-ro-ok ${ok?'':'disabled'}><option value="">— escolha o pano —</option>${F.map((f,i)=>`<option value="${esc(String(f.id))}"${String(f.id)===String(x.seg)?' selected':''}>${esc(panoLbl(f,i))}</option>`).join('')}</select></div>
+            <div class="fld apl-m"><label>Metros que o caminhão andou</label><input type="number" step="0.1" min="0" inputmode="decimal" data-aplp="m" value="${x.m||''}" data-ro-ok ${ok?'':'disabled'}></div>
+            ${ok?`<button type="button" class="apl-x" data-aplrm="${k}" aria-label="Tirar este pano" data-ro-ok>✕</button>`:''}
+            ${e&&e.e!=null?`<p class="apl-e${e.dif!=null&&Math.abs(e.dif)>0.05?' bad':''}">Espessura real <b>${fmt(e.e*100,2)} cm</b>${e.ep?` · projeto ${fmt(e.ep*100,1)} cm · <b>${difTx(e.dif)}</b>${Math.abs(e.dif)>0.05?' — divergência acima de 5%':''}`:''} · ${fmt(e.t,2)} t neste pano</p>`:''}</div>`}).join('')}
+          ${ok?`<button type="button" class="pd-b" data-apladd="1" data-ro-ok>+ Pano para este caminhão</button>`:''}${(c.panos||[]).length&&!soma?'<p class="apl-w">Informe os metros que o caminhão andou.</p>':''}${!d?'<p class="apl-w">Sem a densidade da massa não dá para calcular a espessura (aba RDO).</p>':''}</div></div>`}).join('');
+    const pt=Object.entries(P).map(([k,o])=>{const f=o.f,i=idx.get(String(k)),w=f?+f.width||0:0,e=w&&d&&o.m?o.t/(o.m*w*d):null,ep=aplEP(f),df=e!=null&&ep?(e-ep)/ep:null;
+      return `<tr><td>${f?esc(panoLbl(f,i)):'pano removido'}</td><td class="n">${fmt(o.m,1)}</td><td class="n">${fmt(o.t,2)}</td><td class="n">${e!=null?fmt(e*100,2):'—'}</td><td class="n">${ep?fmt(ep*100,1):'—'}</td><td class="n${df!=null&&Math.abs(df)>0.05?' apl-bad':''}">${difTx(df)}</td></tr>`}).join('');
+    const AS=(ASSL||[]).filter(a=>String(a.envio||'').startsWith('APL-'+CM.rid+'-')).sort((a,b)=>(b.criado_em||0)-(a.criado_em||0))[0];
+    const ast=AS?(AS.status==='assinado'?`✅ Assinado pelo engenheiro ${esc(AS.assinado_nome||'')} em ${new Date(AS.assinado_em||0).toLocaleString('pt-BR')}`:AS.status==='devolvido'?`↩ Devolvido por ${esc(AS.devolvido_nome||'')}: ${esc(AS.devolvido_motivo||'')}`:`⏳ Aguardando a assinatura do engenheiro (${esc(AS.nome||'')}) · enviado ${new Date(AS.criado_em||0).toLocaleString('pt-BR')}`):'';
+    return `<div id="aplBox"><div class="apl-sum"><div><small>Usinado</small><b>${u>0?fmt(u,2)+' t':'—'}</b></div><div><small>Aplicado (tickets)</small><b>${fmt(t,2)} t</b></div><div><small>% aplicado</small><b>${u>0?fmt(t/u*100,1)+'%':'—'}</b></div><div><small>Caminhões</small><b>${CARG.length}</b></div></div>
+      ${ok?`<div class="apl-acts"><button type="button" class="pd-b pd-p" data-aplscan="1" data-ro-ok>📷 Ler QR do ticket</button><button type="button" class="pd-b" data-aplfoto="1" data-ro-ok>🖼️ Foto do ticket</button><button type="button" class="pd-b" data-apltxt="1" data-ro-ok>⌨️ Colar o código</button></div>`
+        :'<p class="pd-note">Para lançar caminhões é preciso a permissão "Aplicação: lançar caminhões" (Administração › Perfis de acesso › RDO de massa).</p>'}
+      ${!F.length?'<p class="apl-w">Ainda não há panos neste RDO: o apontador da fresagem cria os panos na aba Fresagem.</p>':''}
+      ${cards||'<p class="pd-note">Nenhum caminhão lançado. Leia o QR do ticket de pesagem da balança da usina.</p>'}
+      ${pt?`<h3 class="apl-t">Por pano</h3><div class="tscroll"><table class="pd-t"><thead><tr><th>Pano</th><th class="n">Metros</th><th class="n">Massa (t)</th><th class="n">Esp. real (cm)</th><th class="n">Esp. projeto (cm)</th><th class="n">Diferença</th></tr></thead><tbody>${pt}</tbody></table></div>`:''}
+      <div class="apl-ass"><h3 class="apl-t">Assinatura (só o engenheiro de produção)</h3>${ast?`<p>${ast}</p>`:''}${ok&&CARG.length?`<button type="button" class="pd-b pd-p" data-aplsend="1" data-ro-ok>${AS?'Enviar de novo para o engenheiro':'Enviar o RDO da aplicação para o engenheiro'}</button>`:''}<p class="pd-note">O RDO da aplicação não vai para o fiscal.</p></div></div>`}
+  async function aplAdd(txt){const c=tkParse(txt);if(!c){toast('Não reconheci o código do ticket (esperado o QR da balança da usina).',5000);return false}
+    if(CARG.some(x=>x.id===c.id)){toast(`Este ticket (${placaFmt(c.placa)} · ${fmt(c.peso,2)} t) já foi lançado.`,5000);return false}
+    if(c.saida.slice(0,10)!==CM.date&&!confirm(`O ticket é de ${brD(c.saida.slice(0,10))} e o RDO é de ${brD(CM.date)}. Lançar mesmo assim?`))return false;
+    const o={...c,panos:[],ini:'',fim:'',em:Date.now()};CARG.push(o);cmRender();
+    try{await dia().cargaSet(CM.rid,o);toast(`Caminhão ${placaFmt(c.placa)} · ${fmt(c.peso,2)} t lançado. Vincule ao pano e informe os metros.`,4000)}catch(e){CARG=CARG.filter(x=>x!==o);cmRender();alert('Não foi possível lançar: '+(e.message||e))}return true}
+  async function aplSave(c){try{await dia().cargaSet(CM.rid,c)}catch(e){toast('Não foi possível salvar o caminhão: '+(e.message||e),5000)}}
+  // leitura do QR: câmera ao vivo (BarcodeDetector quando houver; senão jsQR) ou foto do ticket
+  async function qrLib(){if(window.jsQR)return;await loadS('lib/jsqr.min.js',()=>!!window.jsQR)}
+  function qrFrom(cv){const g=cv.getContext('2d',{willReadFrequently:true}),im=g.getImageData(0,0,cv.width,cv.height),r=window.jsQR(im.data,im.width,im.height,{inversionAttempts:'attemptBoth'});return r&&r.data||null}
+  async function aplScan(){await qrLib().catch(()=>{});const ov=document.createElement('div');ov.className='apl-ov';ov.innerHTML=`<div class="apl-ovb"><p>Aponte a câmera para o QR Code do ticket, bem de perto (o QR ocupando boa parte da tela)</p><video playsinline muted autoplay></video><p class="apl-ovs" role="status"></p><button type="button" class="pd-b">Cancelar</button></div>`;document.body.appendChild(ov);
+    const v=ov.querySelector('video'),st=ov.querySelector('.apl-ovs');let stream=null,fim=false;const close=()=>{fim=true;if(stream)stream.getTracks().forEach(t=>t.stop());ov.remove()};ov.querySelector('button').onclick=close;
+    try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});v.srcObject=stream;await v.play()}catch(e){close();toast('Sem acesso à câmera. Use "Foto do ticket" ou "Colar o código".',5000);return}
+    const BD=('BarcodeDetector' in window)?new window.BarcodeDetector({formats:['qr_code']}):null,cv=document.createElement('canvas');
+    const tick=async()=>{if(fim)return;try{let txt=null;if(BD){const r=await BD.detect(v).catch(()=>[]);txt=r&&r[0]&&r[0].rawValue}
+        if(!txt&&window.jsQR&&v.videoWidth){const k=Math.min(1,720/Math.max(v.videoWidth,v.videoHeight));cv.width=Math.round(v.videoWidth*k);cv.height=Math.round(v.videoHeight*k);cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);txt=qrFrom(cv)}
+        if(txt){if(tkParse(txt)){close();await aplAdd(txt);return}st.textContent='QR lido, mas não é um ticket da balança.'}}catch(e){}setTimeout(tick,180)};tick()}
+  function aplFoto(){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');inp.style.display='none';document.body.appendChild(inp);
+    inp.onchange=async()=>{const f=inp.files&&inp.files[0];inp.remove();if(!f)return;try{await qrLib();const bm=await createImageBitmap(f);let txt=null;
+      // foto inteira em 3 tamanhos e, se o QR estiver pequeno na foto, pedaços sobrepostos (2×2 e 3×3)
+      const R=(sx,sy,sw,sh,S)=>{const k=Math.min(1,S/Math.max(sw,sh)),cv=document.createElement('canvas');cv.width=Math.round(sw*k);cv.height=Math.round(sh*k);cv.getContext('2d').drawImage(bm,sx,sy,sw,sh,0,0,cv.width,cv.height);return qrFrom(cv)};
+      for(const S of [1600,1000,2400]){txt=R(0,0,bm.width,bm.height,S);if(txt)break}
+      for(const n of [2,3]){if(txt)break;for(let i=0;i<n&&!txt;i++)for(let j=0;j<n&&!txt;j++){const w=bm.width/n*1.5,h=bm.height/n*1.5,x=Math.min(bm.width-w,Math.max(0,bm.width*(i+.5)/n-w/2)),y=Math.min(bm.height-h,Math.max(0,bm.height*(j+.5)/n-h/2));txt=R(x,y,w,h,1400)}}
+      bm.close&&bm.close();if(!txt){toast('Não encontrei o QR Code na foto. Tire a foto bem de perto do QR, com o ticket esticado e sem sombra.',6000);return}await aplAdd(txt)}catch(e){toast('Não foi possível ler a foto: '+(e.message||e),5000)}};inp.click()}
+  // PDF do RDO da aplicação e assinatura só do engenheiro de produção
+  async function aplSend(){if(APL_SEND)return;const RL=REL(),eng=pesById(RL.engP);if(!eng){alert('Escolha o Engenheiro de Produção (cadastrado nas assinaturas) nas informações do RDO antes de enviar.');return}
+    const L=CARG.slice().sort((a,b)=>String(a.saida).localeCompare(String(b.saida))),semP=L.filter(c=>!aplEsp(c).length);
+    if(semP.length&&!confirm(`${semP.length} caminhão(ões) sem pano e metros. Enviar mesmo assim?`))return;
+    if(!confirm(`Enviar o RDO da aplicação de ${brD(CM.date)} (${L.length} caminhão(ões), ${fmt(aplTot(),2)} t) para a assinatura do engenheiro ${eng.nome}?`))return;
+    APL_SEND=true;try{await loadS('lib/jspdf.umd.min.js',()=>!!(window.jspdf&&window.jspdf.jsPDF));await loadS('lib/jspdf.plugin.autotable.min.js',()=>!!(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API.autoTable));
+      const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'}),u=+CM.usinado||0,t=aplTot(),F=CM.fres||[],idx=new Map(F.map((f,i)=>[String(f.id),i]));
+      doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text('RDO da aplicação — caminhões de massa',14,16);doc.setFont('helvetica','normal');doc.setFontSize(10);
+      doc.text(`${CM.job==='BR373'?'BR-373 · Bloco 04':'BR-277 · Blocos 02 e 03'} · ${brD(CM.date)} · ${EQ_CURTO(CM.equipe||'')}${RL.numero?' · '+RL.numero:''}`,14,23);
+      doc.text(`Usinado: ${u>0?fmt(u,2)+' t':'—'}   Aplicado (tickets lidos): ${fmt(t,2)} t${u>0?` (${fmt(t/u*100,1)}%)`:''}   Caminhões: ${L.length}   Densidade: ${CM.density?fmt(+CM.density,3)+' t/m³':'—'}`,14,29);
+      doc.autoTable({startY:34,head:[['Placa','Peso (t)','Saída usina','Início desc.','Fim desc.','Pano(s) e metros','Esp. real × projeto']],styles:{fontSize:8},headStyles:{fillColor:[20,23,21]},
+        body:L.map(c=>{const E=aplEsp(c);return [placaFmt(c.placa),fmt(c.peso,2),String(c.saida||'').slice(11,16),c.ini||'—',c.fim||'—',E.map(x=>`${x.f?`Pano ${(idx.get(String(x.seg))??-1)+1} (${x.f.start})`:'?'}: ${fmt(+x.m,1)} m`).join('\n')||'—',E.map(x=>x.e!=null?`${fmt(x.e*100,2)} × ${x.ep?fmt(x.ep*100,1):'—'} cm ${difTx(x.dif)}`:'—').join('\n')]})});
+      const P={};for(const c of L)for(const x of aplEsp(c)){const o=P[x.seg]||(P[x.seg]={m:0,t:0,f:x.f});o.m+=+x.m;o.t+=x.t}const d=+CM.density||0;
+      doc.autoTable({startY:doc.lastAutoTable.finalY+6,head:[['Pano','Metros','Massa (t)','Esp. real (cm)','Esp. projeto (cm)','Diferença']],styles:{fontSize:8},headStyles:{fillColor:[20,23,21]},
+        body:Object.entries(P).map(([k,o])=>{const f=o.f,w=f?+f.width||0:0,e=w&&d&&o.m?o.t/(o.m*w*d):null,ep=aplEP(f),df=e!=null&&ep?(e-ep)/ep:null;return [f?panoLbl(f,idx.get(String(k))):'—',fmt(o.m,1),fmt(o.t,2),e!=null?fmt(e*100,2):'—',ep?fmt(ep*100,1):'—',difTx(df)]})});
+      let y=doc.lastAutoTable.finalY+10;if(y>260){doc.addPage();y=20}doc.setFontSize(10);doc.text(`Engenheiro de Produção: ${eng.nome}`,14,y);doc.text('Assinatura eletrônica pelo link (página de assinaturas).',14,y+5);
+      const pdf=doc.output('datauristring'),tok=tokNew(),tp=tokNew(),env=`APL-${CM.rid}-${Date.now().toString(36)}`;
+      await window.RdoDB.assCreate([{tok,papel:'eng',nome:eng.nome,pessoa:eng.id,dep:null,tipo:'RDO da aplicação',envio:env,pdf:tp,resumo:{numero:'',data:CM.date,obra:CM.job==='BR373'?'BR-373':'BR-277',equipe:CM.equipe,n:L.length,aplicado:Math.round(t*100)/100,usinado:u},grupo:{eng:tok}}],{tok:tp,data:pdf,envio:env});
+      toast(`RDO da aplicação enviado para a assinatura de ${eng.nome}.`,5000);cmRender()}catch(e){alert('Não foi possível enviar: '+(e.message||e))}finally{APL_SEND=false}}
+  function aplBind(root){if(root.__apl)return;root.__apl=1;
+    root.addEventListener('click',e=>{const b=e.target.closest('[data-aplscan],[data-aplfoto],[data-apltxt],[data-apldel],[data-apladd],[data-aplrm],[data-aplsend]');if(!b||!root.contains(b))return;
+      if(b.dataset.aplscan){aplScan();return}if(b.dataset.aplfoto){aplFoto();return}if(b.dataset.aplsend){aplSend();return}
+      if(b.dataset.apltxt){const s=prompt('Cole aqui o texto do QR Code do ticket:');if(s)aplAdd(s);return}
+      const cid=b.closest('[data-aplc]')&&b.closest('[data-aplc]').dataset.aplc,c=CARG.find(x=>x.id===cid);if(!c)return;
+      if(b.dataset.apldel){if(!confirm(`Excluir o caminhão ${placaFmt(c.placa)} (${fmt(c.peso,2)} t) deste RDO?`))return;CARG=CARG.filter(x=>x!==c);cmRender();dia().cargaDel(CM.rid,c.id).catch(x=>toast('Não foi possível excluir: '+(x.message||x)));return}
+      if(b.dataset.apladd){c.panos=(c.panos||[]).concat([{seg:'',m:''}]).slice(0,10);cmRender();return}
+      if(b.dataset.aplrm!=null){c.panos=(c.panos||[]).filter((x,k)=>k!==+b.dataset.aplrm);cmRender();aplSave(c)}});
+    root.addEventListener('change',e=>{const el=e.target;if(!el.closest||!el.closest('#aplBox'))return;const cd=el.closest('[data-aplc]');if(!cd)return;const c=CARG.find(x=>x.id===cd.dataset.aplc);if(!c)return;
+      if(el.dataset.aplf){c[el.dataset.aplf]=el.value}else if(el.dataset.aplp){const r=el.closest('[data-k]'),k=+r.dataset.k,x=(c.panos||[])[k];if(!x)return;x[el.dataset.aplp]=el.dataset.aplp==='m'?(+String(el.value).replace(',','.')||''):el.value}
+      if(c.ini&&c.fim&&c.fim<c.ini)toast('O fim da descarga está antes do início.',4000);
+      aplSave(c);cmRender();const bad=aplEsp(c).filter(x=>x.dif!=null&&Math.abs(x.dif)>0.05);if(bad.length)toast(`⚠ ${placaFmt(c.placa)}: espessura real ${bad.map(x=>`${fmt(x.e*100,2)} cm (${difTx(x.dif)})`).join(', ')} — mais de 5% de diferença da espessura de projeto.`,7000)})}
   function cmRender(){const root=$('cmRoot');if(!root||Router.cur()!=='rdo')return;try{rdEnvSync(false)}catch(e){}cmDensSync();cmHead();
     // equipe de dreno usa o RDO de drenagem (medido em metros); as de pavimentação seguem o RDO de massa
     {const dr=/dreno/i.test(CM.equipe||'');if(dr&&CM.modo!=='dreno'){CM.modo='dreno';if(!CM.drn)CM.drn=[];if(CM.dLarg==null)CM.dLarg=(store.get('drnLarg',{})||{})[CM.equipe]??null}else if(!dr&&CM.equipe&&CM.modo==='dreno')CM.modo='pav'}
-    if(isDrn())CMTAB='fres';const tabs=isDrn()?[['fres','Drenagem']]:[['fres','Fresagem'],['rdo','RDO'],['aco','Acompanhamento']];
+    if(isDrn())CMTAB='fres';const tabs=isDrn()?[['fres','Drenagem']]:[['fres','Fresagem'],['rdo','RDO'],['apl','Aplicação 🚚'],['aco','Acompanhamento']];aplWatch();aplBind(root);
     root.innerHTML=`<div class="cm-top"><div class="cm-id"><b>${CM.job==='BR373'?'BR-373 · Bloco 04':'BR-277 · Blocos 02 e 03'}</b><span>${brD(CM.date)}${CM.equipe?' · '+esc(EQ_CURTO(CM.equipe)):''}</span></div>
       <details class="cm-menu"><summary aria-label="Mais ações">⋯</summary><div><button type="button" data-cm="prog">Carregar a programação da Calculadora</button><button type="button" data-cm="open">📂 Abrir arquivo (.json)</button><button type="button" data-cm="savef">💾 Salvar em arquivo</button><button type="button" data-cm="novo">🗒️ Novo apontamento</button></div></details></div>
       ${rdBar()}${isDrn()?'':cmAlert()}${tabs.length>1?`<div class="cm-tabs" role="tablist">${tabs.map(([k,t])=>`<button type="button" role="tab" aria-selected="${CMTAB===k}" data-cmtab="${k}">${t}</button>`).join('')}</div>`:''}
-      <div class="cm-body">${isDrn()?drnHtml():CMTAB==='fres'?cmFresHtml():CMTAB==='rdo'?cmRdoHtml():cmAcoHtml()}</div>
+      <div class="cm-body">${isDrn()?drnHtml():CMTAB==='fres'?cmFresHtml():CMTAB==='rdo'?cmRdoHtml():CMTAB==='apl'?aplHtml():cmAcoHtml()}</div>
       ${relHtml()}`;
     if(RS)RS.defer=false;rdMsgCount();if(CM.rid&&dia())rdGalScan();
     // perfil que só adiciona fotos e comentários: o RDO compartilhado fica só para leitura
@@ -8074,7 +8177,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='14/12/2026 19:03';
+  const CUR_VER='14/12/2026 20:37';
   // versão publicada no servidor (null sem internet); atualizar = baixa a versão nova e recarrega o app
   async function verPub(){if(location.protocol!=='https:')return null;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);return m?m[1].trim():null}catch(e){return null}}
   async function atualizarApp(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='tiles277').map(k=>caches.delete(k)))}catch(e){}location.reload()}
