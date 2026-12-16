@@ -6441,7 +6441,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     const L=V.slice().sort((x,y)=>String(x.saida).localeCompare(String(y.saida))),EXC=CARG.filter(c=>c.excl);
     const P={};for(const c of L)for(const x of aplEsp(c)){const o=P[x.seg]||(P[x.seg]={m:0,t:0,p:x.p,n:0});o.m+=+x.m;o.t+=x.t;o.n++}
     const rows=L.map(c=>{const E=aplEspAll(c),Pv=(c.panos||[]).filter(linkOk),pend=!Pv.length,dd=String(c.saida||'').slice(0,10),pi=placaInfo(c.placa,c.id);
-      return `<div class="apl-c${pend?' apl-pend':''}" data-aplc="${esc(c.id)}"><div class="apl-h"><b>🚚 ${esc(placaFmt(c.placa))}</b><span><b>${fmt(c.peso,2)} t</b>${c.man?' <small class="apl-man">· digitado</small>':''} · balança ${dd!==CM.date?brD(dd)+' ':''}${esc(String(c.saida||'').slice(11,16))}</span>
+      return `<div class="apl-c${pend?' apl-pend':''}" data-aplc="${esc(c.id)}"><div class="apl-h"><b>🚚 ${esc(placaFmt(c.placa))}</b><span><b>${fmt(c.peso,2)} t</b>${c.man?` <small class="apl-man">· ${c.ocr?'lido da foto':'digitado'}</small>`:''} · balança ${dd!==CM.date?brD(dd)+' ':''}${esc(String(c.saida||'').slice(11,16))}</span>
           <span class="apl-acts2"><button type="button" class="pd-b" data-apldet="1" data-ro-ok>Detalhes</button>${ok?`<button type="button" class="pd-b" data-apled="1" data-ro-ok>Editar</button><button type="button" class="apl-x" data-apldel="1" aria-label="Excluir o caminhão ${esc(placaFmt(c.placa))}" data-ro-ok>✕</button>`:''}</span></div>
         ${pi.ok?'':`<p class="apl-w">⚠ ${esc(pi.tx)}.</p>`}${tkAvisos(c).map(t=>`<p class="apl-w">⚠ ${esc(t)}.</p>`).join('')}${dd!==CM.date?`<p class="apl-w">⚠ Ticket de ${brD(dd)}, diferente da data do RDO (${brD(CM.date)}).</p>`:''}${pend?'<p class="apl-w">⚠ Ainda sem pano: o ticket já conta como aplicado, falta dizer onde. Toque em Editar.</p>':''}
         ${Pv.length?`<table class="apl-tb"><thead><tr><th>Pano</th><th>Estacas</th><th class="n">Metros</th><th>Aplicação</th><th class="n">Massa</th><th class="n">Esp. real</th></tr></thead><tbody>${(c.panos||[]).map((x,k)=>{const e=E[k];if(!e)return '';const ps=POS.get(c.id+'|'+k);
@@ -6459,7 +6459,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
         <div><small>Usinada − aplicada</small><b>${u>0?fmt(u-a,2)+' t':'—'}</b></div><div><small>% aplicada ÷ usinada</small><b>${u>0?fmt(a/u*100,1)+'%':'—'}</b></div></div>
       <p class="pd-note">A usinada pode ser atualizada aqui ou no RDO da fresagem (vale a última informada). O ticket lido já conta como aplicado.</p>
       ${CAM?`<h3 class="apl-t">Panos de 8 cm ou mais: duas camadas</h3><p class="pd-note">Informe a espessura da 1ª camada; a 2ª é o resto da espessura da fresagem. Cada camada vira um pano na aplicação, com o mesmo comprimento e largura.</p>${CAM}`:''}
-      ${ok?`<div class="apl-acts"><button type="button" class="pd-b pd-p" data-aplfoto="1" data-ro-ok>📷 Ler QR do ticket</button><button type="button" class="pd-b" data-aplscan="1" data-ro-ok>🎥 Leitor ao vivo</button><button type="button" class="pd-b" data-aplgal="1" data-ro-ok>🖼️ Foto da galeria</button><button type="button" class="pd-b" data-apltxt="1" data-ro-ok>⌨️ Colar o código</button><button type="button" class="pd-b" data-aplman="1" data-ro-ok>✍️ Digitar o ticket</button></div>`
+      ${ok?`<div class="apl-acts"><button type="button" class="pd-b pd-p" data-aplfoto="1" data-ro-ok>📷 Ler QR do ticket</button><button type="button" class="pd-b" data-aplscan="1" data-ro-ok>🎥 Leitor ao vivo</button><button type="button" class="pd-b" data-aplgal="1" data-ro-ok>🖼️ Foto da galeria</button><button type="button" class="pd-b" data-apltxt="1" data-ro-ok>⌨️ Colar o código</button><button type="button" class="pd-b" data-aplman="1" data-ro-ok>✍️ Digitar o ticket</button><button type="button" class="pd-b" data-aplocr="1" data-ro-ok>📄 Ler o texto da foto</button></div>`
         :'<p class="pd-note">Para lançar caminhões é preciso a permissão "Lançamento de caminhões – RDO da Aplicação" (Administração › Perfis de acesso › RDO de massa).</p>'}
       ${DV.length?`<div class="apl-div" role="alert"><b>⚠ ${DV.length} pano(s) divergente(s) da fresagem.</b> Reajuste os caminhões para bater de novo:<ul>${DV.map(o=>`<li>${esc(panoCurto(o.k))}: ${esc(o.tx)}</li>`).join('')}</ul></div>`:''}
       ${!F.length?'<p class="apl-w">Ainda não há panos neste RDO: o apontador da fresagem cria os panos na aba Fresagem.</p>':''}
@@ -6478,7 +6478,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     const draw=()=>{const er=ver?[]:aplVal(o),E=aplEspAll(o),PN=aplPanos(),POS=aplPos([...vivas().filter(c=>c.id!==o.id),{...o,panos:o.panos.filter(linkOk)}]);let jv=0;
       ov.innerHTML=`<div class="apl-dl" role="dialog" aria-modal="true" aria-label="Caminhão ${esc(placaFmt(o.placa))}"><h3>${novo?'Conferir e lançar o caminhão':ver?'Detalhes do lançamento':'Editar o lançamento'}</h3>
         <dl class="apl-dd"><dt>Placa</dt><dd><b>${esc(placaFmt(o.placa))}</b> <small class="${pi.ok?'apl-ok':'apl-wtx'}">${pi.ok?'✓ ':'⚠ '}${esc(pi.tx)}</small></dd><dt>Massa do ticket</dt><dd><b>${fmt(o.peso,2)} t</b> (peso líquido)</dd>
-          <dt>Pesagem na balança</dt><dd>${brD(String(o.saida).slice(0,10))} ${esc(String(o.saida).slice(11,16))}${String(o.saida).slice(0,10)!==CM.date?` <small class="apl-wtx">⚠ data diferente do RDO (${brD(CM.date)})</small>`:''}</dd><dt>Ticket</dt><dd><small>${esc(o.tk||'')}${o.man?' · digitado':''}</small></dd>
+          <dt>Pesagem na balança</dt><dd>${brD(String(o.saida).slice(0,10))} ${esc(String(o.saida).slice(11,16))}${String(o.saida).slice(0,10)!==CM.date?` <small class="apl-wtx">⚠ data diferente do RDO (${brD(CM.date)})</small>`:''}</dd><dt>Ticket</dt><dd><small>${esc(o.tk||'')}${o.man?(o.ocr?' · lido da foto':' · digitado'):''}</small>${o.foto&&(o.foto.url||o.foto.th)?` <button type="button" class="pd-b apl-fb" data-dlfoto="1">📄 Foto do ticket</button>`:''}</dd>
           <dt>Produto · equipe</dt><dd>${esc(tkNome('produto',(o.ids||{}).produto)||'não identificado')} · ${esc(tkNome('equipe',(o.ids||{}).equipe)||'equipe não identificada')}</dd>
           <dt>RDO</dt><dd>${brD(CM.date)} · ${CM.job==='BR373'?'BR-373':'BR-277'} · ${esc(EQ_CURTO(CM.equipe||''))}</dd></dl>
         <details><summary>Conteúdo original do QR e identificadores</summary><p class="apl-raw">${esc(o.qr||'')}</p><p class="apl-raw">${Object.entries(o.ids||{}).map(([k,v])=>`${k}: ${esc(v)}${tkNome(k,v)?' = '+esc(tkNome(k,v)):''}`).join('<br>')}</p></details>
@@ -6502,6 +6502,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       if(el.dataset.dl==='ini'&&!x.fim){}draw();const f=ov.querySelector(`[data-k="${r.dataset.k}"] [data-dl="${el.dataset.dl}"]`);if(f)f.focus()});
     ov.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
       if(b.dataset.dlx){close();return}
+      if(b.dataset.dlfoto){tkFotoVer(o.foto);return}
       if(b.dataset.dladd){const last=o.panos[o.panos.length-1]||{};o.panos.push({seg:'',m:'',ini:last.fim||'',fim:''});draw();return}
       if(b.dataset.dlrm!=null){o.panos.splice(+b.dataset.dlrm,1);draw();return}
       if(b.dataset.dlsal!=null){const x=o.panos[+b.dataset.dlsal];x.m=Math.max(0,sdo(x.seg));draw();return}
@@ -6513,6 +6514,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
         if(!novo&&!tx){close();return}
         const sv={...o,panos:P,ini:'',fim:'',em:o.em||Date.now(),hist:[...(base.hist||[]),{em:Date.now(),por:me.email||'',nome:me.nome||'',ac:novo?'lançado':'editado',tx:String(tx).slice(0,600)}].slice(-50)};
         b.disabled=true;try{const i=CARG.findIndex(c=>c.id===sv.id);if(i>=0)CARG[i]=sv;else CARG.push(sv);close();cmRender();await D0.cargaSet(CM.rid,sv);
+          {const fb=TK_FOTO.get(sv.id);if(fb){TK_FOTO.delete(sv.id);tkFotoSalva(sv.id,fb)}}
           const bad=aplEsp(sv).filter(x=>x.dif!=null&&Math.abs(x.dif)>0.05);toast(bad.length?`⚠ ${placaFmt(sv.placa)}: espessura real ${bad.map(x=>`${fmt(x.e*100,2)} cm (${difTx(x.dif)})`).join(', ')} — mais de 5% de diferença da espessura de projeto.`:`Caminhão ${placaFmt(sv.placa)} ${novo?'lançado':'atualizado'}.`,bad.length?8000:3500)}
         catch(x){alert('Não foi possível salvar: '+(x.message||x))}}})}
   function aplDiff(a,b){const f=c=>(c.panos||[]).map(x=>`${panoCurto(x.seg)} ${fmt(+x.m||0,1)} m ${x.ini||c.ini||''}–${x.fim||c.fim||''}`).join('; ');const A=f(a),B=f(b);return A===B?'':`antes: ${A||'sem pano'} → depois: ${B}`}
@@ -6549,7 +6551,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     return null}
   window.__qrBusca=qrBusca;
   // ganchos para os testes automáticos da aplicação (não mudam nada no app)
-  window.__aplT={set(c,g,d){if(c)CM=c;if(g)CARG=g;if(d)APLD=d},pes(x){PES=x},aplSend,aplDlg,aplMan,aplAdd,pnInfo,aplPanos,pnPos,aplPos,pnUsado,aplVal,pnDiv,aplDivs,aplPorPano,usin,aplHtml,aplicada};
+  window.__aplT={set(c,g,d){if(c)CM=c;if(g)CARG=g;if(d)APLD=d},pes(x){PES=x},aplSend,aplDlg,aplMan,aplAdd,pnInfo,aplPanos,pnPos,aplPos,pnUsado,aplVal,pnDiv,aplDivs,aplPorPano,usin,aplHtml,aplicada,tkOcr,ocrPre,aplOcr,ocrSet(f){OCR_FN=f},get TK_FOTO(){return TK_FOTO},tkFotoSalva};
   // Ler QR do ticket: abre a câmera do próprio celular (foto na resolução máxima) e lê o QR na foto; galeria = escolher uma foto já tirada
   function aplFoto(gal){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';if(!gal)inp.setAttribute('capture','environment');inp.style.display='none';document.body.appendChild(inp);
     inp.onchange=async()=>{const f=inp.files&&inp.files[0];inp.remove();if(!f)return;
@@ -6562,28 +6564,89 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
         bm.close&&bm.close()}catch(e){erro=String(e.message||e)}
       if(txt){ov.remove();await aplAdd(txt);return}
       const b=ov.querySelector('.apl-ovb');b.innerHTML=`<p><b>${erro?'Não foi possível ler a foto.':'Não encontrei o QR Code na foto.'}</b></p><p>Tire a foto de perto, com o QR no centro e nítido, o ticket esticado e sem sombra ou reflexo.</p>${erro?`<p class="apl-ovs">${esc(erro)}</p>`:''}
-        <div class="apl-acts"><button type="button" class="pd-b pd-p" data-q="foto">📷 Tirar outra foto</button><button type="button" class="pd-b" data-q="vivo">🎥 Leitor ao vivo</button><button type="button" class="pd-b" data-q="txt">⌨️ Colar o código</button><button type="button" class="pd-b" data-q="man">✍️ Digitar o ticket</button><button type="button" class="pd-b" data-q="x">Fechar</button></div>`;
-      b.onclick=e=>{const q=e.target.closest('[data-q]');if(!q)return;ov.remove();const a=q.dataset.q;if(a==='foto')aplFoto();else if(a==='man')aplMan();else if(a==='vivo')aplScan();else if(a==='txt'){const s2=prompt('Cole aqui o texto do QR Code do ticket:');if(s2)aplAdd(s2)}}};
+        <div class="apl-acts"><button type="button" class="pd-b pd-p" data-q="foto">📷 Tirar outra foto</button><button type="button" class="pd-b" data-q="vivo">🎥 Leitor ao vivo</button><button type="button" class="pd-b" data-q="txt">⌨️ Colar o código</button><button type="button" class="pd-b" data-q="man">✍️ Digitar o ticket</button>${erro?'':'<button type="button" class="pd-b" data-q="ocr">📄 Ler o texto desta foto</button>'}<button type="button" class="pd-b" data-q="x">Fechar</button></div>`;
+      b.onclick=e=>{const q=e.target.closest('[data-q]');if(!q)return;ov.remove();const a=q.dataset.q;if(a==='foto')aplFoto();else if(a==='ocr')aplOcr(f);else if(a==='man')aplMan();else if(a==='vivo')aplScan();else if(a==='txt'){const s2=prompt('Cole aqui o texto do QR Code do ticket:');if(s2)aplAdd(s2)}}};
     inp.click()}
   // ticket digitado quando o QR não lê (amassado, apagado): mesmos dados do QR que importam (número, placa, peso líquido, data e hora da pesagem); fica marcado como manual, sem destaque
-  function aplMan(){const ov=document.createElement('div');ov.className='apl-ov';
+  function aplMan(pre){const ov=document.createElement('div');ov.className='apl-ov';pre=pre||null;const pv=k=>pre&&pre[k]!=null&&pre[k]!==''?String(pre[k]):'',oc=k=>pv(k)?' class="apl-ocr"':'';
     // cliente e produto não mudam no dia: vêm do último ticket lido pelo QR; a equipe é a do RDO (ou a do último ticket)
     const ant=CARG.filter(c=>!c.man&&c.ids&&(c.ids.cliente||c.ids.produto)).sort((a,b)=>(b.em||0)-(a.em||0)||String(b.saida).localeCompare(String(a.saida)))[0],ia=(ant&&ant.ids)||{};
-    const eqR=Object.entries(TK_COD.equipe).find(([c,n])=>norm(CM.equipe||'').includes(norm(n))),I0={cliente:ia.cliente||'',c3:ia.c3||'',produto:ia.produto||'',equipe:eqR?eqR[0]:(ia.equipe||'')};const hoje=CM.date||new Date().toISOString().slice(0,10);
-    ov.innerHTML=`<div class="apl-dl" role="dialog" aria-modal="true" aria-label="Digitar o ticket"><h3>Digitar o ticket</h3><p class="pd-note">Use quando o QR não ler. Copie os dados impressos no ticket da balança.</p>
-      <div class="fld"><label>Nº do ticket<input data-m="tk" inputmode="numeric" autocomplete="off"></label></div><div class="fld"><label>Placa<input data-m="placa" autocapitalize="characters" autocomplete="off" placeholder="ABC1D23"></label></div>
-      <div class="fld"><label>Peso líquido (t)<input data-m="peso" inputmode="decimal" autocomplete="off" placeholder="0,000"></label></div>
-      <div class="fld"><label>Data da pesagem na balança<input data-m="dt" type="date" value="${esc(hoje)}"></label></div><div class="fld"><label>Hora da pesagem na balança <small>(impressa no ticket)</small><input data-m="hr" type="time"></label></div>
+    const eqR=Object.entries(TK_COD.equipe).find(([c,n])=>norm(CM.equipe||'').includes(norm(n))),I0={cliente:ia.cliente||'',c3:ia.c3||'',produto:ia.produto||'',equipe:eqR?eqR[0]:(ia.equipe||''),...((pre&&pre.ids)||{})};const hoje=pv('dt')||CM.date||new Date().toISOString().slice(0,10);
+    ov.innerHTML=`<div class="apl-dl" role="dialog" aria-modal="true" aria-label="${pre?'Conferir o ticket lido da foto':'Digitar o ticket'}"><h3>${pre?'Conferir o ticket lido da foto':'Digitar o ticket'}</h3>${pre?`<p class="apl-ocrn">Lido da foto: confira cada campo com o ticket e corrija se precisar.${pre.faltam&&pre.faltam.length?` Não consegui ler: ${esc(pre.faltam.join(', '))}.`:''}</p>${pre.url?`<details class="apl-ocrf" open><summary>Foto do ticket</summary><img src="${esc(pre.url)}" alt="Foto do ticket"></details>`:''}`:'<p class="pd-note">Use quando o QR não ler. Copie os dados impressos no ticket da balança.</p>'}
+      <div class="fld"><label>Nº do ticket<input data-m="tk" inputmode="numeric" autocomplete="off" value="${esc(pv('tk'))}"${oc('tk')}></label></div><div class="fld"><label>Placa<input data-m="placa" autocapitalize="characters" autocomplete="off" placeholder="ABC1D23" value="${esc(pv('placa'))}"${oc('placa')}></label></div>
+      <div class="fld"><label>Peso líquido (t)<input data-m="peso" inputmode="decimal" autocomplete="off" placeholder="0,000" value="${esc(pv('peso').replace('.',','))}"${oc('peso')}></label></div>
+      <div class="fld"><label>Data da pesagem na balança<input data-m="dt" type="date" value="${esc(hoje)}"></label></div><div class="fld"><label>Hora da pesagem na balança <small>(impressa no ticket)</small><input data-m="hr" type="time" value="${esc(pv('hr'))}"${oc('hr')}></label></div>
       <p class="pd-note">A hora da balança não é a da aplicação. O início e o término da aplicação em cada pano você informa na próxima tela.</p>
-      <details class="apl-mid"><summary>Cliente ${esc(tkNome('cliente',I0.cliente)||'—')} · produto ${esc(tkNome('produto',I0.produto)||'—')} · equipe ${esc(tkNome('equipe',I0.equipe)||'—')} <small>(do ticket anterior e do RDO)</small></summary>
-        ${['cliente','produto','equipe'].map(k=>`<div class="fld"><label>${k[0].toUpperCase()+k.slice(1)}<select data-mi="${k}"><option value="">não informado</option>${Object.entries(TK_COD[k]).map(([c,n])=>`<option value="${esc(c)}"${c===I0[k]?' selected':''}>${esc(n)}</option>`).join('')}${I0[k]&&!TK_COD[k][I0[k]]?`<option value="${esc(I0[k])}" selected>código do ticket anterior</option>`:''}</select></label></div>`).join('')}</details>
+      <details class="apl-mid"${pre&&/^foto:/.test(I0.produto||'')?' open':''}><summary>Cliente ${esc(tkNome('cliente',I0.cliente)||'—')} · produto ${esc(tkNome('produto',I0.produto)||'—')} · equipe ${esc(tkNome('equipe',I0.equipe)||'—')} <small>(do ticket anterior e do RDO)</small></summary>
+        ${['cliente','produto','equipe'].map(k=>`<div class="fld"><label>${k[0].toUpperCase()+k.slice(1)}<select data-mi="${k}"><option value="">não informado</option>${Object.entries(TK_COD[k]).map(([c,n])=>`<option value="${esc(c)}"${c===I0[k]?' selected':''}>${esc(n)}</option>`).join('')}${I0[k]&&!TK_COD[k][I0[k]]?`<option value="${esc(I0[k])}" selected>${/^foto:/.test(I0[k])?'lido na foto: '+esc(I0[k].slice(5)):'código do ticket anterior'}</option>`:''}</select></label></div>`).join('')}</details>
       <p class="apl-er" role="alert" hidden></p><div class="apl-dlb"><button type="button" class="pd-b" data-mx="1">Cancelar</button><button type="button" class="pd-b pd-p" data-mok="1">Continuar</button></div></div>`;
     document.body.appendChild(ov);const v=k=>ov.querySelector(`[data-m="${k}"]`).value.trim(),er=ov.querySelector('.apl-er');
-    ov.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.mx){ov.remove();return}if(!b.dataset.mok)return;
+    const fim=()=>{ov.remove();if(pre&&pre.url)try{URL.revokeObjectURL(pre.url)}catch(_){}};
+    ov.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.mx){fim();return}if(!b.dataset.mok)return;
       const tk=String(v('tk')).replace(/[^\w-]/g,'').slice(0,60),placa=v('placa').toUpperCase().replace(/[^A-Z0-9]/g,''),peso=parseFloat(v('peso').replace(',','.')),dt=v('dt'),hr2=v('hr'),E=[];
       if(!tk)E.push('informe o número do ticket');if(!/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(placa))E.push('placa no formato ABC1D23 ou ABC1234');if(!(peso>0&&peso<80))E.push('peso líquido em toneladas (entre 0 e 80)');if(!/^\d{4}-\d{2}-\d{2}$/.test(dt)||!/^\d{1,2}:\d{2}$/.test(hr2))E.push('data e hora da pesagem na balança');
       if(E.length){er.hidden=false;er.textContent='Falta: '+E.join('; ')+'.';return}
-      const ids={...I0};ov.querySelectorAll('[data-mi]').forEach(x=>{ids[x.dataset.mi]=x.value});ov.remove();await aplAdd({id:'tk_'+tk,qr:'',tk,ids,peso:Math.round(peso*1000)/1000,saida:`${dt}T${hr2.padStart(5,'0')}`,placa,man:1})})}
+      const ids={...I0};ov.querySelectorAll('[data-mi]').forEach(x=>{ids[x.dataset.mi]=x.value});fim();const id='tk_'+tk;if(pre&&pre.foto)TK_FOTO.set(id,pre.foto);
+      await aplAdd({id,qr:'',tk,ids,peso:Math.round(peso*1000)/1000,saida:`${dt}T${hr2.padStart(5,'0')}`,placa,man:1,...(pre?{ocr:1}:{})})})}
+  // ===== Ler o texto da foto do ticket (quando o QR não lê): leitura no próprio celular (Tesseract, sem custo, funciona sem internet depois da 1ª vez) =====
+  // a leitura só preenche o formulário "Digitar o ticket": o apontador confere cada campo com o ticket antes de continuar; a foto fica guardada com o lançamento
+  const TK_FOTO=new Map();let OCR_FN=null;
+  const ocrNat=()=>{try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch(e){return false}};
+  const OCR_B=()=>(/^https?:$/.test(location.protocol)&&!ocrNat()?new URL('ocr/',location.href).href:'https://localizador-estacas.web.app/ocr/');
+  // texto lido → campos do ticket de saída da balança (número, placa, pesos, data e hora, produto, equipe)
+  function tkOcr(txt){const L=String(txt||'').replace(/\r/g,'').split('\n').map(s=>s.trim()).filter(Boolean),U=L.map(s=>s.toUpperCase());
+    const num=s=>{const m=String(s).replace(/\s/g,'').match(/(\d{1,2})[,.](\d{2,3})/);return m?parseFloat(m[1]+'.'+m[2]):null};const r={};
+    for(let i=0;i<Math.min(U.length,8);i++){if(/T[I1L]CKET|ICKET|SA[IÍ]DA/.test(U[i])){const m=U[i].match(/(\d{3,8})\s*$/)||U[i].match(/\b(\d{3,8})\b/);if(m){r.tk=m[1];break}}}
+    // placa (Mercosul ou antiga), com as trocas comuns de leitura (0/O, 1/I, 5/S, 8/B, 6/G)
+    const L2N={O:'0',Q:'0',D:'0',I:'1',L:'1',Z:'2',S:'5',B:'8',G:'6',T:'7'},N2L={'0':'O','1':'I','2':'Z','5':'S','8':'B','6':'G','7':'T','4':'A'};
+    for(const s of U){const m=s.replace(/[\s.]/g,'').match(/([A-Z0-9]{3})[-–—_]?([A-Z0-9])([A-Z0-9])([A-Z0-9]{2})(?![A-Z0-9])/g);if(!m)continue;
+      for(const g of m){const c=g.replace(/[^A-Z0-9]/g,'');if(c.length!==7)continue;const p=c.slice(0,3).split('').map(x=>N2L[x]||x).join('')+(L2N[c[3]]||c[3])+c[4]+c.slice(5).split('').map(x=>L2N[x]||x).join('');
+        if(/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(p)&&(/CARGA|-/.test(s)||!r.placa)){r.placa=p;if(/CARGA/.test(s))break}}if(r.placa&&/CARGA/.test(s))break}
+    // pesos: o líquido é conferido com entrada − saída
+    const peso=re=>{for(let i=0;i<U.length;i++)if(re.test(U[i])){const v=num(U[i].replace(/^[^\d]*/,''))??num(U[i+1]||'');if(v!=null)return {v,i}}return null};
+    const liq=peso(/L[IÍ1]QU[IÍ1]DO/),ent=peso(/ENTRADA/),sai=peso(/^SA[IÍ]DA|^5A[IÍ]DA/);
+    if(liq)r.peso=liq.v;else if(ent&&sai&&ent.v>sai.v)r.peso=Math.round((ent.v-sai.v)*100)/100;r.confere=!!(liq&&ent&&sai&&Math.abs(ent.v-sai.v-liq.v)<0.015);
+    const dh=i=>{for(let k=i;k<Math.min(U.length,i+3);k++){const m=U[k].match(/(\d{2})[\/.](\d{2})[\/.](\d{4})\D{0,6}(\d{1,2})[:.](\d{2})/);if(m&&+m[4]<24&&+m[5]<60)return `${m[3]}-${m[2]}-${m[1]}T${m[4].padStart(2,'0')}:${m[5]}`}return null};
+    r.saida=(sai&&dh(sai.i))||(ent&&dh(ent.i))||null;
+    const vz=re=>{for(let i=0;i<U.length;i++){const m=U[i].match(re);if(m){const t=(m[1]||'').trim();return t||(U[i+1]||'')}}return ''};r.produto=vz(/^PRODUTO\s*(.*)$/);r.equipe=vz(/^EQUIPE\s*(.*)$/);return r}
+  // campos lidos → valores do formulário; a data só vale se for a do RDO ou a do dia anterior (a data é a parte que a leitura mais erra)
+  function ocrPre(txt){const o=tkOcr(txt),pre={ids:{},faltam:[],lido:o};if(o.tk)pre.tk=o.tk;else pre.faltam.push('nº do ticket');if(o.placa)pre.placa=o.placa;else pre.faltam.push('placa');
+    if(o.peso>0&&o.peso<80)pre.peso=String(o.peso);else pre.faltam.push('peso líquido');
+    const d0=CM.date||'',ant=d0?new Date(new Date(d0+'T12:00:00').getTime()-864e5).toISOString().slice(0,10):'',dd=o.saida?o.saida.slice(0,10):'';pre.dt=dd&&(dd===d0||dd===ant)?dd:d0;
+    if(o.saida)pre.hr=o.saida.slice(11,16);else pre.faltam.push('hora da balança');
+    const P=String(o.produto||'').replace(/^[^A-Z0-9À-Ú]+/,'').trim();if(P){const cb=Object.keys(TK_COD.produto)[0];pre.ids.produto=/CBUQ|MASSA|ASF[AÁ]LT|BETUMIN/.test(P)?cb:('foto:'+P.slice(0,40))}
+    const E=norm(o.equipe||'');if(E){const q=Object.entries(TK_COD.equipe).find(([c,n])=>E.includes(norm(n)));if(q)pre.ids.equipe=q[0]}return pre}
+  async function ocrTexto(bm,st){if(OCR_FN)return OCR_FN(bm,st);const B=OCR_B();await loadS(B+'tesseract.min.js',()=>!!window.Tesseract);
+    // a foto vai para 2400 px no lado maior, em tons de cinza e com contraste esticado (o que deu a melhor leitura nos testes)
+    const S=2400/Math.max(bm.width,bm.height),cv=document.createElement('canvas');cv.width=Math.round(bm.width*S);cv.height=Math.round(bm.height*S);
+    const g=cv.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(bm,0,0,cv.width,cv.height);g.putImageData(qrCt(g.getImageData(0,0,cv.width,cv.height)),0,0);
+    const w=await window.Tesseract.createWorker('por',1,{workerPath:B+'worker.min.js',corePath:B,langPath:B.replace(/\/$/,''),logger:m=>{try{st&&st(m)}catch(e){}}});
+    try{const r=await Promise.race([w.recognize(cv),new Promise((_,rj)=>setTimeout(()=>rj(new Error('a leitura demorou demais')),120000))]);return (r&&r.data&&r.data.text)||''}finally{try{w.terminate()}catch(e){}}}
+  const cvBlob=(cv,q)=>new Promise(r=>{try{cv.toBlob(b=>r(b),'image/jpeg',q)}catch(e){r(null)}});
+  async function tkFotoPrep(bm){const out={};for(const [k,M,q] of [['big',1600,.72],['th',640,.5]]){const s=Math.min(1,M/Math.max(bm.width,bm.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(bm.width*s));cv.height=Math.max(1,Math.round(bm.height*s));
+      cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);if(k==='big')out.big=await cvBlob(cv,q);else try{out.th=cv.toDataURL('image/jpeg',q)}catch(e){}}return out}
+  // abre a câmera (ou usa a foto já tirada), lê o texto e abre o formulário preenchido para conferir
+  function aplOcr(file){const go=async f=>{const ov=document.createElement('div');ov.className='apl-ov';ov.innerHTML='<div class="apl-ovb"><p><b>Lendo o texto do ticket…</b></p><p class="apl-ovs" role="status">Preparando a foto…</p></div>';document.body.appendChild(ov);
+      const st=ov.querySelector('.apl-ovs');let bm=null;
+      try{bm=await createImageBitmap(f);const txt=await ocrTexto(bm,m=>{if(!m||!m.status)return;st.textContent=/recogn/.test(m.status)?`Lendo o texto… ${Math.round((m.progress||0)*100)}%`:'Preparando o leitor de texto (na primeira vez precisa de internet)…'});
+        const pre=ocrPre(txt);if(!pre.tk&&!pre.placa&&!pre.peso)throw new Error('não encontrei os dados do ticket na foto');
+        const fo=await tkFotoPrep(bm).catch(()=>({}));pre.foto=fo.big||fo.th?fo:null;try{pre.url=URL.createObjectURL(f)}catch(e){}
+        ov.remove();aplMan(pre)}
+      catch(e){const b=ov.querySelector('.apl-ovb');const off=navigator.onLine===false;b.innerHTML=`<p><b>Não consegui ler o texto da foto.</b></p><p>${off?'Sem internet: na primeira leitura o celular precisa baixar o leitor de texto. ':''}Tire a foto do ticket inteiro, de frente, esticado e sem sombra, ou digite os dados.</p><p class="apl-ovs">${esc(String(e&&e.message||e))}</p>
+          <div class="apl-acts"><button type="button" class="pd-b pd-p" data-q="ocr">📄 Tirar outra foto</button><button type="button" class="pd-b" data-q="man">✍️ Digitar o ticket</button><button type="button" class="pd-b" data-q="x">Fechar</button></div>`;
+        b.onclick=ev=>{const q=ev.target.closest('[data-q]');if(!q)return;ov.remove();if(q.dataset.q==='ocr')aplOcr();else if(q.dataset.q==='man')aplMan()}}
+      finally{try{bm&&bm.close&&bm.close()}catch(e){}}};
+    if(file){go(file);return}
+    const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');inp.style.display='none';document.body.appendChild(inp);
+    inp.onchange=()=>{const f=inp.files&&inp.files[0];inp.remove();if(f)go(f)};inp.click()}
+  // a foto do ticket fica com o lançamento: no Cloud Storage (rdo/{rid}/{id}.jpg) e, sem internet, uma miniatura no próprio lançamento
+  async function tkFotoSalva(id,fo){const D0=dia(),rid=CM.rid;if(!D0||!fo)return;let foto=null;
+    if(fo.big&&D0.tkFoto&&navigator.onLine!==false){try{foto=await Promise.race([D0.tkFoto(rid,id,fo.big),new Promise((_,rj)=>setTimeout(()=>rj(new Error('tempo')),45000))])}catch(e){foto=null}}
+    if(!foto&&fo.th)foto={th:fo.th};if(!foto)return;const c=CARG.find(x=>x.id===id);if(!c||CM.rid!==rid)return;c.foto=foto;
+    try{await D0.cargaSet(rid,{...c,foto})}catch(e){toast('A foto do ticket não foi salva: '+(e.message||e),5000)}}
+  function tkFotoVer(fo){const src=fo&&(fo.url||fo.th);if(!src)return;const ov=document.createElement('div');ov.className='apl-ov';
+    ov.innerHTML=`<div class="apl-ovb apl-fv"><img src="${esc(src)}" alt="Foto do ticket"><button type="button" class="pd-b">Fechar</button></div>`;ov.addEventListener('click',e=>{if(e.target.closest('button')||e.target===ov)ov.remove()});document.body.appendChild(ov)}
+
   // PDF do RDO da Aplicação e assinatura só do engenheiro de produção (sem fiscal; independente do RDO da fresagem)
   async function aplSend(){if(APL_SEND)return;const RL=REL(),eng=pesById(RL.engP);if(!eng){alert('Escolha o Engenheiro de Produção (cadastrado nas assinaturas) nas informações do RDO antes de enviar.');return}
     const L=vivas().slice().sort((a,b)=>String(a.saida).localeCompare(String(b.saida))),semP=L.filter(c=>!aplEsp(c).length);
@@ -6610,7 +6673,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
       const P={};for(const c of L)for(const x of aplEsp(c)){const o=P[x.seg]||(P[x.seg]={m:0,t:0,n:0});o.m+=+x.m;o.t+=x.t;o.n++}
       doc.autoTable({startY:doc.lastAutoTable.finalY+6,head:[['Pano','Caminhões','Comprimento (m)','Aplicado (m)','Saldo (m)','Massa (t)','Esp. real (cm)','Esp. fresagem (cm)','Diferença']],styles:{fontSize:8},headStyles:{fillColor:[20,23,21]},
         body:aplPorPano(P).filter(o=>o.n).map(o=>[o.p?pnLbl(o.p):'—',o.n,o.p?fmt(o.p.len,1):'—',fmt(o.m,1),o.p?fmt(o.sd,1):'—',fmt(o.t,2),o.e!=null?fmt(o.e*100,2):'—',o.ep?fmt(o.ep*100,1):'—',difTx(o.df)])});
-      let y=doc.lastAutoTable.finalY+10;if(y>185){doc.addPage();y=20}if(L.some(c=>c.man)){doc.setFontSize(8);doc.text('* ticket digitado (QR sem leitura)',14,y);y+=6}doc.setFontSize(10);doc.text(`Engenheiro de Produção: ${eng.nome}`,14,y);doc.text('Assinatura eletrônica pelo link (página de assinaturas). Este RDO não é assinado pelo fiscal.',14,y+5);
+      let y=doc.lastAutoTable.finalY+10;if(y>185){doc.addPage();y=20}if(L.some(c=>c.man)){doc.setFontSize(8);doc.text(L.some(c=>c.ocr)?'* ticket digitado ou lido da foto (QR sem leitura)':'* ticket digitado (QR sem leitura)',14,y);y+=6}doc.setFontSize(10);doc.text(`Engenheiro de Produção: ${eng.nome}`,14,y);doc.text('Assinatura eletrônica pelo link (página de assinaturas). Este RDO não é assinado pelo fiscal.',14,y+5);
       const pdf=doc.output('datauristring'),tok=tokNew(),tp=tokNew(),env=`APL-${CM.rid}-${Date.now().toString(36)}`;
       await window.RdoDB.assCreate([{tok,papel:'eng',nome:eng.nome,pessoa:eng.id,dep:null,tipo:'RDO da Aplicação',envio:env,pdf:tp,resumo:{numero:'',data:CM.date,obra:CM.job==='BR373'?'BR-373':'BR-277',equipe:CM.equipe,n:L.length,aplicado:Math.round(a*100)/100,recebido:Math.round(r*100)/100,usinado:u},grupo:{eng:tok}}],{tok:tp,data:pdf,envio:env});
       toast(`RDO da Aplicação enviado para a assinatura de ${eng.nome}.`,5000);cmRender()}catch(e){alert('Não foi possível enviar: '+(e.message||e))}finally{APL_SEND=false}}
@@ -6622,8 +6685,8 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
         else{const fid=t.dataset.aple1,f=fById(fid),tt=f?(+f.thickness||0)*100:0;if(v!=null&&(!(v>0)||v>=tt)){toast(`A 1ª camada precisa ficar entre 0 e ${fmt(tt,1)} cm (espessura da fresagem).`,5000);cmRender();return}
           const e1={...(APLD.e1||{})};if(v==null)delete e1[fid];else e1[fid]=Math.round(v*10)/10;APLD={...APLD,e1};cmRender();await D0.aplSet(CM.rid,{e1})}}
       catch(x){toast('Não foi possível salvar: '+(x.message||x),5000)}});
-    root.addEventListener('click',async e=>{const b=e.target.closest('[data-aplscan],[data-aplgal],[data-aplfoto],[data-apltxt],[data-aplman],[data-apldel],[data-apled],[data-apldet],[data-aplrest],[data-aplsend]');if(!b||!root.contains(b))return;
-      if(b.dataset.aplscan){aplScan();return}if(b.dataset.aplfoto){aplFoto();return}if(b.dataset.aplgal){aplFoto(true);return}if(b.dataset.aplsend){aplSend();return}
+    root.addEventListener('click',async e=>{const b=e.target.closest('[data-aplscan],[data-aplgal],[data-aplfoto],[data-apltxt],[data-aplman],[data-aplocr],[data-apldel],[data-apled],[data-apldet],[data-aplrest],[data-aplsend]');if(!b||!root.contains(b))return;
+      if(b.dataset.aplscan){aplScan();return}if(b.dataset.aplocr){aplOcr();return}if(b.dataset.aplfoto){aplFoto();return}if(b.dataset.aplgal){aplFoto(true);return}if(b.dataset.aplsend){aplSend();return}
       if(b.dataset.apltxt){const s=prompt('Cole aqui o texto do QR Code do ticket:');if(s)aplAdd(s);return}
       if(b.dataset.aplman){aplMan();return}
       const host=b.dataset.aplc?b:b.closest('[data-aplc]'),c=host&&CARG.find(x=>x.id===host.dataset.aplc);if(!c)return;
@@ -8396,7 +8459,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='15/12/2026 21:57';
+  const CUR_VER='15/12/2026 22:11';
   // versão publicada no servidor (null sem internet); atualizar = baixa a versão nova e recarrega o app
   async function verPub(){if(location.protocol!=='https:')return null;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);return m?m[1].trim():null}catch(e){return null}}
   async function atualizarApp(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='tiles277').map(k=>caches.delete(k)))}catch(e){}location.reload()}

@@ -522,6 +522,9 @@ onAuthStateChanged(auth,async user=>{
             cargaSub:(rid,cb)=>onSnapshot(collection(R(rid),'cargas'),{includeMetadataChanges:true},s=>cb(mp(s)),e=>cb(null,e)),
             cargaSet:(rid,c)=>canApl?track(setDoc(doc(R(rid),'cargas',c.id),{...c,upd:Date.now(),por:user.email,nome})):Promise.reject(new Error('sem permissão para lançar caminhões')),
             cargaDel:(rid,id)=>track(deleteDoc(doc(R(rid),'cargas',id))),
+            // foto do ticket da balança (quando o QR não leu e o texto foi lido da foto): fica no Cloud Storage, com o endereço gravado no lançamento
+            tkFoto:async(rid,id,blob)=>{if(!canApl)throw new Error('sem permissão para lançar caminhões');if(!stg)throw new Error('Cloud Storage não ativado');
+              const path=`rdo/${rid}/ticket_${String(id).replace(/[^\w-]/g,'_').slice(0,80)}.jpg`,url=await stUp(path,blob,{por:user.email});return {url,path}},
             // RDO da aplicação: documento único rdo_dia/{rid}/apl/camadas com a espessura da 1ª camada (cm) de cada pano da fresagem com 8 cm ou mais (e1) e a massa usinada informada pela aplicação (usin)
             aplSub:(rid,cb)=>onSnapshot(doc(R(rid),'apl','camadas'),s=>cb(s.exists()?s.data():{}),e=>cb(null,e)),
             aplSet:(rid,patch)=>canApl?track(setDoc(doc(R(rid),'apl','camadas'),{...patch,upd:Date.now(),por:user.email,nome},{merge:true})):Promise.reject(new Error('sem permissão para lançar caminhões')),
