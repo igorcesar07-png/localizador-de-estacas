@@ -5928,6 +5928,7 @@ const PROD=(function(){
       if(t==='err'){RS.err=data&&data.code==='permission-denied'?'sem permissão para ler este RDO':String((data&&(data.code||data.message))||data);toast('RDO compartilhado: '+RS.err+'. Tentando de novo…',6000);rdBarUpd();
         if((RS.tries||0)<5){const n=++RS.tries;setTimeout(()=>{if(RS&&RS.rid===rid&&RS.err)rdSyncStart()},4000*n)}return}
       if(RS.err){RS.err='';RS.tries=0;rdBarUpd()}
+      if(t==='h'||t==='it')fxNote(t,data,meta);
       // RDO cuja programação mudou de data: o documento da data nova só aponta (ali) para o RDO de verdade
       if(t==='h'&&data&&data.ali&&data.ali!==rid){rdFollow(rid,data.ali);return}
       if((t==='h'||t==='it')&&RS.tm&&!RS.first){clearTimeout(RS.tm);rdFlush()}
@@ -5982,6 +5983,27 @@ const PROD=(function(){
   // alteração que chegou de outro aparelho: guarda e redesenha (se alguém está digitando, espera sair do campo)
   function rdRemote(){store.set(CMK,CM);if(Router.cur()!=='rdo')return;const a=document.activeElement,root=$('cmRoot');
     if(a&&root&&root.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){RS.defer=true;return}try{cmRender()}catch(e){}}
+  // ----- faixa fixa no topo do RDO: se a fresagem que está na tela está em dia com o servidor, quando mudou por último e os números do dia -----
+  function fxNote(t,data,meta){if(!RS)return;RS.fxC=RS.fxC||{};const cache=!!(meta&&meta.cache);RS.fxC[t]=cache;if(!cache)RS.fxOk=Date.now();
+    if(t==='h'){if(data&&+data.upd)RS.fxH={em:+data.upd,por:data.por||''}}
+    else{let b=null,n=0;for(const r of (data||[])){if(r.__pend){n++;continue}if(r.k==='drn')continue;const u=+r.upd||0;if(u&&(!b||u>b.em))b={em:u,por:r.por||''}}RS.fxI=b;RS.fxPend=n}
+    clearTimeout(RS.fxT);RS.fxT=setTimeout(fxUpd,50)}
+  const fxHm=ms=>{const d=new Date(ms),h=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),hoje=new Date().toDateString()===d.toDateString();return hoje?'às '+h:`em ${d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${h}`};
+  function fxUlt(){const R=RS&&CM&&RS.rid===CM.rid?RS:null;return R?[R.fxH,R.fxI].filter(Boolean).sort((a,b)=>b.em-a.em)[0]||null:null}
+  function fxHtml(){if(isDrn())return '';const D=dia(),R=RS&&CM&&RS.rid===CM.rid?RS:null,shared=!!(CM.rid&&D),on=navigator.onLine!==false,u=usin(),apl=CMTAB==='apl'||CMTAB==='aco';
+    let st,c;if(!shared){st='Só neste aparelho';c='loc'}else if(R&&R.err){st='Sem sincronizar com o servidor';c='bad'}
+    else if(!on||!R||!R.fxC||R.fxC.h!==false||R.fxC.it!==false){st=R&&R.fxOk?`Sem conexão desde ${fxHm(R.fxOk).replace(/^às /,'')}: a fresagem pode estar desatualizada`:'Aguardando o servidor: a fresagem pode estar desatualizada';c='warn'}
+    else{st='Fresagem em dia com o servidor';c='ok'}
+    const lu=fxUlt(),me=D&&D.me&&D.me.email,quem=lu&&lu.por?(lu.por===me?'você':lu.por.split('@')[0]):'',ult=lu?` · alterada ${fxHm(lu.em)}${quem?' por '+esc(quem):''}`:'';
+    const t2=(l,v)=>`<span>${l} <b>${v}</b></span>`,sd=v=>`${v>0?'+':v<0?'−':''}${fmt(Math.abs(v),1)} t`;let nums,W=[];
+    if(apl){const a=aplicada(),n=vivas().length,ps=aplPanos(),fe=ps.filter(p=>Math.abs((+p.len||0)-pnUsado(p.k))<=0.05).length;
+      nums=[t2('Usinada',u?fmt(u,1)+' t':'—'),t2('Aplicada',`${fmt(a,1)} t`)+` <small>(${n} ticket${n===1?'':'s'})</small>`,u?t2('Usinada − aplicada',sd(u-a)):'',ps.length?t2('Panos fechados',`${fe}/${ps.length}`):''];
+      const dv=aplDivs().length;if(dv)W.push(`${dv} pano${dv>1?'s':''} divergente${dv>1?'s':''} da fresagem`);
+      const lc=Math.max(0,...vivas().map(x=>+x.upd||+x.em||0));if(lu&&n&&lc&&lu.em>lc+60000)W.push('a fresagem mudou depois do último caminhão: confira os panos')}
+    else{const f=tot(CM.fres).t;nums=[t2('Usinada',u?fmt(u,1)+' t':'—'),t2('Fresada',`${fmt(f,1)} t`)+` <small>(${CM.fres.filter(x=>!x.naoFres).length} panos)</small>`,u?t2('Usinada − fresada',sd(u-f)):''];}
+    if(R&&R.fxPend)W.push(`${R.fxPend} alteração${R.fxPend>1?'ões':''} deste aparelho aguardando envio`);
+    return `<div class="cm-fx cm-fx-${c}" role="status"><div class="cm-fx1"><i></i><span>${st}${ult}</span></div><div class="cm-fx2">${nums.filter(Boolean).join('')}</div>${W.length?`<div class="cm-fx3">⚠ ${W.join(' · ')}</div>`:''}</div>`}
+  function fxUpd(){const el=document.querySelector('#cmRoot .cm-fx');if(!el)return;const t=document.createElement('div');t.innerHTML=fxHtml();if(t.firstElementChild)el.replaceWith(t.firstElementChild)}
   // ----- barra do RDO compartilhado: situação, mensagens e relatório fotográfico -----
   function rdBar(){if(!CM.rid||!dia())return '';const D=dia(),on=navigator.onLine!==false;
     return `<div class="rd-shr"><span class="rd-shs${on?'':' off'}${RS&&RS.err?' err':''}" title="${on?'As alterações de todos chegam na hora.':'Sem internet: as alterações ficam guardadas no aparelho e seguem quando a conexão voltar.'}"><i></i>${RS&&RS.err?'RDO compartilhado · sem sincronizar ('+esc(RS.err)+')':on?'RDO compartilhado · ao vivo':'RDO compartilhado · sem internet'}${CM.vis?(rdAdm()?' · aberto pela Central (administrador)':' · aberto pela Central · só o administrador altera'):rdRO()?(dia()&&dia().canSeg&&rdEqL().length?' · fotos, RMP e comentários (segmentos: só o apontador e o engenheiro da equipe)':' · somente fotos, RMP e comentários'):''}</span>
@@ -6181,7 +6203,7 @@ const PROD=(function(){
     await window.__pdfOut(doc,`Relatorio-fotografico_${CM.date}_${rdSlug(EQ_CURTO(CM.equipe||''))}.pdf`,window.__pdfLeg('RF',CM.date,EQ_CURTO(CM.equipe||'')));toast('Relatório fotográfico gerado.',4000)}
   // campo digitado: salva e atualiza só saldo, indicadores e decisão (sem refazer a tela, para não perder o toque no próximo botão)
   function cmSoft(){cmStore();const root=$('cmRoot');if(!root)return;const tmp=document.createElement('div');tmp.innerHTML=cmAlert()+(CMTAB==='fres'?cmFresHtml():CMTAB==='rdo'?cmRdoHtml():cmAcoHtml());
-    for(const sel of ['.cm-al','.cm-kpi','.cm-dec']){const a=[...root.querySelectorAll(sel)],b=[...tmp.querySelectorAll(sel)];a.forEach((el,i)=>{if(b[i]&&!el.contains(document.activeElement)){el.className=b[i].className;el.innerHTML=b[i].innerHTML}})}}
+    for(const sel of ['.cm-al','.cm-kpi','.cm-dec']){const a=[...root.querySelectorAll(sel)],b=[...tmp.querySelectorAll(sel)];a.forEach((el,i)=>{if(b[i]&&!el.contains(document.activeElement)){el.className=b[i].className;el.innerHTML=b[i].innerHTML}})}fxUpd()}
   const cmK=()=>CM.job==='BR373'?'B4':'B23';
   const n=v=>{const x=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(x)?x:null};
   const cmId=()=>Date.now().toString(36).slice(-6)+Math.random().toString(36).slice(2,7);
@@ -6378,7 +6400,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
         if(a&&+a.em>(+CM.usinadoEm||0)&&D.canSeg&&+a.v!==+CM.usinado){CM.usinado=+a.v||0;CM.usinadoEm=+a.em;try{cmStore()}catch(e){}}
         if(Router.cur()==='rdo'&&!document.querySelector('.apl-ov'))cmRender()})}
     if(rid===CARG_RID)return;if(CARG_UN){try{CARG_UN()}catch(e){}CARG_UN=null}CARG=[];CARG_RID=rid;
-    if(rid&&D&&D.cargaSub)CARG_UN=D.cargaSub(rid,l=>{if(!l)return;CARG=l.filter(c=>c&&c.peso>0);if(Router.cur()==='rdo'){if(CMTAB==='apl'&&!document.querySelector('.apl-ov'))cmRender();else aplResumoUpd()}})}
+    if(rid&&D&&D.cargaSub)CARG_UN=D.cargaSub(rid,l=>{if(!l)return;CARG=l.filter(c=>c&&c.peso>0);if(Router.cur()==='rdo'){if(CMTAB==='apl'&&!document.querySelector('.apl-ov'))cmRender();else aplResumoUpd();fxUpd()}})}
   function tkParse(s){const p=String(s||'').trim().split(';').map(x=>x.trim());if(p.length<TK_MAP.n)return null;const peso=parseFloat(String(p[TK_MAP.peso]).replace(',','.'));
     const m=String(p[TK_MAP.saida]).match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{1,2}):(\d{2})/);const placa=String(p[TK_MAP.placa]).toUpperCase().replace(/[^A-Z0-9]/g,'');
     if(!(peso>0&&peso<80)||!m||!/^[A-Z0-9]{7}$/.test(placa))return null;
@@ -6551,7 +6573,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     return null}
   window.__qrBusca=qrBusca;
   // ganchos para os testes automáticos da aplicação (não mudam nada no app)
-  window.__aplT={set(c,g,d){if(c)CM=c;if(g)CARG=g;if(d)APLD=d},pes(x){PES=x},aplSend,aplDlg,aplMan,aplAdd,pnInfo,aplPanos,pnPos,aplPos,pnUsado,aplVal,pnDiv,aplDivs,aplPorPano,usin,aplHtml,aplicada,tkOcr,ocrPre,aplOcr,ocrSet(f){OCR_FN=f},get TK_FOTO(){return TK_FOTO},tkFotoSalva};
+  window.__aplT={set(c,g,d){if(c)CM=c;if(g)CARG=g;if(d)APLD=d},pes(x){PES=x},aplSend,aplDlg,aplMan,aplAdd,pnInfo,aplPanos,pnPos,aplPos,pnUsado,aplVal,pnDiv,aplDivs,aplPorPano,usin,aplHtml,aplicada,tkOcr,ocrPre,aplOcr,ocrSet(f){OCR_FN=f},get TK_FOTO(){return TK_FOTO},tkFotoSalva,fxHtml,fxNote,rs(){return RS},tab(t){CMTAB=t},rdSync:rdSyncStart,cmRender};
   // Ler QR do ticket: abre a câmera do próprio celular (foto na resolução máxima) e lê o QR na foto; galeria = escolher uma foto já tirada
   function aplFoto(gal){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';if(!gal)inp.setAttribute('capture','environment');inp.style.display='none';document.body.appendChild(inp);
     inp.onchange=async()=>{const f=inp.files&&inp.files[0];inp.remove();if(!f)return;
@@ -6702,7 +6724,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     if(isDrn())CMTAB='fres';const tabs=isDrn()?[['fres','Drenagem']]:[['fres','Fresagem'],['rdo','RDO'],['apl','RDO da Aplicação 🚚'],['aco','Acompanhamento']];aplWatch();aplBind(root);
     root.innerHTML=`<div class="cm-top"><div class="cm-id"><b>${CM.job==='BR373'?'BR-373 · Bloco 04':'BR-277 · Blocos 02 e 03'}</b><span>${brD(CM.date)}${CM.equipe?' · '+esc(EQ_CURTO(CM.equipe)):''}</span></div>
       <details class="cm-menu"><summary aria-label="Mais ações">⋯</summary><div><button type="button" data-cm="prog">Carregar a programação da Calculadora</button><button type="button" data-cm="open">📂 Abrir arquivo (.json)</button><button type="button" data-cm="savef">💾 Salvar em arquivo</button><button type="button" data-cm="novo">🗒️ Novo apontamento</button></div></details></div>
-      ${rdBar()}${isDrn()?'':cmAlert()}${tabs.length>1?`<div class="cm-tabs" role="tablist">${tabs.map(([k,t])=>`<button type="button" role="tab" aria-selected="${CMTAB===k}" data-cmtab="${k}">${t}</button>`).join('')}</div>`:''}
+      ${rdBar()}${isDrn()?'':fxHtml()+cmAlert()}${tabs.length>1?`<div class="cm-tabs" role="tablist">${tabs.map(([k,t])=>`<button type="button" role="tab" aria-selected="${CMTAB===k}" data-cmtab="${k}">${t}</button>`).join('')}</div>`:''}
       <div class="cm-body">${isDrn()?drnHtml():CMTAB==='fres'?cmFresHtml():CMTAB==='rdo'?cmRdoHtml():CMTAB==='apl'?aplHtml():cmAcoHtml()}</div>
       ${relHtml()}`;
     if(RS)RS.defer=false;rdMsgCount();if(CM.rid&&dia())rdGalScan();
@@ -8459,7 +8481,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='15/12/2026 22:11';
+  const CUR_VER='15/12/2026 22:51';
   // versão publicada no servidor (null sem internet); atualizar = baixa a versão nova e recarrega o app
   async function verPub(){if(location.protocol!=='https:')return null;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);return m?m[1].trim():null}catch(e){return null}}
   async function atualizarApp(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='tiles277').map(k=>caches.delete(k)))}catch(e){}location.reload()}
