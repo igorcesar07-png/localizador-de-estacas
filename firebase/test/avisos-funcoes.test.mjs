@@ -35,4 +35,6 @@ await t('lembrete das 18h30 ligado avisa equipe sem RDO do dia',async()=>{DB.rdo
 await t('aparelho do APK recebe notificação nativa e o do navegador continua Web Push',async()=>{DB.push_tokens.f1.tokens=['tf','app:nat1'];
   await H['rdo_assin/{tok}:c'](ev({papel:'fis',status:'pendente',tipo:'RMP'},{tok:'k1'}));const w=ENV.find(m=>m.webpush),a=ENV.find(m=>m.android);
   assert.deepEqual(w.tokens,['tf']);assert.ok(!w.notification);assert.deepEqual(a.tokens,['nat1']);assert.equal(a.android.notification.channelId,'avisos');assert.ok(a.notification.title&&a.data.url)});
+await t('RDO corrigido: o mesmo link do fiscal volta a valer e ele é avisado',async()=>{DB.rdo_envios.e1={equipe:'Equipe Sandro',data:'2026-12-13'};
+  await H['rdo_assin/{tok}:u'](ev({papel:'fis',status:'pendente',dep:null,envio:'e1',rodada:1},{tok:'k3'},{papel:'fis',status:'anulado',envio:'e1',rodada:0}));assert.deepEqual(toks(),['morto','tf'])});
 console.log(`\nFunções dos avisos: ${n}/${n+f} testes OK`);process.exit(f?1:0);

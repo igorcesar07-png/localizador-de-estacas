@@ -7293,7 +7293,11 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     h.push(raw.status==='devolvido'?{ev:'devolvido',rodada:r0,em:raw.validado_em||null,por:String(raw.validado_por||'').slice(0,160),mot:String(raw.validacao_obs||'').slice(0,600)}
       :{ev:'devolvido',rodada:r0,em:dv&&dv.devolvido_em||null,por:String(dv&&(dv.devolvido_nome||dv.nome)||'').slice(0,160),papel:dv&&dv.papel||'',mot:String(dv&&dv.devolvido_motivo||'').slice(0,600)});
     h.push({ev:'reenviado',rodada:r0+1,em:Date.now(),por:userName()});
-    return {id:e.id,rod:r0+1,devTok:raw.status==='devolvido'?null:(dv&&(dv.tok||dv.id))||null,cancel:T.filter(a=>a.status==='pendente').map(a=>a.tok||a.id),hist:h.slice(-40)}}
+    // 16/12/2026: o reenvio usa os MESMOS links de assinatura (cada responsável assina de novo a versão corrigida no link que já tem)
+    const reuse={},rhist={};for(const p of ['eng','enc','fis']){const a=T.find(x=>x.papel===p&&x.status!=='cancelado');if(!a)continue;const k=a.tok||a.id;reuse[p]=k;
+      const st=a.status,hh=Array.isArray(a.hist)?a.hist.slice(-15):[];if(st!=='pendente')hh.push({rodada:r0,status:st,nome:String(a.assinado_nome||a.devolvido_nome||'').slice(0,120),em:a.assinado_em||a.devolvido_em||a.anulado_em||null,...(a.devolvido_motivo||a.anulado_motivo?{mot:String(a.devolvido_motivo||a.anulado_motivo).slice(0,300)}:{})});rhist[k]=hh}
+    const usados=new Set(Object.values(reuse));
+    return {id:e.id,rod:r0+1,devTok:raw.status==='devolvido'?null:(dv&&(dv.tok||dv.id))||null,cancel:T.filter(a=>a.status==='pendente'&&!usados.has(a.tok||a.id)).map(a=>a.tok||a.id),reuse,rhist,hist:h.slice(-40)}}
   async function rdIdLivre(id,re){if(!(await window.RdoDB.exists(id)))return id;return re?id+'-r'+Date.now().toString(36):null}
   // envio do RDO de dreno: mesmo fluxo de assinaturas; drenos e saídas em metros (sem massa)
   async function drnSend(RL,msg){const ex=dnConta(CM.drn),nc=(CM.drn||[]).filter(d=>!d.envio&&d.naoCort).length;if(!ex.length){msg.textContent=nc?`Nenhum dreno cortado a enviar (${nc} marcado(s) como ainda não cortado).`:'Nenhum dreno a enviar.';return}
@@ -7302,17 +7306,20 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     const D0=Object.assign({},CM,{fres:[],drn:ex.map(d=>JSON.parse(JSON.stringify(d)))}),raw=JSON.stringify(D0),RS0=rdMesmo(ex),RE=RS0?null:rdReenv(ex),id=RS0?RS0.id:await rdIdLivre('rdo-'+CM.date+'-'+hashStr(raw),!!RE);
     if(!id){msg.textContent='Este RDO já foi enviado (sem alterações desde o envio).';return}
     const E=drnEnvio(RL,ex),T=drnTot(ex);
-    if(!confirm(`${RS0||RE?'Reenviar o RDO de dreno corrigido':'Gerar o RDO de dreno'} de ${brD(CM.date)} e enviar para assinatura?${RS0?'\n(é o mesmo RDO devolvido: ele volta para a Central no mesmo lugar e as assinaturas recomeçam)':RE?'\n(substitui o RDO devolvido na Central; as assinaturas recomeçam)':''}\n\n${ex.length} dreno(s): ${fmt(T.dr,2)} m raso + ${fmt(T.dp,2)} m profundo\n${T.ns} saída(s): ${fmt(T.sm,2)} m\n\n1º o Engenheiro de Produção (${RL.eng}) assina pelo link; depois liberam os links do Encarregado e da Fiscalização.`))return;
+    if(!confirm(`${RS0||RE?'Reenviar o RDO de dreno corrigido':'Gerar o RDO de dreno'} de ${brD(CM.date)} e enviar para assinatura?${RS0?'\n(é o mesmo RDO devolvido: ele volta para a Central no mesmo lugar e todos assinam de novo a versão corrigida, pelos mesmos links)':RE?'\n(substitui o RDO devolvido na Central; as assinaturas recomeçam)':''}\n\n${ex.length} dreno(s): ${fmt(T.dr,2)} m raso + ${fmt(T.dp,2)} m profundo\n${T.ns} saída(s): ${fmt(T.sm,2)} m\n\nO Engenheiro de Produção (${RL.eng}), o Encarregado e a Fiscalização recebem o link ao mesmo tempo.`))return;
     const drn=E.drn,sum=Object.assign({id},E,RE||{},RS0?{hist:RS0.hist,...(RS0.devTok?{devTok:RS0.devTok}:{})}:{},{arquivo:'RDO de dreno (app) · '+new Date().toLocaleString('pt-BR'),...(CM.progRef?{prog:{id:CM.progRef.id,data:CM.progRef.data,equipe:CM.progRef.equipe}}:{})});
-    const tk={eng:tokNew(),enc:tokNew(),fis:tokNew()},tp=tokNew();sum.ass=tk;sum.pdf=tp;
+    const RU=(RS0&&RS0.reuse)||{},tk={eng:RU.eng||tokNew(),enc:RU.enc||tokNew(),fis:RU.fis||tokNew()},tp=tokNew();sum.ass=tk;sum.pdf=tp;
     msg.textContent='Gerando o PDF…';
     let arq=null;{const json=JSON.stringify(D0,null,1);if(json.length<700000){const ta=tokNew();let xlsx=null;try{xlsx=await drnXlsB64(sum)}catch(x){}
       arq={tok:ta,json,...(xlsx&&xlsx.length<300000?{xlsx}:{}),nome:`RDO-dreno-${CM.job}-${CM.date}`,envio:id};sum.arq=ta}}
     let pdf;try{pdf=(await rdoPdf(sum,{})).output('datauristring')}catch(e){msg.textContent='Não foi possível gerar o PDF: '+(e.message||e);return}
     const resumo={numero:sum.rel.numero,data:sum.data,obra:sum.obra,equipe:sum.equipe,n:drn.length,dreno:true,m:sum.m.total,mdr:sum.m.dr,mdp:sum.m.dp,msai:sum.m.sai,nsai:sum.m.nsai};
-    try{if(RS0)await window.RdoDB.resave(sum,raw,RS0);else await window.RdoDB.save(sum,raw);
-      if(window.RdoDB.assCreate)await window.RdoDB.assCreate([{tok:tk.eng,papel:'eng',nome:sum.rel.eng,dep:null},{tok:tk.enc,papel:'enc',nome:sum.rel.encarregado,dep:null},{tok:tk.fis,papel:'fis',nome:sum.rel.fis,dep:null}]
-        .map(o=>{const x=pesById(RL[o.papel+'P']);return {...o,...(x?{pessoa:x.id,nome:x.nome}:{}),tipo:'RDO',envio:id,pdf:tp,resumo,grupo:{eng:tk.eng,enc:tk.enc,fis:tk.fis},...(RS0?{rodada:RS0.rod}:{})}}),{tok:tp,data:pdf,envio:id,lay:2},arq);
+    try{const AD=[{tok:tk.eng,papel:'eng',nome:sum.rel.eng,dep:null},{tok:tk.enc,papel:'enc',nome:sum.rel.encarregado,dep:null},{tok:tk.fis,papel:'fis',nome:sum.rel.fis,dep:null}]
+        .map(o=>{const x=pesById(RL[o.papel+'P']);return {...o,...(x?{pessoa:x.id,nome:x.nome}:{}),tipo:'RDO',envio:id,pdf:tp,resumo,grupo:{eng:tk.eng,enc:tk.enc,fis:tk.fis},...(RS0?{rodada:RS0.rod}:{})}});
+      // reenvio: links novos só para quem ainda não tinha; os links que já existiam voltam a "pendente" (com o PDF corrigido) na mesma gravação do reenvio
+      const RV=new Set(Object.values(RU)),AN=AD.filter(o=>!RV.has(o.tok));
+      if(RS0){if(window.RdoDB.assCreate)await window.RdoDB.assCreate(AN,{tok:tp,data:pdf,envio:id,lay:2},arq);await window.RdoDB.resave(sum,raw,Object.assign({},RS0,{reabrir:AD.filter(o=>RV.has(o.tok)).map(o=>({...o,hist:RS0.rhist[o.tok]||[]}))}))}
+      else{await window.RdoDB.save(sum,raw);if(window.RdoDB.assCreate)await window.RdoDB.assCreate(AN,{tok:tp,data:pdf,envio:id,lay:2},arq)}
       store.set('rdoResp',Object.assign({},store.get('rdoResp',{})||{},{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||''}));
       relSnap();for(const d of ex){d.envio={id,st:'aguardando'};delete d.devolvido;delete d.devEnv}if(!CM.rid)CM.rel=Object.assign(relNew(),{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||''});cmStore();cmRender();
       const m2=$('cmMsg');if(m2)m2.textContent=`RDO de dreno enviado: ${ex.length} dreno(s), ${fmt(T.dr+T.dp+T.sm,2)} m. Os links de assinatura estão na Central de assinaturas.`}
@@ -7350,21 +7357,24 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
         const b=document.querySelector(`#cmRoot [data-rmpdlg="${String(fx[0].id).replace(/"/g,'')}"]`);if(b)b.scrollIntoView({behavior:'smooth',block:'center'});return}}
     const D0=Object.assign({},CM,{fres:ex.map(f=>{const o=Object.assign({},f);if(o.rmpc)o.rmpc=Object.assign({},o.rmpc,{th:{}});return o})});const err=rdoCheck(D0);if(err.length){msg.textContent='Não dá para enviar: '+err.join('; ')+'.';return}
     const raw=JSON.stringify(D0),RS0=rdMesmo(ex),RE=RS0?null:rdReenv(ex);const id=RS0?RS0.id:await rdIdLivre('rdo-'+CM.date+'-'+hashStr(raw),!!RE);if(!id){msg.textContent='Este RDO já foi enviado (sem alterações desde o envio).';return}
-    const nr=ex.filter(f=>f.rmp).length;if(!confirm(`${RS0||RE?'Reenviar o RDO corrigido':'Gerar o RDO'} de ${brD(CM.date)} com ${ex.length} segmento(s) e enviar para assinatura?${RS0?'\n(é o mesmo RDO devolvido: ele volta para a Central no mesmo lugar e as assinaturas recomeçam)':RE?'\n(substitui o RDO devolvido na Central; as assinaturas recomeçam)':''}\n\n1º o Engenheiro de Produção (${RL.eng}) assina pelo link; com a assinatura dele a produção entra na base do app${nr?` (${nr} com RMP viram pendência no Controle de RMPs)`:''}.\n2º liberam os links do Encarregado e da Fiscalização.`))return;
+    const nr=ex.filter(f=>f.rmp).length;if(!confirm(`${RS0||RE?'Reenviar o RDO corrigido':'Gerar o RDO'} de ${brD(CM.date)} com ${ex.length} segmento(s) e enviar para assinatura?${RS0?'\n(é o mesmo RDO devolvido: ele volta para a Central no mesmo lugar e todos assinam de novo a versão corrigida, pelos mesmos links)':RE?'\n(substitui o RDO devolvido na Central; as assinaturas recomeçam)':''}\n\nO Engenheiro de Produção (${RL.eng}), o Encarregado e a Fiscalização recebem o link ao mesmo tempo. Com a assinatura do engenheiro a produção entra na base do app${nr?` (${nr} com RMP viram pendência no Controle de RMPs)`:''}.`))return;
     const segs=rdoSegs(D0),t=segs.reduce((a,s)=>a+s.t,0);
     const sum={id,data:CM.date,obra:CM.job==='BR373'?'BR-373':'BR-277',equipe:CM.equipe,resp:String(CM.resp||'').slice(0,120),job:CM.job,densidade:CM.density,usinado:CM.usinado||0,origem:'app',...(CM.rid?{rid:CM.rid}:{}),
       segs:segs.map(s=>({sid:s.sid,ini:s.ini,side:s.side,lane:s.lane,len:Math.round(s.len*100)/100,w:Math.round(s.w*100)/100,e:Math.round(s.e*1000)/1000,t:Math.round(s.t*100)/100,alt:s.alt,extra:s.extra,...(s.obs?{obs:String(s.obs).slice(0,300)}:{}),
         ...(s.tag?{tag:s.tag}:{}),...(s.ser?{ser:s.ser}:{}),...(s.prog?{prog:s.prog}:{}),...(s.ep!=null?{ep:s.ep}:{}),...(s.sol?{sol:s.sol}:{}),...(s.rmp?{rmp:s.rmp}:{}),...(s.mot?{mot:s.mot}:{}),...(s.fim?{fim:s.fim}:{})})),
       t:Math.round(t*100)/100,...(RE||{}),...(RS0?{hist:RS0.hist,...(RS0.devTok?{devTok:RS0.devTok}:{})}:{}),arquivo:'controle de massa (app) · '+new Date().toLocaleString('pt-BR'),...(CM.progRef?{prog:{id:CM.progRef.id,data:CM.progRef.data,equipe:CM.progRef.equipe}}:{})};
-    const tk={eng:tokNew(),enc:tokNew(),fis:tokNew()},tp=tokNew();sum.rel=relClean(RL,Math.round(t*100)/100);sum.ass=tk;sum.pdf=tp;
+    const RU=(RS0&&RS0.reuse)||{},tk={eng:RU.eng||tokNew(),enc:RU.enc||tokNew(),fis:RU.fis||tokNew()},tp=tokNew();sum.rel=relClean(RL,Math.round(t*100)/100);sum.ass=tk;sum.pdf=tp;
     msg.textContent='Gerando o PDF…';
     // arquivos do RDO para os links do PDF: o mesmo JSON do "Salvar arquivo" e um Excel com os segmentos
     let arq=null;{const json=JSON.stringify(D0,null,1);if(json.length<700000){const ta=tokNew();let xlsx=null;try{xlsx=await rdoXlsB64(sum,segs)}catch(x){}
       arq={tok:ta,json,...(xlsx&&xlsx.length<300000?{xlsx}:{}),nome:`RDO-${String(sum.rel.numero||'').replace(/[^\w-]+/g,'')||'massa'}-${CM.job}-${CM.date}`,envio:id};sum.arq=ta}}let pdf;try{pdf=(await rdoPdf(sum,{})).output('datauristring')}catch(e){msg.textContent='Não foi possível gerar o PDF: '+(e.message||e);return}
     const resumo={numero:sum.rel.numero,data:sum.data,obra:sum.obra,equipe:sum.equipe,n:segs.length,usinado:sum.rel.usinado,aplicado:sum.rel.aplicado,sobra:sum.rel.sobra};
-    try{if(RS0)await window.RdoDB.resave(sum,raw,RS0);else await window.RdoDB.save(sum,raw);
-      if(window.RdoDB.assCreate)await window.RdoDB.assCreate([{tok:tk.eng,papel:'eng',nome:sum.rel.eng,dep:null},{tok:tk.enc,papel:'enc',nome:sum.rel.encarregado,dep:null},{tok:tk.fis,papel:'fis',nome:sum.rel.fis,dep:null}]
-        .map(o=>{const x=pesById(RL[o.papel+'P']);return {...o,...(x?{pessoa:x.id,nome:x.nome}:{}),tipo:'RDO',envio:id,pdf:tp,resumo,grupo:{eng:tk.eng,enc:tk.enc,fis:tk.fis},...(RS0?{rodada:RS0.rod}:{})}}),{tok:tp,data:pdf,envio:id,lay:2},arq);
+    try{const AD=[{tok:tk.eng,papel:'eng',nome:sum.rel.eng,dep:null},{tok:tk.enc,papel:'enc',nome:sum.rel.encarregado,dep:null},{tok:tk.fis,papel:'fis',nome:sum.rel.fis,dep:null}]
+        .map(o=>{const x=pesById(RL[o.papel+'P']);return {...o,...(x?{pessoa:x.id,nome:x.nome}:{}),tipo:'RDO',envio:id,pdf:tp,resumo,grupo:{eng:tk.eng,enc:tk.enc,fis:tk.fis},...(RS0?{rodada:RS0.rod}:{})}});
+      // reenvio: links novos só para quem ainda não tinha; os links que já existiam voltam a "pendente" (com o PDF corrigido) na mesma gravação do reenvio
+      const RV=new Set(Object.values(RU)),AN=AD.filter(o=>!RV.has(o.tok));
+      if(RS0){if(window.RdoDB.assCreate)await window.RdoDB.assCreate(AN,{tok:tp,data:pdf,envio:id,lay:2},arq);await window.RdoDB.resave(sum,raw,Object.assign({},RS0,{reabrir:AD.filter(o=>RV.has(o.tok)).map(o=>({...o,hist:RS0.rhist[o.tok]||[]}))}))}
+      else{await window.RdoDB.save(sum,raw);if(window.RdoDB.assCreate)await window.RdoDB.assCreate(AN,{tok:tp,data:pdf,envio:id,lay:2},arq)}
       store.set('rdoResp',{eng:RL.eng,fis:RL.fis,engP:RL.engP||'',fisP:RL.fisP||'',usina:RL.usina,projeto:RL.projeto,massa:RL.massa});
       // RMP preenchido no card (tipo, patologia e fotos) → Controle de RMPs, no id do segmento da Produção executada
       if(window.RdoDB.rmpReg)for(const f of ex){if(!f.rmp)continue;const c=rmpC(f);
@@ -8481,7 +8491,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='15/12/2026 22:51';
+  const CUR_VER='16/12/2026 20:42';
   // versão publicada no servidor (null sem internet); atualizar = baixa a versão nova e recarrega o app
   async function verPub(){if(location.protocol!=='https:')return null;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);return m?m[1].trim():null}catch(e){return null}}
   async function atualizarApp(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='tiles277').map(k=>caches.delete(k)))}catch(e){}location.reload()}

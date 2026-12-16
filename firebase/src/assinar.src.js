@@ -1,7 +1,8 @@
 // Página pública de assinaturas (sem login).
 //  ?p=<id>  página pessoal do responsável cadastrado: completa nome, função e assinatura padrão e vê os documentos pendentes para ele
 //  ?t=<tok> link direto de um documento (RDO, RMP…)
-// Ordem do RDO: engenheiro de produção primeiro; encarregado e fiscal só depois dele (também conferido nas regras do servidor).
+// RDO (desde 15/12/2026): engenheiro, encarregado e fiscal assinam ao mesmo tempo. Devolvido para correção: o apontador corrige e reenvia
+// o MESMO RDO e os MESMOS links voltam a valer para todos assinarem a versão corrigida (16/12/2026).
 import {initializeApp} from 'firebase/app';
 import {PDFDocument,StandardFonts} from 'pdf-lib';
 import {getFirestore,doc,getDoc,updateDoc,writeBatch,connectFirestoreEmulator} from 'firebase/firestore/lite';
@@ -52,9 +53,9 @@ async function portal(){msg('Carregando as suas assinaturas…');
   const L=(await Promise.all(toks.map(t=>get('rdo_assin',t).then(a=>a&&Object.assign(a,{__t:t})).catch(()=>null)))).filter(Boolean);
   const deps=new Map();await Promise.all([...new Set(L.map(a=>a.dep).filter(Boolean))].map(d=>get('rdo_assin',d).then(x=>deps.set(d,x)).catch(()=>{})));
   const lib=a=>!a.dep||(deps.get(a.dep)||{}).status==='assinado';
-  const it=(a,btn)=>{const R=a.resumo||{};return `<li class="ai"><div><b>${titulo(a)}</b><span>${esc([R.obra,R.equipe,R.trecho].filter(Boolean).join(' · '))} · como <b>${esc(PAPEL[a.papel]||a.papel)}</b>${a.status==='assinado'?` · assinado em ${quando(a.assinado_em)}`:a.status==='devolvido'?` · <b class="dv">devolvido para correção</b> em ${quando(a.devolvido_em)}`:depDv(a)?' · <b class="dv">devolvido na 1ª assinatura</b>':''}</span></div><button type="button" class="ab ${btn?'':'sec'}" data-open="${esc(a.__t)}">${btn?'Abrir e assinar':'Abrir'}</button></li>`};
+  const it=(a,btn)=>{const R=a.resumo||{};return `<li class="ai"><div><b>${titulo(a)}</b><span>${esc([R.obra,R.equipe,R.trecho].filter(Boolean).join(' · '))} · como <b>${esc(PAPEL[a.papel]||a.papel)}</b>${a.status==='assinado'?` · assinado em ${quando(a.assinado_em)}`:a.status==='devolvido'?` · <b class="dv">devolvido para correção</b> em ${quando(a.devolvido_em)}`:a.status==='anulado'?' · <b class="dv">em correção</b> (o mesmo link volta a valer depois do reenvio)':depDv(a)?' · <b class="dv">devolvido na 1ª assinatura</b>':''}</span></div><button type="button" class="ab ${btn?'':'sec'}" data-open="${esc(a.__t)}">${btn?'Abrir e assinar':'Abrir'}</button></li>`};
   const depDv=a=>!!a.dep&&(deps.get(a.dep)||{}).status==='devolvido';
-  const pend=L.filter(a=>a.status==='pendente'&&lib(a)),ag=L.filter(a=>a.status==='pendente'&&!lib(a)&&!depDv(a)),fe=L.filter(a=>a.status==='assinado'||a.status==='devolvido'||(a.status==='pendente'&&depDv(a))).sort((x,y)=>(y.assinado_em||y.devolvido_em||0)-(x.assinado_em||x.devolvido_em||0)).slice(0,50);
+  const pend=L.filter(a=>a.status==='pendente'&&lib(a)),ag=L.filter(a=>a.status==='pendente'&&!lib(a)&&!depDv(a)),fe=L.filter(a=>a.status==='assinado'||a.status==='devolvido'||a.status==='anulado'||(a.status==='pendente'&&depDv(a))).sort((x,y)=>(y.assinado_em||y.devolvido_em||0)-(x.assinado_em||x.devolvido_em||0)).slice(0,50);
   $('lp').innerHTML=pend.length?`<ul class="al">${pend.map(a=>it(a,true)).join('')}</ul>`:'<p class="am ok">Nenhuma assinatura pendente para você.</p>';
   $('la').innerHTML=ag.length?`<ul class="al">${ag.map(a=>it(a,false)).join('')}</ul><p class="as-sub">Liberam depois da primeira assinatura (Engenheiro de Produção no RDO, Solicitante no RMP).</p>`:'<p class="as-sub">Nada aguardando.</p>';
   $('ls').innerHTML=fe.length?`<ul class="al">${fe.map(a=>it(a,false)).join('')}</ul>`:'<p class="as-sub">Nenhum documento assinado ou devolvido ainda.</p>';
@@ -110,8 +111,11 @@ async function openDoc(t,P){msg('Carregando o documento…');window.scrollTo(0,0
   catch(e){return msg('Não foi possível abrir o documento: '+esc(e.message||e),'bad')}
   let dep=null;if(A.dep){try{dep=await get('rdo_assin',A.dep)}catch(e){}}
   const R=A.resumo||{},rdo=tipoOf(A)==='RDO';
-  const sit=x=>x.status==='assinado'?`assinado por ${esc(x.assinado_nome)} em ${quando(x.assinado_em)}${x.obs?`<br><i>Obs.: ${esc(x.obs)}</i>`:''}`:x.status==='devolvido'?`<b class="dv">devolvido para correção</b> por ${esc(x.devolvido_nome)} em ${quando(x.devolvido_em)}<br><i>${esc(x.devolvido_motivo||'')}</i>`:'';
-  const assLin=p=>p===A.papel?(A.status==='pendente'?'você — pendente':sit(A)):dep&&dep.papel===p?(sit(dep)||'pendente'):'—';
+  // situação dos outros responsáveis do mesmo documento (mesma rodada)
+  let G={};try{G=await assinaturasDoc(A,dep)}catch(e){}
+  const mesma=x=>x&&x!==A&&x.envio===A.envio&&(x.rodada||0)===(A.rodada||0),dvG=Object.values(G).find(x=>mesma(x)&&x.status==='devolvido');
+  const sit=x=>x.status==='anulado'?'<b class="dv">em correção</b> (assina de novo a versão corrigida)':x.status==='assinado'?`assinado por ${esc(x.assinado_nome)} em ${quando(x.assinado_em)}${x.obs?`<br><i>Obs.: ${esc(x.obs)}</i>`:''}`:x.status==='devolvido'?`<b class="dv">devolvido para correção</b> por ${esc(x.devolvido_nome)} em ${quando(x.devolvido_em)}<br><i>${esc(x.devolvido_motivo||'')}</i>`:'';
+  const assLin=p=>p===A.papel?(A.status==='pendente'?'você — pendente':sit(A)):G[p]&&mesma(G[p])?(sit(G[p])||'pendente'):dep&&dep.papel===p?(sit(dep)||'pendente'):'—';
   const DEPN=dep?(PAPEL[dep.papel]||'primeiro responsável'):'Engenheiro de Produção';
   box.innerHTML=`${HEAD}${P?'<p><button type="button" class="ab sec" id="bk">← Minhas assinaturas</button></p>':''}
     <h1>${titulo(A)}</h1>
@@ -125,7 +129,10 @@ async function openDoc(t,P){msg('Carregando o documento…');window.scrollTo(0,0
   const S=$('sig'),papel=esc(PAPEL[A.papel]||A.papel);
   if(A.status==='assinado'){S.innerHTML=`<h2>Sua assinatura</h2><p class="am ok">Assinado como <b>${papel}</b> por ${esc(A.assinado_nome)} em ${quando(A.assinado_em)}.${A.obs?`<br>Observação: ${esc(A.obs)}`:''}</p>${A.assinatura?`<img class="asig" src="${A.assinatura}" alt="Assinatura">`:''}`;return}
   if(A.status==='cancelado'){S.innerHTML=`<h2>Versão substituída</h2><p class="am">Este RDO foi corrigido e reenviado pelo apontador. Este link é da versão anterior e não precisa mais ser assinado: a nova versão chega com um link novo.</p>`;return}
-  if(A.status==='devolvido'){S.innerHTML=`<h2>Devolvido para correção</h2><p class="am bad">Devolvido por ${esc(A.devolvido_nome)} em ${quando(A.devolvido_em)}: ${esc(A.devolvido_motivo||'')}<br>O apontador corrige e reenvia o mesmo RDO; as assinaturas recomeçam com links novos.</p>`;return}
+  const CORR=rdo?'O apontador corrige e reenvia o <b>mesmo RDO</b>, com todas as informações. Depois da correção, todos assinam de novo a versão corrigida <b>por este mesmo link</b>.':'O documento corrigido volta para assinatura.';
+  if(A.status==='devolvido'){S.innerHTML=`<h2>Devolvido para correção</h2><p class="am bad">Devolvido por ${esc(A.devolvido_nome)} em ${quando(A.devolvido_em)}: ${esc(A.devolvido_motivo||'')}<br>${CORR}</p>`;return}
+  if(A.status==='anulado'){S.innerHTML=`<h2>RDO em correção</h2><p class="am bad">A fiscalização devolveu este documento para correção${A.anulado_motivo?': '+esc(String(A.anulado_motivo).replace(/^devolvido pelo fiscal: /,'')):''}.<br>${CORR}</p>`;return}
+  if(dvG){S.innerHTML=`<h2>RDO em correção</h2><p class="am bad">${esc(PAPEL[dvG.papel]||'Um responsável')} (${esc(dvG.devolvido_nome||'')}) devolveu este documento para correção em ${quando(dvG.devolvido_em)}: ${esc(dvG.devolvido_motivo||'')}<br>${CORR}</p>`;return}
   if(dep&&dep.status==='devolvido'){S.innerHTML=`<h2>Assinatura · ${papel}</h2><p class="am bad">O ${esc(DEPN)} devolveu este documento para correção: ${esc(dep.devolvido_motivo||'')}<br>Não é preciso assinar: um novo documento será enviado depois da correção.</p>`;return}
   if(A.dep&&(!dep||dep.status!=='assinado')){S.innerHTML=`<h2>Assinatura · ${papel}</h2><p class="am">Este documento ainda aguarda a assinatura do <b>${esc(DEPN)}</b>. ${P?'Ele aparece em "Para assinar" assim que for liberado.':'O link continua valendo: abra de novo depois que ele assinar.'}</p>`;return}
   // pela página pessoal: assinatura padrão (pode trocar só neste documento)
@@ -156,7 +163,7 @@ async function openDoc(t,P){msg('Carregando o documento…');window.scrollTo(0,0
 function bindDev(t,A,P,useP){const b=$('dv');if(!b)return;b.onclick=async()=>{const em=$('em');em.hidden=true;const nm=useP?P.nome:($('nm')?$('nm').value.trim():'');const ob=$('ob').value.trim();
     if(nm.length<3){em.textContent='Informe o nome completo.';em.hidden=false;return}
     if(ob.length<5){em.textContent='Para devolver, escreva na observação o que precisa ser corrigido.';em.hidden=false;$('ob').focus();return}
-    if(!confirm('Devolver este documento para correção? Ele não poderá mais ser assinado; o apontador corrige e envia um novo.'+(A.papel==='fis'?' As assinaturas já feitas pelos outros responsáveis também serão derrubadas.':'')))return;
+    if(!confirm((tipoOf(A)==='RDO'?'Devolver este RDO para correção? Ele volta para o apontador corrigir, com todas as informações. Depois da correção, todos assinam de novo a versão corrigida pelos mesmos links.':'Devolver este documento para correção? O apontador corrige e envia de novo.')+(A.papel==='fis'?' As assinaturas já feitas pelos outros responsáveis também serão derrubadas.':'')))return;
     b.disabled=true;b.textContent='Enviando…';
     try{const at=Date.now(),dv={status:'devolvido',devolvido_nome:nm,...(useP&&P.funcao?{devolvido_funcao:String(P.funcao).slice(0,80)}:{}),devolvido_em:at,devolvido_motivo:ob.slice(0,600),ua:String(navigator.userAgent||'').slice(0,200)};
       // devolução do fiscal derruba as demais assinaturas do mesmo documento (RDO: engenheiro e encarregado; RMP: solicitante), já feitas ou pendentes
@@ -164,7 +171,7 @@ function bindDev(t,A,P,useP){const b=$('dv');if(!b)return;b.onclick=async()=>{co
       if(outros.length){const st=await Promise.all(outros.map(k=>get('rdo_assin',k).then(x=>[k,x]).catch(()=>[k,null])));const b=writeBatch(db);b.update(doc(db,'rdo_assin',t),dv);
         for(const [k,x] of st)if(x&&x.envio===A.envio&&(x.status==='assinado'||x.status==='pendente'))b.update(doc(db,'rdo_assin',k),{status:'anulado',anulado_em:at,anulado_por_tok:t,anulado_motivo:'devolvido pelo fiscal: '+ob.slice(0,300)});
         await b.commit()}else await updateDoc(doc(db,'rdo_assin',t),dv);
-      $('sig').innerHTML=`<h2>Devolvido para correção</h2><p class="am bad">Você devolveu o documento em ${quando(at)}: ${esc(ob)}<br>O apontador recebe o aviso no aplicativo, corrige e envia um novo documento.${A.papel==='fis'?' As demais assinaturas deste documento foram derrubadas e serão feitas de novo na versão corrigida.':''}</p>${P?'<p><button type="button" class="ab sec" id="bk2">← Minhas assinaturas</button></p>':''}`;if($('bk2'))$('bk2').onclick=portal}
+      $('sig').innerHTML=`<h2>Devolvido para correção</h2><p class="am bad">Você devolveu o documento em ${quando(at)}: ${esc(ob)}<br>${tipoOf(A)==='RDO'?'O RDO voltou para o apontador corrigir, com todas as informações. Depois da correção, você assina a versão corrigida por este mesmo link.':'O apontador recebe o aviso no aplicativo, corrige e envia de novo.'}${A.papel==='fis'?' As demais assinaturas deste documento foram derrubadas e serão feitas de novo na versão corrigida.':''}</p>${P?'<p><button type="button" class="ab sec" id="bk2">← Minhas assinaturas</button></p>':''}`;if($('bk2'))$('bk2').onclick=portal}
     catch(e){b.disabled=false;b.textContent='Devolver para correção';em.textContent='Não foi possível devolver: '+(e.code==='permission-denied'?'o documento já foi assinado ou devolvido.':(e.message||e));em.hidden=false}}}
 
 // PDF atual: o arquivo enviado + as assinaturas já feitas (carimbadas nos lugares do modelo), visto dentro da página (sem baixar)

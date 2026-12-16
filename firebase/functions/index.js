@@ -35,6 +35,9 @@ exports.avisoAssinatura=onDocumentUpdated('rdo_assin/{tok}',async ev=>{const b=e
   if(b.status==='pendente'&&a.status==='assinado'){// libera o fiscal que dependia desta assinatura
     const q=await db.collection('rdo_assin').where('dep','==',ev.params.tok).get();const fis=q.docs.map(d=>({...d.data(),tok:d.id})).filter(x=>x.papel==='fis'&&x.status==='pendente');if(!fis.length)return;
     const subs=L.destinosFiscal(await inscritos());for(const f of fis)await enviar(subs,L.avisoFiscal(f,f.tipo==='RMP'?null:await envioDe(f.envio)));return}
+  // RDO corrigido e reenviado: o mesmo link do fiscal volta a valer (rodada nova)
+  if(a.papel==='fis'&&a.status==='pendente'&&!a.dep&&(b.status!=='pendente'||(a.rodada||0)>(b.rodada||0))){
+    await enviar(L.destinosFiscal(await inscritos()),L.avisoFiscal(a,a.tipo==='RMP'?null:await envioDe(a.envio)));return}
   if(b.status==='pendente'&&a.status==='devolvido'&&a.tipo!=='RMP'){const e=await envioDe(a.envio);if(!e)return;
     await enviar(L.destinosApontador(await inscritos(),e),L.avisoDevolvido(e,a.devolvido_motivo,a.devolvido_nome))}});
 

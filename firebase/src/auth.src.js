@@ -463,6 +463,10 @@ onAuthStateChanged(auth,async user=>{
           b.set(doc(db,'rdo_envios',id),{...sum,rodada:o.rod,status:'aguardando',enviado_por:user.email,enviado_em:Date.now()});
           b.set(doc(db,'rdo_envios_arq',id),{id,json:raw,enviado_por:user.email,rodada:o.rod});
           for(const t of o.cancel||[])b.update(doc(db,'rdo_assin',t),{status:'cancelado',cancelado_em:Date.now(),cancelado_por:user.email});
+          // 16/12/2026: os MESMOS links voltam a "pendente" na rodada nova, com o PDF corrigido; o que foi assinado ou devolvido antes fica no histórico do link
+          const DF=['assinado_nome','assinado_funcao','assinado_em','assinatura','obs','ua','devolvido_nome','devolvido_funcao','devolvido_em','devolvido_motivo','anulado_em','anulado_por_tok','anulado_motivo','cancelado_em','cancelado_por'];
+          for(const r of o.reabrir||[]){const u={status:'pendente',rodada:o.rod,dep:null,pdf:r.pdf,resumo:r.resumo,nome:String(r.nome||'').slice(0,120),grupo:r.grupo,hist:(r.hist||[]).slice(-16),reaberto_em:Date.now(),reaberto_por:user.email};
+            if(r.pessoa){u.pessoa=r.pessoa;b.update(doc(db,'assinantes',r.pessoa),{docs:arrayUnion(r.tok)})}for(const k of DF)u[k]=deleteField();b.update(doc(db,'rdo_assin',r.tok),u)}
           return track(b.commit())},
         exists:async id=>{try{return (await getDoc(doc(db,'rdo_envios',id))).exists()}catch(e){return false}},
         cfg:async()=>{try{const s=await getDoc(doc(db,'rdo_config','app'));return s.exists()?s.data():{}}catch(e){return {}}},

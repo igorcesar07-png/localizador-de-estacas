@@ -1,6 +1,6 @@
 // Testes das regras do Firestore (rodam no emulador, no GitHub Actions)
 import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';
-import {writeBatch,doc,getDoc,setDoc,updateDoc,getDocs,collection,deleteDoc,query,where} from 'firebase/firestore';
+import {writeBatch,doc,getDoc,setDoc,updateDoc,getDocs,collection,deleteDoc,query,where,deleteField} from 'firebase/firestore';
 import {readFileSync,writeFileSync} from 'node:fs';
 
 const ADMIN='igordalmolin.eng@gmail.com';
@@ -463,6 +463,22 @@ await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
     await t('Assinaturas: a devolução do fiscal derruba as do engenheiro e do encarregado',()=>{const b=writeBatch(an);b.update(doc(an,'rdo_assin','anFis000000000000000000000'),DV);
       b.update(doc(an,'rdo_assin','anEng000000000000000000000'),AN);b.update(doc(an,'rdo_assin','anEnc000000000000000000000'),AN);return assertSucceeds(b.commit())});
     await t('Assinaturas: a devolução não derruba assinatura de outro documento',()=>assertFails(updateDoc(doc(an,'rdo_assin','anOut000000000000000000000'),AN)));}
+  // 16/12/2026: reenvio com os MESMOS links (voltam a "pendente" na rodada nova, sem a assinatura anterior)
+  await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
+    await setDoc(doc(d,'rdo_envios','rsE3'),{id:'rsE3',data:'2026-12-16',segs:[],status:'aguardando',enviado_por:'x@x.com'});
+    await setDoc(doc(d,'rdo_envios_arq','rsE3'),{id:'rsE3',json:'{}',enviado_por:'x@x.com'});
+    await setDoc(doc(d,'rdo_assin','reFis000000000000000000000'),{tok:'reFis000000000000000000000',tipo:'RDO',envio:'rsE3',papel:'fis',status:'devolvido',dep:null,devolvido_nome:'Fiscal',devolvido_em:1,devolvido_motivo:'corrigir'});
+    await setDoc(doc(d,'rdo_assin','reEng000000000000000000000'),{tok:'reEng000000000000000000000',tipo:'RDO',envio:'rsE3',papel:'eng',status:'anulado',dep:null,assinado_nome:'Eng',assinado_em:1,assinatura:'data:image/png;base64,AA',anulado_em:2,anulado_por_tok:'reFis000000000000000000000'})});
+  {const RA=(rod,o)=>({status:'pendente',rodada:rod,dep:null,pdf:'pdfNovo0000000000000000000',resumo:{n:1},nome:'X',hist:[{rodada:0,status:'devolvido'}],reaberto_em:1,reaberto_por:'rsap@x.com',
+      assinado_nome:deleteField(),assinado_em:deleteField(),assinatura:deleteField(),devolvido_nome:deleteField(),devolvido_em:deleteField(),devolvido_motivo:deleteField(),anulado_em:deleteField(),anulado_por_tok:deleteField(),...o});
+    await t('Mesmo link: sem o reenvio do RDO o link não volta a pendente',()=>assertFails(updateDoc(doc(ra,'rdo_assin','reEng000000000000000000000'),RA(1,{}))));
+    await t('Mesmo link: não volta a pendente mantendo a assinatura anterior',()=>{const b=writeBatch(ra);b.set(doc(ra,'rdo_envios','rsE3'),N('rsE3',{devTok:'reFis000000000000000000000'}));
+      b.update(doc(ra,'rdo_assin','reEng000000000000000000000'),RA(1,{assinatura:'data:image/png;base64,AA',assinado_em:1}));return assertFails(b.commit())});
+    await t('Mesmo link: no reenvio os links do fiscal e do engenheiro voltam a pendente para assinar a versão corrigida',()=>{const b=writeBatch(ra);
+      b.set(doc(ra,'rdo_envios_arq','rsE3__r0'),{id:'rsE3__r0',json:'{}',enviado_por:'rsap@x.com',versao_de:'rsE3',rodada:0});
+      b.set(doc(ra,'rdo_envios','rsE3'),N('rsE3',{devTok:'reFis000000000000000000000'}));b.set(doc(ra,'rdo_envios_arq','rsE3'),{id:'rsE3',json:'{"a":1}',enviado_por:'rsap@x.com',rodada:1});
+      b.update(doc(ra,'rdo_assin','reFis000000000000000000000'),RA(1,{}));b.update(doc(ra,'rdo_assin','reEng000000000000000000000'),RA(1,{}));return assertSucceeds(b.commit())});
+    await t('Mesmo link: depois do reenvio o link é assinado de novo',()=>assertSucceeds(updateDoc(doc(env.unauthenticatedContext().firestore(),'rdo_assin','reEng000000000000000000000'),{status:'assinado',assinado_nome:'Eng Novo',assinado_em:3,assinatura:'data:image/png;base64,BB'})));}
   await t('Reenvio: não reenvia de novo sem nova devolução',()=>assertFails(setDoc(doc(ra,'rdo_envios','rsE1'),N('rsE1',{rodada:2,devTok:'rsTokFis0000000000000000000'}))));}
 await env.cleanup();
 const ok=results.filter(r=>r[0]==='OK').length;

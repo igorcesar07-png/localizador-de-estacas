@@ -428,6 +428,20 @@ service cloud.firestore {
                     && resource.data.papel in ['eng', 'enc', 'fis']
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelado_em', 'cancelado_por'])
                     && getAfter(/databases/$(database)/documents/rdo_envios/$(resource.data.envio)).data.get('rodada', 0) > resource.data.get('rodada', 0);
+      // reenvio do RDO devolvido (desde 16/12/2026): o MESMO link volta a "pendente" na rodada nova, na mesma gravação do reenvio,
+      // sem assinatura nem devolução (o que havia antes fica em "hist"); todos assinam de novo a versão corrigida
+      allow update: if canDo('rdo', 'create') && resource.data.papel in ['eng', 'enc', 'fis'] && resource.data.get('tipo', 'RDO') == 'RDO'
+                    && resource.data.status in ['pendente', 'assinado', 'devolvido', 'anulado']
+                    && request.resource.data.status == 'pendente' && request.resource.data.dep == null
+                    && request.resource.data.papel == resource.data.papel && request.resource.data.envio == resource.data.envio && request.resource.data.get('tok', '') == resource.data.get('tok', '')
+                    && request.resource.data.reaberto_por == request.auth.token.email
+                    && request.resource.data.hist is list && request.resource.data.hist.size() <= 16
+                    && !('assinatura' in request.resource.data) && !('assinado_em' in request.resource.data) && !('devolvido_em' in request.resource.data) && !('anulado_em' in request.resource.data)
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'rodada', 'dep', 'pdf', 'resumo', 'nome', 'pessoa', 'grupo', 'hist', 'reaberto_em', 'reaberto_por',
+                         'assinado_nome', 'assinado_funcao', 'assinado_em', 'assinatura', 'obs', 'ua', 'devolvido_nome', 'devolvido_funcao', 'devolvido_em', 'devolvido_motivo',
+                         'anulado_em', 'anulado_por_tok', 'anulado_motivo', 'cancelado_em', 'cancelado_por'])
+                    && request.resource.data.rodada == getAfter(/databases/$(database)/documents/rdo_envios/$(resource.data.envio)).data.rodada
+                    && getAfter(/databases/$(database)/documents/rdo_envios/$(resource.data.envio)).data.rodada == get(/databases/$(database)/documents/rdo_envios/$(resource.data.envio)).data.get('rodada', 0) + 1;
       // quem valida RDO pode refazer (voltar para pendente) ou apagar junto com o RDO
       allow update, delete: if canDo('rdo', 'edit');
       // RMP reenviado para assinatura: quem registra RMP cancela (apaga) os links da versão anterior
