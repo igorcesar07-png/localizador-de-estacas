@@ -253,6 +253,13 @@ service cloud.firestore {
                       && request.resource.data.por == request.auth.token.email;
         allow delete: if aplOk() || canDo('rdo', 'edit');
       }
+      // RDO da aplicação: espessura da 1ª camada de cada pano da fresagem com 8 cm ou mais e massa usinada informada pela aplicação (doc único "camadas")
+      match /apl/{aid} {
+        allow read: if rdoRead();
+        allow create, update: if aplOk() && aid == 'camadas' && request.resource.data.por == request.auth.token.email
+                      && (!('e1' in request.resource.data) || (request.resource.data.e1 is map && request.resource.data.e1.size() <= 80))
+                      && (!('usin' in request.resource.data) || (request.resource.data.usin is map && request.resource.data.usin.v is number && request.resource.data.usin.v >= 0 && request.resource.data.usin.v < 5000));
+      }
       match /msgs/{mid} {
         allow read: if rdoRead();
         allow create: if featOk('rdo', 'coment') && request.resource.data.por == request.auth.token.email && request.resource.data.txt is string
