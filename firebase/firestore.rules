@@ -407,7 +407,8 @@ service cloud.firestore {
       allow create: if (canDo('rdo', 'create') || canDo('rmp', 'create')) && request.resource.data.status == 'pendente' && request.resource.data.tok == tok
                     && request.resource.data.papel in ['eng', 'enc', 'fis', 'sol'] && request.resource.data.envio is string && tok.size() >= 24;
       allow update: if resource.data.status == 'pendente' && request.resource.data.status == 'assinado'
-                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'assinado_nome', 'assinado_funcao', 'assinado_em', 'assinatura', 'ua', 'obs'])
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'assinado_nome', 'assinado_funcao', 'assinado_em', 'assinatura', 'ua', 'obs', 'assinado_email', 'assinado_uid', 'assinado_srv'])
+                    && request.resource.data.assinado_email == meuEmail() && request.resource.data.assinado_uid == request.auth.uid && request.resource.data.assinado_srv == request.time
                     && (request.resource.data.get('obs', '') is string && request.resource.data.get('obs', '').size() <= 600)
                     && request.resource.data.assinado_nome is string && request.resource.data.assinado_nome.size() > 1 && request.resource.data.assinado_nome.size() <= 120
                     && request.resource.data.assinatura is string && request.resource.data.assinatura.size() < 200000
@@ -416,7 +417,8 @@ service cloud.firestore {
                     && (resource.data.dep == null || get(/databases/$(database)/documents/rdo_assin/$(resource.data.dep)).data.status == 'assinado');
       // devolver para correção (em qualquer etapa liberada), com o motivo; uma única vez
       allow update: if resource.data.status == 'pendente' && request.resource.data.status == 'devolvido'
-                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'devolvido_nome', 'devolvido_funcao', 'devolvido_em', 'devolvido_motivo', 'ua'])
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'devolvido_nome', 'devolvido_funcao', 'devolvido_em', 'devolvido_motivo', 'ua', 'devolvido_email', 'devolvido_uid', 'devolvido_srv'])
+                    && request.resource.data.devolvido_email == meuEmail() && request.resource.data.devolvido_uid == request.auth.uid && request.resource.data.devolvido_srv == request.time
                     && request.resource.data.devolvido_nome is string && request.resource.data.devolvido_nome.size() > 1 && request.resource.data.devolvido_nome.size() <= 120
                     && request.resource.data.devolvido_motivo is string && request.resource.data.devolvido_motivo.size() >= 3 && request.resource.data.devolvido_motivo.size() <= 600
                     && donoPes(resource.data.get('pessoa', ''))
@@ -442,10 +444,11 @@ service cloud.firestore {
                     && request.resource.data.papel == resource.data.papel && request.resource.data.envio == resource.data.envio && request.resource.data.get('tok', '') == resource.data.get('tok', '')
                     && request.resource.data.reaberto_por == request.auth.token.email
                     && request.resource.data.hist is list && request.resource.data.hist.size() <= 16
-                    && !('assinatura' in request.resource.data) && !('assinado_em' in request.resource.data) && !('devolvido_em' in request.resource.data) && !('anulado_em' in request.resource.data)
+                    && !('assinatura' in request.resource.data) && !('assinado_em' in request.resource.data) && !('assinado_email' in request.resource.data) && !('devolvido_email' in request.resource.data) && !('devolvido_em' in request.resource.data) && !('anulado_em' in request.resource.data)
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'rodada', 'dep', 'pdf', 'resumo', 'nome', 'pessoa', 'grupo', 'hist', 'reaberto_em', 'reaberto_por',
                          'assinado_nome', 'assinado_funcao', 'assinado_em', 'assinatura', 'obs', 'ua', 'devolvido_nome', 'devolvido_funcao', 'devolvido_em', 'devolvido_motivo',
-                         'anulado_em', 'anulado_por_tok', 'anulado_motivo', 'cancelado_em', 'cancelado_por'])
+                         'anulado_em', 'anulado_por_tok', 'anulado_motivo', 'cancelado_em', 'cancelado_por',
+                         'assinado_email', 'assinado_uid', 'assinado_srv', 'devolvido_email', 'devolvido_uid', 'devolvido_srv'])
                     && request.resource.data.rodada == getAfter(/databases/$(database)/documents/rdo_envios/$(resource.data.envio)).data.rodada
                     && getAfter(/databases/$(database)/documents/rdo_envios/$(resource.data.envio)).data.rodada == get(/databases/$(database)/documents/rdo_envios/$(resource.data.envio)).data.get('rodada', 0) + 1;
       // quem valida RDO pode refazer (voltar para pendente) ou apagar junto com o RDO

@@ -1,6 +1,6 @@
 // Testes das regras do Firestore (rodam no emulador, no GitHub Actions)
 import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';
-import {writeBatch,doc,getDoc,setDoc,updateDoc,getDocs,collection,deleteDoc,query,where,deleteField} from 'firebase/firestore';
+import {writeBatch,doc,getDoc,setDoc,updateDoc,getDocs,collection,deleteDoc,query,where,deleteField,serverTimestamp} from 'firebase/firestore';
 import {readFileSync,writeFileSync} from 'node:fs';
 
 const ADMIN='igordalmolin.eng@gmail.com';
@@ -271,7 +271,8 @@ await t('RDO: configuração só o administrador grava',()=>assertFails(setDoc(d
 {const TE='e'.repeat(32),TC='c'.repeat(32),TP='p'.repeat(32),PNG='data:image/png;base64,iVBORw0KGgo=';
   const PE='q'.repeat(32),PC='r'.repeat(32),PID='a'.repeat(32),TF='f'.repeat(32);
   const A=(tok,papel,dep,pessoa)=>({tok,papel,dep,envio:'r9',nome:'N',pdf:TP,resumo:{numero:'1'},status:'pendente',criado_por:'rdoc@x.com',criado_em:1,...(pessoa?{pessoa}:{})});
-  const SIG=n=>({status:'assinado',assinado_nome:n,assinado_em:2,assinatura:PNG,ua:'t'});
+  const QID={eng:['s-eng','eng@obra.com'],enc:['s-enc','enc@obra.com'],bruno:['s-bruno','bruno@obra.com']};
+  const SIG=(n,w='eng')=>({status:'assinado',assinado_nome:n,assinado_em:2,assinatura:PNG,ua:'t',assinado_email:QID[w][1],assinado_uid:QID[w][0],assinado_srv:serverTimestamp()});
   const PS=(id,nome,papel,email)=>({id,nome,funcao:'F',papel,ativo:true,docs:[],criado_por:'rdoval@x.com',criado_em:1,...(email?{email}:{})});
   // contas de quem assina (no emulador): e-mail confirmado; o encarregado com maiúsculas no login
   const eng=ctx('s-eng','eng@obra.com'),enc=ctx('s-enc','Enc@Obra.com'),outro=ctx('s-outro','outro@obra.com'),engNv=ctx('s-engnv','eng@obra.com',false),bruno=ctx('s-bruno','bruno@obra.com');
@@ -293,9 +294,12 @@ await t('RDO: configuração só o administrador grava',()=>assertFails(setDoc(d
   await t('Assinatura RDO: o encarregado não assina o documento do engenheiro',()=>assertFails(updateDoc(doc(enc,'rdo_assin',TE),SIG('Enc'))));
   await t('Assinatura RDO: encarregado não assina antes do engenheiro',()=>assertFails(updateDoc(doc(enc,'rdo_assin',TC),SIG('Enc'))));
   await t('Assinatura RDO: assinatura não muda os outros dados',()=>assertFails(updateDoc(doc(eng,'rdo_assin',TE),{...SIG('Eng'),papel:'fis'})));
+  await t('Assinatura RDO: não assina sem gravar a conta que assinou',()=>{const s=SIG('Eng');delete s.assinado_email;delete s.assinado_uid;delete s.assinado_srv;return assertFails(updateDoc(doc(eng,'rdo_assin',TE),s))});
+  await t('Assinatura RDO: não assina gravando outra conta',()=>assertFails(updateDoc(doc(eng,'rdo_assin',TE),{...SIG('Eng'),assinado_email:'outro@obra.com'})));
+  await t('Assinatura RDO: não assina com hora inventada no lugar da hora do servidor',()=>assertFails(updateDoc(doc(eng,'rdo_assin',TE),{...SIG('Eng'),assinado_srv:5})));
   await t('Assinatura RDO: o engenheiro assina entrando com o e-mail dele',()=>assertSucceeds(updateDoc(doc(eng,'rdo_assin',TE),SIG('Eng'))));
   await t('Assinatura RDO: o mesmo link não assina de novo',()=>assertFails(updateDoc(doc(eng,'rdo_assin',TE),SIG('Outro'))));
-  await t('Assinatura RDO: depois do engenheiro, o encarregado assina (e-mail sem diferença de maiúsculas)',()=>assertSucceeds(updateDoc(doc(enc,'rdo_assin',TC),SIG('Enc'))));
+  await t('Assinatura RDO: depois do engenheiro, o encarregado assina (e-mail sem diferença de maiúsculas)',()=>assertSucceeds(updateDoc(doc(enc,'rdo_assin',TC),SIG('Enc','enc'))));
   await t('Assinatura RDO: PDF não é alterado pelo link',()=>assertFails(setDoc(doc(eng,'rdo_pdf',TP),{pdf:'x'})));
   {const TN='n'.repeat(32);await assertSucceeds(setDoc(doc(lp('rdoc'),'rdo_assin',TN),A(TN,'fis',TE)));
     await t('Assinatura RDO: documento sem responsável cadastrado não é assinado pelo link',async()=>{await assertFails(updateDoc(doc(eng,'rdo_assin',TN),SIG('Fis')));await assertFails(updateDoc(doc(anon,'rdo_assin',TN),SIG('Fis')))})}
@@ -319,14 +323,14 @@ await t('RDO: configuração só o administrador grava',()=>assertFails(setDoc(d
   await t('Responsáveis: quem envia RDO não tira documentos da caixa',()=>assertFails(updateDoc(doc(lp('rdoc'),'assinantes',PID),{docs:[]})));
   await t('Responsáveis: quem envia RDO não altera o cadastro',()=>assertFails(updateDoc(doc(lp('rdoc'),'assinantes',PID),{nome:'Outro Nome'})));
   await t('Responsáveis: RDO ligado à pessoa e assinado com a função',async()=>{await assertSucceeds(setDoc(doc(lp('rdoc'),'rdo_assin',TF),{...A(TF,'fis',TE,PID),tipo:'RDO'}));
-    await assertSucceeds(updateDoc(doc(bruno,'rdo_assin',TF),{...SIG('Bruno Carvalho Lima'),assinado_funcao:'Encarregado de obras'}))});
+    await assertSucceeds(updateDoc(doc(bruno,'rdo_assin',TF),{...SIG('Bruno Carvalho Lima','bruno'),assinado_funcao:'Encarregado de obras'}))});
   {const TD='d'.repeat(32),TX='9'.repeat(32);
     await t('Assinatura RDO: assina com observação',async()=>{await assertSucceeds(setDoc(doc(lp('rdoc'),'rdo_assin',TX),A(TX,'fis',TE,PE)));await assertSucceeds(updateDoc(doc(eng,'rdo_assin',TX),{...SIG('Fis'),obs:'Conferir a espessura no km 236.'}))});
     await assertSucceeds(setDoc(doc(lp('rdoc'),'rdo_assin',TD),A(TD,'eng',null,PE)));
     await t('Assinatura RDO: devolver exige o motivo',()=>assertFails(updateDoc(doc(eng,'rdo_assin',TD),{status:'devolvido',devolvido_nome:'Eng',devolvido_em:3,devolvido_motivo:''})));
     await t('Assinatura RDO: devolver não muda outros dados',()=>assertFails(updateDoc(doc(eng,'rdo_assin',TD),{status:'devolvido',devolvido_nome:'Eng',devolvido_em:3,devolvido_motivo:'Horários errados',papel:'fis'})));
     await t('Assinatura RDO: outra pessoa não devolve',()=>assertFails(updateDoc(doc(outro,'rdo_assin',TD),{status:'devolvido',devolvido_nome:'Eng',devolvido_em:3,devolvido_motivo:'Horários errados'})));
-    await t('Assinatura RDO: a pessoa devolve para correção pelo link',()=>assertSucceeds(updateDoc(doc(eng,'rdo_assin',TD),{status:'devolvido',devolvido_nome:'Eng',devolvido_em:3,devolvido_motivo:'Horários errados'})));
+    await t('Assinatura RDO: a pessoa devolve para correção pelo link',()=>assertSucceeds(updateDoc(doc(eng,'rdo_assin',TD),{status:'devolvido',devolvido_nome:'Eng',devolvido_em:3,devolvido_motivo:'Horários errados',devolvido_email:'eng@obra.com',devolvido_uid:'s-eng',devolvido_srv:serverTimestamp()})));
     await t('Assinatura RDO: devolvido não é assinado depois',()=>assertFails(updateDoc(doc(eng,'rdo_assin',TD),SIG('Eng'))))}
   {const TS='7'.repeat(32),TQ='8'.repeat(32),TPR='6'.repeat(32);const R=(tok,papel,dep,pessoa)=>({...A(tok,papel,dep,pessoa),tipo:'RMP',envio:'RMP:B23-1:1',pdf:TPR});
     await t('RMP: quem só vê não cria link de assinatura',()=>assertFails(setDoc(doc(lp('rdov'),'rdo_assin',TS),R(TS,'sol',null,PC))));
@@ -334,7 +338,7 @@ await t('RDO: configuração só o administrador grava',()=>assertFails(setDoc(d
       await assertSucceeds(setDoc(doc(lp('rmreg'),'rdo_pdf',TPR),{pdf:'data:application/pdf;base64,AAAA',envio:'RMP:B23-1:1',criado_por:'rmreg@x.com',criado_em:1}))});
     await t('RMP: fiscal não assina antes do solicitante',()=>assertFails(updateDoc(doc(eng,'rdo_assin',TQ),SIG('Fis'))));
     await t('RMP: outra pessoa não assina como solicitante',()=>assertFails(updateDoc(doc(outro,'rdo_assin',TS),SIG('Sol'))));
-    await t('RMP: solicitante assina entrando com o e-mail dele',()=>assertSucceeds(updateDoc(doc(enc,'rdo_assin',TS),SIG('Sol'))));
+    await t('RMP: solicitante assina entrando com o e-mail dele',()=>assertSucceeds(updateDoc(doc(enc,'rdo_assin',TS),SIG('Sol','enc'))));
     await t('RMP: outra pessoa não assina como fiscal',()=>assertFails(updateDoc(doc(enc,'rdo_assin',TQ),SIG('Fis'))));
     await t('RMP: o fiscal assina entrando com o e-mail dele',()=>assertSucceeds(updateDoc(doc(eng,'rdo_assin',TQ),SIG('Fis'))));
     await t('RMP: quem registra RMP cancela os links da versão anterior',async()=>{await assertSucceeds(deleteDoc(doc(lp('rmreg'),'rdo_assin',TQ)));await assertSucceeds(deleteDoc(doc(lp('rmreg'),'rdo_pdf',TPR)))});
@@ -486,9 +490,9 @@ await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
   await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
     await setDoc(doc(d,'rdo_assin','anEng000000000000000000000'),{tok:'anEng000000000000000000000',envio:'rsAn',papel:'eng',status:'assinado',dep:null});
     await setDoc(doc(d,'rdo_assin','anEnc000000000000000000000'),{tok:'anEnc000000000000000000000',envio:'rsAn',papel:'enc',status:'pendente',dep:null});
-    await setDoc(doc(d,'rdo_assin','anFis000000000000000000000'),{tok:'anFis000000000000000000000',envio:'rsAn',papel:'fis',status:'pendente',dep:null});
+    await setDoc(doc(d,'rdo_assin','anFis000000000000000000000'),{tok:'anFis000000000000000000000',envio:'rsAn',papel:'fis',status:'pendente',dep:null,pessoa:'q'.repeat(32)});
     await setDoc(doc(d,'rdo_assin','anOut000000000000000000000'),{tok:'anOut000000000000000000000',envio:'outro',papel:'eng',status:'assinado',dep:null})});
-  {const an=env.unauthenticatedContext().firestore(),DV={status:'devolvido',devolvido_nome:'Fiscal X',devolvido_em:1,devolvido_motivo:'corrigir estacas'},AN={status:'anulado',anulado_em:1,anulado_por_tok:'anFis000000000000000000000',anulado_motivo:'devolvido pelo fiscal'};
+  {const an=ctx('s-eng','eng@obra.com'),DV={status:'devolvido',devolvido_nome:'Fiscal X',devolvido_em:1,devolvido_motivo:'corrigir estacas',devolvido_email:'eng@obra.com',devolvido_uid:'s-eng',devolvido_srv:serverTimestamp()},AN={status:'anulado',anulado_em:1,anulado_por_tok:'anFis000000000000000000000',anulado_motivo:'devolvido pelo fiscal'};
     await t('Assinaturas: sem a devolução do fiscal não derruba a assinatura do engenheiro',()=>assertFails(updateDoc(doc(an,'rdo_assin','anEng000000000000000000000'),AN)));
     await t('Assinaturas: a devolução do fiscal derruba as do engenheiro e do encarregado',()=>{const b=writeBatch(an);b.update(doc(an,'rdo_assin','anFis000000000000000000000'),DV);
       b.update(doc(an,'rdo_assin','anEng000000000000000000000'),AN);b.update(doc(an,'rdo_assin','anEnc000000000000000000000'),AN);return assertSucceeds(b.commit())});
@@ -498,7 +502,7 @@ await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
     await setDoc(doc(d,'rdo_envios','rsE3'),{id:'rsE3',data:'2026-12-16',segs:[],status:'aguardando',enviado_por:'x@x.com'});
     await setDoc(doc(d,'rdo_envios_arq','rsE3'),{id:'rsE3',json:'{}',enviado_por:'x@x.com'});
     await setDoc(doc(d,'rdo_assin','reFis000000000000000000000'),{tok:'reFis000000000000000000000',tipo:'RDO',envio:'rsE3',papel:'fis',status:'devolvido',dep:null,devolvido_nome:'Fiscal',devolvido_em:1,devolvido_motivo:'corrigir'});
-    await setDoc(doc(d,'rdo_assin','reEng000000000000000000000'),{tok:'reEng000000000000000000000',tipo:'RDO',envio:'rsE3',papel:'eng',status:'anulado',dep:null,assinado_nome:'Eng',assinado_em:1,assinatura:'data:image/png;base64,AA',anulado_em:2,anulado_por_tok:'reFis000000000000000000000'})});
+    await setDoc(doc(d,'rdo_assin','reEng000000000000000000000'),{tok:'reEng000000000000000000000',tipo:'RDO',envio:'rsE3',papel:'eng',status:'anulado',dep:null,assinado_nome:'Eng',assinado_em:1,assinatura:'data:image/png;base64,AA',anulado_em:2,anulado_por_tok:'reFis000000000000000000000',pessoa:'q'.repeat(32)})});
   {const RA=(rod,o)=>({status:'pendente',rodada:rod,dep:null,pdf:'pdfNovo0000000000000000000',resumo:{n:1},nome:'X',hist:[{rodada:0,status:'devolvido'}],reaberto_em:1,reaberto_por:'rsap@x.com',
       assinado_nome:deleteField(),assinado_em:deleteField(),assinatura:deleteField(),devolvido_nome:deleteField(),devolvido_em:deleteField(),devolvido_motivo:deleteField(),anulado_em:deleteField(),anulado_por_tok:deleteField(),...o});
     await t('Mesmo link: sem o reenvio do RDO o link não volta a pendente',()=>assertFails(updateDoc(doc(ra,'rdo_assin','reEng000000000000000000000'),RA(1,{}))));
@@ -508,7 +512,7 @@ await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
       b.set(doc(ra,'rdo_envios_arq','rsE3__r0'),{id:'rsE3__r0',json:'{}',enviado_por:'rsap@x.com',versao_de:'rsE3',rodada:0});
       b.set(doc(ra,'rdo_envios','rsE3'),N('rsE3',{devTok:'reFis000000000000000000000'}));b.set(doc(ra,'rdo_envios_arq','rsE3'),{id:'rsE3',json:'{"a":1}',enviado_por:'rsap@x.com',rodada:1});
       b.update(doc(ra,'rdo_assin','reFis000000000000000000000'),RA(1,{}));b.update(doc(ra,'rdo_assin','reEng000000000000000000000'),RA(1,{}));return assertSucceeds(b.commit())});
-    await t('Mesmo link: depois do reenvio o link é assinado de novo',()=>assertSucceeds(updateDoc(doc(env.unauthenticatedContext().firestore(),'rdo_assin','reEng000000000000000000000'),{status:'assinado',assinado_nome:'Eng Novo',assinado_em:3,assinatura:'data:image/png;base64,BB'})));}
+    await t('Mesmo link: depois do reenvio o link é assinado de novo',()=>assertSucceeds(updateDoc(doc(ctx('s-eng','eng@obra.com'),'rdo_assin','reEng000000000000000000000'),{status:'assinado',assinado_nome:'Eng Novo',assinado_em:3,assinatura:'data:image/png;base64,BB',assinado_email:'eng@obra.com',assinado_uid:'s-eng',assinado_srv:serverTimestamp()})));}
   await t('Reenvio: não reenvia de novo sem nova devolução',()=>assertFails(setDoc(doc(ra,'rdo_envios','rsE1'),N('rsE1',{rodada:2,devTok:'rsTokFis0000000000000000000'}))));}
 await env.cleanup();
 const ok=results.filter(r=>r[0]==='OK').length;
