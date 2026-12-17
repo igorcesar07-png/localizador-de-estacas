@@ -6169,11 +6169,11 @@ const PROD=(function(){
     const T=(t,x,yy,o={})=>{doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.s||9);doc.setTextColor(...(o.c||[20,20,20]));doc.text(String(t),x,yy,{align:o.a||'left',maxWidth:o.w})};
     const head=()=>{doc.setFillColor(200,16,26);doc.rect(0,0,W,3,'F');T('Relatório fotográfico · RDO',M,M+3,{b:true,s:13});T(sub,M,M+8,{s:9,c:[90,90,90]});T(`Página ${pg}`,W-M,M+3,{a:'right',s:8,c:[120,120,120]});y=M+14};
     const need=h=>{if(y+h>H-M){doc.addPage();pg++;head()}};head();
-    // foto reduzida para o PDF (mais leve e mais rápido); a original fica no banco/Storage
-    const img=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>{try{const k=Math.min(1,1000/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));
-      c.getContext('2d').drawImage(i,0,0,c.width,c.height);r({src:c.toDataURL('image/jpeg',0.6),w:c.width,h:c.height})}catch(e){r({src,w:i.naturalWidth,h:i.naturalHeight})}};i.onerror=()=>r(null);i.src=src});
+    // foto reduzida para o PDF: 1200 px e JPEG 0,72 (nítida no quadro de 9 cm sem pesar demais); a original fica no banco/Storage
+    const img=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>{try{const k=Math.min(1,1200/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));
+      c.getContext('2d').drawImage(i,0,0,c.width,c.height);r({src:c.toDataURL('image/jpeg',0.72),w:c.width,h:c.height})}catch(e){r({src,w:i.naturalWidth,h:i.naturalHeight})}};i.onerror=()=>r(null);i.src=src});
     let done=0;const total=items.reduce((a,it)=>a+fotos.filter(x=>x.seg===String(it.id)).length+((it.rmpc&&it.rmpc.fotos)?(it.rmpc.fotos.patologia||[]).length+(it.rmpc.fotos.espessura||[]).length:0),0);
-    const big0=async(load,th)=>{let s=null;try{s=await load()}catch(e){}const r=await img(s||th);done++;if(!quiet)toast(`Montando o relatório: foto ${done} de ${total}…`,8000);return r};
+    let mini=0;const big0=async(load,th)=>{let s=null;try{s=await load()}catch(e){}if(!s&&th)mini++;const r=await img(s||th);done++;if(!quiet)toast(`Montando o relatório: foto ${done} de ${total}…`,8000);return r};
     // baixa as fotos de 4 em 4 antes de desenhar (o desenho segue a ordem)
     const Q=[];let act=0;const slot=()=>new Promise(r=>{if(act<4){act++;r()}else Q.push(r)}),free=()=>{const n=Q.shift();if(n)n();else act--};
     const big=(load,th)=>slot().then(()=>big0(load,th)).finally(free);
@@ -6189,7 +6189,7 @@ const PROD=(function(){
           row.forEach((im,j)=>{const x=M+j*(cw+GAP);if(im){const w=Math.min(cw,hs[j]*im.w/im.h);try{doc.addImage(im.src,'JPEG',x+(cw-w)/2,y,w,hs[j])}catch(e){}}else{doc.setDrawColor(200);doc.rect(x,y,cw,20);T('foto indisponível',x+cw/2,y+11,{a:'center',s:8,c:[150,150,150]})}
             T(L[i+j].cap,x,y+hs[j]+4,{s:7.4,c:[70,70,70],w:cw})});y+=rh+2}}
       y+=3}
-    return {doc,n:done}}
+    return {doc,n:done,mini}}
   // RDO e relatório fotográfico: no celular, compartilha o PDF com uma legenda curta (sem o endereço blob: que o WhatsApp mostrava)
   window.__pdfOut=async(doc,name,texto)=>{const blob=doc.output('blob'),file=new File([blob],name,{type:'application/pdf'});
     if(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:texto});return}catch(e){if(e&&e.name==='AbortError')return}}
@@ -6199,8 +6199,8 @@ const PROD=(function(){
     const drn=isDrn(),items=drn?(CM.drn||[]):CM.fres;if(!items.length){toast('Sem segmentos no RDO.',4000);return}
     const L=items.map((it,k)=>({id:it.id,rmpc:!drn?it.rmpc:null,info:drn?[`Dreno ${k+1} · ${DRN_NOME[it.tipo]||''} (prof. ${fmt(dnProf(it),2)} m)`,`Estaca ${it.start} a ${dnFim(it)} · ${it.direction} · ${fmt(+it.length||0,2)} m · ${(it.sai||[]).length} saída(s)`,`Serial: ${it.serial||'—'}${it.obs?' · Obs.: '+it.obs:''}`]
         :[`Pano ${k+1} · ${it.solucao||'—'}${it.classe?' · '+it.classe:''}`,`Estaca ${cmXI(it)} a ${cmXF(it)} · ${it.direction} · ${LANE_N[it.lane]||''}`,`${fmt(it.length||0,2)} m × ${fmt(it.width||0,2)} m × ${fmt((it.thickness||0)*100,1)} cm · ${fmt(mas(it),2)} t · Serial: ${serOf(it)||'—'}`,...(it.rmp?[rmpTx(it)]:[]),...(CM.rdo&&CM.rdo[it.id]&&CM.rdo[it.id].obs?['Obs.: '+CM.rdo[it.id].obs]:[])]}));
-    const {doc}=await fotoPdfBuild({sub:`${CM.job==='BR373'?'BR-373 · Bloco 04':'BR-277 · Blocos 02 e 03'} · ${brD(CM.date)} · ${EQ_CURTO(CM.equipe||'')}`,items:L,fotos:phAll()});
-    await window.__pdfOut(doc,`Relatorio-fotografico_${CM.date}_${rdSlug(EQ_CURTO(CM.equipe||''))}.pdf`,window.__pdfLeg('RF',CM.date,EQ_CURTO(CM.equipe||'')));toast('Relatório fotográfico gerado.',4000)}
+    const {doc,mini}=await fotoPdfBuild({sub:`${CM.job==='BR373'?'BR-373 · Bloco 04':'BR-277 · Blocos 02 e 03'} · ${brD(CM.date)} · ${EQ_CURTO(CM.equipe||'')}`,items:L,fotos:phAll()});
+    await window.__pdfOut(doc,`Relatorio-fotografico_${CM.date}_${rdSlug(EQ_CURTO(CM.equipe||''))}.pdf`,window.__pdfLeg('RF',CM.date,EQ_CURTO(CM.equipe||'')));toast(mini?`Relatório fotográfico gerado, mas ${mini} foto(s) saíram em miniatura: a foto grande não pôde ser baixada.`:'Relatório fotográfico gerado.',mini?8000:4000)}
   // campo digitado: salva e atualiza só saldo, indicadores e decisão (sem refazer a tela, para não perder o toque no próximo botão)
   function cmSoft(){cmStore();const root=$('cmRoot');if(!root)return;const tmp=document.createElement('div');tmp.innerHTML=cmAlert()+(CMTAB==='fres'?cmFresHtml():CMTAB==='rdo'?cmRdoHtml():cmAcoHtml());
     for(const sel of ['.cm-al','.cm-kpi','.cm-dec']){const a=[...root.querySelectorAll(sel)],b=[...tmp.querySelectorAll(sel)];a.forEach((el,i)=>{if(b[i]&&!el.contains(document.activeElement)){el.className=b[i].className;el.innerHTML=b[i].innerHTML}})}fxUpd()}
@@ -8491,7 +8491,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='16/12/2026 20:42';
+  const CUR_VER='16/12/2026 21:35';
   // versão publicada no servidor (null sem internet); atualizar = baixa a versão nova e recarrega o app
   async function verPub(){if(location.protocol!=='https:')return null;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);return m?m[1].trim():null}catch(e){return null}}
   async function atualizarApp(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='tiles277').map(k=>caches.delete(k)))}catch(e){}location.reload()}
