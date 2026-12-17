@@ -7684,9 +7684,12 @@ const PROD=(function(){
     const T=(t,x,yy,o={})=>{doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.s||9);doc.setTextColor(...(o.c||[20,20,20]));doc.text(String(t),x,yy,{align:o.a||'left',maxWidth:o.w})};
     const head=()=>{doc.setFillColor(200,16,26);doc.rect(0,0,W,3,'F');T('Relatório fotográfico · RDO',M,M+3,{b:true,s:13});T(sub,M,M+8,{s:9,c:[90,90,90]});T(`Página ${pg}`,W-M,M+3,{a:'right',s:8,c:[120,120,120]});y=M+14};
     const need=h=>{if(y+h>H-M){doc.addPage();pg++;head()}};head();
-    // foto reduzida para o PDF: 1200 px e JPEG 0,72 (nítida no quadro de 9 cm sem pesar demais); a original fica no banco/Storage
-    const img=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>{try{const k=Math.min(1,1200/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));
-      c.getContext('2d').drawImage(i,0,0,c.width,c.height);r({src:c.toDataURL('image/jpeg',0.72),w:c.width,h:c.height})}catch(e){r({src,w:i.naturalWidth,h:i.naturalHeight})}};i.onerror=()=>r(null);i.src=src});
+    // foto para o PDF: a JPEG gravada (até 1600 px) entra como está, sem recomprimir (cada nova compressão borrava a foto);
+    // só a maior que 1600 px ou a que não é JPEG é redesenhada, com suavização alta e JPEG 0,9
+    const img=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>{const w0=i.naturalWidth,h0=i.naturalHeight;
+      if(/^data:image\/jpe?g/i.test(src)&&Math.max(w0,h0)<=1600)return r({src,w:w0,h:h0});
+      try{const k=Math.min(1,1600/Math.max(w0,h0)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w0*k));c.height=Math.max(1,Math.round(h0*k));
+      const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);r({src:c.toDataURL('image/jpeg',0.9),w:c.width,h:c.height})}catch(e){r({src,w:w0,h:h0})}};i.onerror=()=>r(null);i.src=src});
     let done=0;const total=items.reduce((a,it)=>a+fotos.filter(x=>x.seg===String(it.id)).length+((it.rmpc&&it.rmpc.fotos)?(it.rmpc.fotos.patologia||[]).length+(it.rmpc.fotos.espessura||[]).length:0),0);
     let mini=0;const big0=async(load,th)=>{let s=null;try{s=await load()}catch(e){}if(!s&&th)mini++;const r=await img(s||th);done++;if(!quiet)toast(`Montando o relatório: foto ${done} de ${total}…`,8000);return r};
     // baixa as fotos de 4 em 4 antes de desenhar (o desenho segue a ordem)

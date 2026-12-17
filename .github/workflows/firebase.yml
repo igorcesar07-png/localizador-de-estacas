@@ -64,4 +64,11 @@ jobs:
           npx firebase deploy --only hosting,firestore:rules --project "$PJ" --non-interactive
           # regras do Cloud Storage: só depois que o Storage for ativado no console (sem ele, só avisa)
           npx firebase deploy --only storage --project "$PJ" --non-interactive || echo "::warning::Regras do Cloud Storage não publicadas (Storage ainda não ativado no console?)"
+          # CORS do bucket (storage.cors.json): sem ele o app não consegue ler as fotos do Storage para o PDF
+          # e o relatório fotográfico sai com a miniatura de 420 px no lugar da foto
+          if gcloud auth activate-service-account --key-file="$RUNNER_TEMP/sa.json" --quiet; then
+            OKC=""; for B in "$PJ.firebasestorage.app" "$PJ.appspot.com"; do
+              if gcloud storage buckets update "gs://$B" --cors-file=storage.cors.json --project "$PJ" --quiet; then OKC=1; echo "CORS aplicado em gs://$B"; break; fi; done
+            [ -n "$OKC" ] || echo "::warning::CORS do Storage não aplicado (a conta de serviço precisa do papel Storage Admin)"
+          else echo "::warning::gcloud indisponível: CORS do Storage não aplicado"; fi
           echo "### Publicado em https://$PJ.web.app" >> $GITHUB_STEP_SUMMARY
