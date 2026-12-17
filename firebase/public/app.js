@@ -6555,11 +6555,12 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     if(ja){if(ja.excl){toast(`Este ticket (${placaFmt(c.placa)} · ${fmt(c.peso,2)} t) foi lançado e excluído. Para usar de novo, toque em Restaurar no histórico de excluídos.`,7000)}else{toast(`Este ticket já está lançado: ${placaFmt(c.placa)} · ${fmt(c.peso,2)} t. Ele não é contado duas vezes.`,6000);aplDlg(ja,'ver')}return false}
     const alvo=APL_ALVO;APL_ALVO=null;aplDlg({...c,panos:alvo?aplPre(alvo,c):[],hist:[]},'novo');return true}
   // caminhão lançado a partir do pano (＋ Caminhão neste pano): o pano já vem escolhido, com os metros estimados pela massa do ticket
-  // (t ÷ largura ÷ espessura ÷ densidade), limitados ao saldo do pano; a sobra vai para o próximo pano com saldo (APL_SOBRA_AUTO), e o apontador ajusta.
-  let APL_ALVO=null;const APL_SOBRA_AUTO=true;
+  // (t ÷ largura ÷ espessura ÷ densidade). Igor (17/12): o apontador escolhe onde vai a sobra; se passar do saldo, o diálogo mostra o aviso e oferece
+  // "Usar o saldo" e "Dividir" (ele escolhe o pano e os metros). Com APL_SOBRA_AUTO=true o app limitaria ao saldo e poria a sobra no próximo pano sozinho.
+  let APL_ALVO=null;const APL_SOBRA_AUTO=false;
   function aplUlt(k){const V=vivas(),M=pnPos(k,V);let u=null;for(const c of V)(c.panos||[]).forEach((x,j)=>{const ps=M.get(c.id+'|'+j);if(ps&&(!u||ps.b>u.b))u={b:ps.b,fim:hFim(c,x)}});return u}
   function aplPre(k,c){const p=pnInfo(k);if(!p)return [];const d=+CM.density||0,sd=r1(p.len-pnUsado(k)),est=p.w&&p.esp&&d&&+c.peso>0?r1(+c.peso/(p.w*p.esp*d)):null,u=aplUlt(k);
-    const L=[{seg:p.k,m:est==null?'':Math.max(0,Math.min(est,sd)),ini:u&&u.fim||'',fim:''}];
+    const L=[{seg:p.k,m:est==null?'':APL_SOBRA_AUTO?Math.max(0,Math.min(est,sd)):est,ini:u&&u.fim||'',fim:''}];
     if(APL_SOBRA_AUTO&&est!=null&&est>sd+0.05&&sd>0.05){const PN=aplPanos(),i=PN.findIndex(q=>q.k===p.k);for(const q of PN.slice(i+1)){const s2=r1(q.len-pnUsado(q.k));if(s2>0.05){L.push({seg:q.k,m:Math.min(r1(est-sd),s2),ini:'',fim:''});break}}}
     if(sd<=0.05)toast('Este pano já está fechado (sem saldo). Confira o pano antes de lançar.',6000);return L}
   // escolha de como lançar o caminhão no pano: os mesmos jeitos de ler o ticket, ou um caminhão já lançado (dividido entre dois panos)
@@ -8521,7 +8522,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='16/12/2026 21:44';
+  const CUR_VER='16/12/2026 21:45';
   // versão publicada no servidor (null sem internet); atualizar = baixa a versão nova e recarrega o app
   async function verPub(){if(location.protocol!=='https:')return null;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);return m?m[1].trim():null}catch(e){return null}}
   async function atualizarApp(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='tiles277').map(k=>caches.delete(k)))}catch(e){}location.reload()}
