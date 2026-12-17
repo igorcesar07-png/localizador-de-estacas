@@ -7904,7 +7904,7 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
     if($('rmCorteX'))$('rmCorteX').onclick=()=>{if(confirm('Remover a data de corte? Todos os RMPs voltam ao controle de pendências.'))sv('')}}
   const rmAssSt=c=>{const a=rmAss(c);if(!c||!c.arq||!c.arq.env)return 'Sem envio';if(a.sol&&a.sol.status==='devolvido'||a.fis&&a.fis.status==='devolvido')return 'Devolvido';return rmAssOk(c)?'Assinado':'Aguardando'};
   const rmMailSt=c=>c&&c.email&&c.email.st==='enviado'?'Enviado':c&&c.email&&c.email.st==='erro'?'Erro':'Não enviado';
-  function rmRender(){const root=$('rmRoot');if(!root||Router.cur()!=='rmp')return;const all=rmpList();rmCorteUi();rmMailUi();
+  function rmRender(){const root=$('rmRoot');if(!root||Router.cur()!=='rmp')return;const all=rmpList();rmCorteUi();rmMailUi();rmZeqRender();rmZescRender();
     // por contrato: Blocos 02 e 03 (BR-277, contrato 430) juntos; Bloco 04 (BR-373, contrato 470)
     const by=k=>all.filter(r=>k==='B4'?r.k==='B4':r.k!=='B4');
     $('rmCards').innerHTML=[['Todos',all],['Blocos 02 e 03 · contrato 430',by('B23')],['Bloco 04 · contrato 470',by('B4')]].map(([t,l])=>{const ok=l.filter(rmpOk).length,pe=l.filter(rmpPendR).length,pc=l.length-ok-pe;const f={};for(const r of l)if(rmpPendR(r))for(const x of rmpFalta(r))f[x]=(f[x]||0)+1;
@@ -8183,17 +8183,53 @@ function cmFresHtml(){cmRmp();const T=tot(CM.fres),Tx=T;const np=0;
   function rmTxtDados(r,c){const a=c.arq||{},A=rmAss(c);return [`Registro de Modificação de Projeto ${a.numero||'(sem número)'}`,`Contrato: ${ctOf(r).c}`,`Obra: ${rodBlk(r)}`,`Data da execução: ${brD(r.data)}`,`Estacas: ${a.estIni||val(r,'ini')} a ${a.estFim||val(r,'fim')} · ${a.pista||val(r,'pista')} · ${a.faixa||val(r,'faixa')}`,
     `Tipo: ${(c.tipos||[]).map(t=>RTIPO[t]||t).join(', ')}`,`Patologia: ${(c.patologias||[]).join(', ')}`,`Projeto: ${solProj(r)} → Executado: ${solExec(r)}`,`O que mudou: ${rmpTxt(r)}`,`Comprimento ${n2(a.comp,2)} m · largura ${n2(a.larg,2)} m · espessura ${n2(a.esp,1)} cm`,
     `Motivação: ${a.motivacao||''}`,`Solicitante: ${A.sol&&A.sol.status==='assinado'?A.sol.assinado_nome+' (assinado em '+dt(A.sol.assinado_em)+')':a.sol||''}`,`Fiscal: ${A.fis&&A.fis.status==='assinado'?A.fis.assinado_nome+' (assinado em '+dt(A.fis.assinado_em)+')':a.fiscal||''}`,`Equipe: ${eqOf(r)}`].join('\r\n')}
-  // exportação em ZIP: semana → dia → RMP (ou dia → RMP), com os arquivos renomeados
+  // equipes para a exportação: as que têm RMP; as marcações ficam enquanto a página está aberta
+  const RMZEQ=new Map();const eqZ=r=>{const e=eqOf(r);return !e||e==='—'?'Sem equipe':e};
+  function rmZeqRender(force){const el=$('rmZeq');if(!el)return;const t=[...new Set(rmpList().map(r=>eqZ(r)))].sort((a,b)=>a.localeCompare(b,'pt'));
+    if(!t.length){el.innerHTML='<span class="pd-note">Nenhuma equipe com RMP ainda.</span>';el.dataset.k='';return}
+    const k=t.join('|');for(const q of t)if(!RMZEQ.has(q))RMZEQ.set(q,true);if(el.dataset.k===k&&!force)return;el.dataset.k=k;
+    el.innerHTML=t.map((q,i)=>`<label><input type="checkbox" data-q="${i}"${RMZEQ.get(q)?' checked':''}> ${esc(q)}</label>`).join('');
+    el.querySelectorAll('input').forEach(c=>c.onchange=()=>RMZEQ.set(t[+c.dataset.q],c.checked))}
+  function rmZeqSel(){rmZeqRender();return new Set([...RMZEQ].filter(([q,v])=>v).map(([q])=>q))}
+  // RMPs do período (equipes marcadas, só concluídos se marcado), em ordem de dia, equipe e estaca
+  function rmZbase(){const de=$('rmZde').value,ate=$('rmZate').value,so=$('rmZok').checked,EQS=rmZeqSel();if(!de||!ate||ate<de)return [];
+    return rmpList().filter(r=>r.data>=de&&r.data<=ate&&(!so||rmpOk(r))&&EQS.has(eqZ(r))).sort((a,b)=>String(a.data).localeCompare(String(b.data))||eqZ(a).localeCompare(eqZ(b))||(a.kmIni||0)-(b.kmIni||0))}
+  // escolha por dia ou um a um (as marcações ficam enquanto a página está aberta)
+  const RMZSEL=new Set(),wdZ=d=>new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','');
+  function rmZescRender(){const F=$('rmZescF');if(!F)return;const on=$('rmZqual').value==='esc';F.hidden=!on;if(!on)return;const el=$('rmZesc'),l=rmZbase(),sc=el.scrollTop;
+    if(!l.length){el.innerHTML='<span class="pd-note">Nenhum RMP no período e nas equipes marcadas.</span>';return}
+    const dias=new Map();for(const r of l){if(!dias.has(r.data))dias.set(r.data,[]);dias.get(r.data).push(r)}
+    el.innerHTML=[...dias].map(([d,rs])=>{const all=rs.every(r=>RMZSEL.has(r.id)),some=rs.some(r=>RMZSEL.has(r.id));
+      return `<label class="zd"><input type="checkbox" data-dia="${d}"${all?' checked':''}${!all&&some?' data-ind="1"':''}> ${brD(d)} (${wdZ(d)})<small>&nbsp;· ${rs.length} RMP${rs.length>1?'s':''}</small></label>`+
+        rs.map(r=>{const c=RMPC.get(RK(r.id))||{},a=c.arq||{};return `<label class="zr"><input type="checkbox" data-id="${esc(r.id)}"${RMZSEL.has(r.id)?' checked':''}> <b>${esc(a.numero||'RMP sem número')}</b>&nbsp;${esc(val(r,'ini'))} a ${esc(val(r,'fim'))} · ${esc(val(r,'pista'))} ${esc(val(r,'faixa'))}<small>&nbsp;· ${esc(eqZ(r))}${rmpOk(r)?' · concluído':' · pendente'}</small></label>`}).join('')}).join('');
+    el.querySelectorAll('input[data-ind]').forEach(c=>c.indeterminate=true);
+    el.querySelectorAll('input[data-dia]').forEach(c=>c.onchange=()=>{for(const r of dias.get(c.dataset.dia))c.checked?RMZSEL.add(r.id):RMZSEL.delete(r.id);rmZescRender()});
+    el.querySelectorAll('input[data-id]').forEach(c=>c.onchange=()=>{c.checked?RMZSEL.add(c.dataset.id):RMZSEL.delete(c.dataset.id);rmZescRender()});
+    el.scrollTop=sc}
+  // exportação em ZIP: equipe → dia → RMP (padrão), semana → dia → RMP ou dia → RMP, com os arquivos renomeados
   async function rmZip(){const m=$('rmZmsg'),de=$('rmZde').value,ate=$('rmZate').value,mod=$('rmZmod').value,so=$('rmZok').checked;
     if(!de||!ate||ate<de){m.textContent='Escolha o período (de / até).';return}
-    const l=rmpList().filter(r=>r.data>=de&&r.data<=ate&&(!so||rmpOk(r))).sort((a,b)=>String(a.data).localeCompare(String(b.data))||(a.kmIni||0)-(b.kmIni||0));
-    if(!l.length){m.textContent=`Nenhum RMP${so?' concluído':''} entre ${brD(de)} e ${brD(ate)}.`;return}
+    if(!rmZeqSel().size){m.textContent='Marque pelo menos uma equipe.';return}
+    const esc0=$('rmZqual').value==='esc',soPdf=$('rmZcont').value==='pdf',l=rmZbase().filter(r=>!esc0||RMZSEL.has(r.id));
+    if(esc0&&!l.length){m.textContent='Marque os RMPs (ou um dia inteiro) na lista.';return}
+    if(!l.length){m.textContent=`Nenhum RMP${so?' concluído':''} entre ${brD(de)} e ${brD(ate)} nas equipes marcadas.`;return}
     try{$('rmZip').disabled=true;await loadS('lib/jszip.min.js',()=>!!window.JSZip);const Z=new window.JSZip(),root=Z.folder(`RMPs_${de}_a_${ate}`);
       const wk=d=>{const x=new Date(d+'T12:00:00'),dw=(x.getDay()+6)%7,s=new Date(x);s.setDate(x.getDate()-dw);const e=new Date(s);e.setDate(s.getDate()+6);const f=y=>`${y.getFullYear()}-${String(y.getMonth()+1).padStart(2,'0')}-${String(y.getDate()).padStart(2,'0')}`;return `Semana_${f(s)}_a_${f(e)}`};
-      let n=0;for(const r of l){m.textContent=`Montando ${++n} de ${l.length}…`;const c=RMPC.get(RK(r.id))||{};const f=(mod==='semana'?root.folder(wk(r.data)):root).folder(r.data).folder(rmNome(r,c));
-        for(const x of await rmArquivos(r,c))f.file(x.nome,x.b64,{base64:true});f.file(rmNome(r,c)+'_dados.txt',rmTxtDados(r,c))}
-      m.textContent='Compactando…';const blob=await Z.generateAsync({type:'blob'});const u=URL.createObjectURL(blob),el=document.createElement('a');el.href=u;el.download=`RMPs_${de}_a_${ate}.zip`;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
-      m.textContent=`${l.length} RMP(s) no ZIP (${mod==='semana'?'semana › dia › RMP':'dia › RMP'}).`}
+      // 17/12/2026: equipe (se houver mais de uma) › dia › RMP, com o PDF solto e as pastas de fotos da patologia e da linha
+      const pn=t=>String(t||'').replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim()||'Sem nome',eqs=new Set(l.map(r=>eqZ(r)));
+      let n=0;for(const r of l){m.textContent=`Montando ${++n} de ${l.length}…`;const c=RMPC.get(RK(r.id))||{},nm=rmNome(r,c);
+        // só os PDFs: soltos na pasta do dia (o mesmo PDF do botão PDF, com as assinaturas)
+        if(soPdf){const f=(mod==='equipe'&&eqs.size>1?root.folder(pn(eqZ(r))):mod==='semana'?root.folder(wk(r.data)):root).folder(r.data);
+          f.file(nm+'.pdf',b64Of((await rmpPdf(r,c,rmAss(c),{})).output('datauristring')),{base64:true});continue}
+        if(mod==='equipe'){const f=(eqs.size>1?root.folder(pn(eqZ(r))):root).folder(r.data).folder(pn(nm));
+          f.file(nm+'.pdf',b64Of((await rmpPdf(r,c,rmAss(c),{})).output('datauristring')),{base64:true});
+          for(const [k,pa,lab] of [['patologia','Fotos das patologias','foto_patologia'],['espessura','Fotos da linha','foto_linha']]){const fp=f.folder(pa);let i=0;
+            for(const id of ((c.fotos||{})[k]||[])){let x=await rmMedia(id);if(!x&&c.th&&c.th[id])x={data:c.th[id]};if(x)fp.file(`${nm}_${lab}_${++i}.jpg`,b64Of(x.data),{base64:true})}}
+          continue}
+        const f=(mod==='semana'?root.folder(wk(r.data)):root).folder(r.data).folder(nm);
+        for(const x of await rmArquivos(r,c))f.file(x.nome,x.b64,{base64:true});f.file(nm+'_dados.txt',rmTxtDados(r,c))}
+      m.textContent='Compactando…';const blob=await Z.generateAsync({type:'blob'});const u=URL.createObjectURL(blob),el=document.createElement('a');el.href=u;el.download=(de===ate?`RMPs_${de}`:`RMPs_${de}_a_${ate}`)+(soPdf?'_PDFs':'')+'.zip';document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+      m.textContent=`${l.length} RMP(s) de ${eqs.size} equipe(s) no ZIP${soPdf?', só os PDFs':''} (${mod==='equipe'?(eqs.size>1?'equipe › dia › RMP':'dia › RMP')+', com as pastas de fotos':mod==='semana'?'semana › dia › RMP':'dia › RMP'}).`}
     catch(x){m.textContent='Não foi possível montar o ZIP: '+(x.message||x)}finally{$('rmZip').disabled=false}}
   // e-mail pelo script do Gmail do administrador (Google Apps Script); automático quando o RMP fica concluído e assinado
   async function rmMailLoad(){if(!window.RmpDB||!window.RmpDB.mailCfg)return;RMMAIL=await window.RmpDB.mailCfg();rmMailUi();rmAuto();rdMailWatch();rdMailAuto()}
@@ -8391,7 +8427,8 @@ function doGet(){return ContentService.createTextOutput('Envio de RMP ativo.')}`
     $('rmList').addEventListener('change',e=>{const t=e.target.closest('[data-rcf]');if(!t||t.tagName!=='SELECT')return;RCF.f[t.dataset.rcf]=t.value;saveRCF();rmRender()});
     let rq;$('rmList').addEventListener('input',e=>{const t=e.target.closest('input[data-rcf]');if(!t)return;clearTimeout(rq);rq=setTimeout(()=>{RCF.f[t.dataset.rcf]=t.value;saveRCF();const k=t.dataset.rcf,pos=t.selectionStart;rmRender();const n=$('rmList').querySelector(`input[data-rcf="${k}"]`);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}},350)});$('rmXls').onclick=rmXls;
     {const t=new Date(),f=y=>`${y.getFullYear()}-${String(y.getMonth()+1).padStart(2,'0')}-${String(y.getDate()).padStart(2,'0')}`,s0=new Date(t);s0.setDate(t.getDate()-((t.getDay()+6)%7));if(!$('rmZde').value)$('rmZde').value=f(s0);if(!$('rmZate').value)$('rmZate').value=f(t)}
-    $('rmZip').onclick=rmZip;$('rmZmail').onclick=async()=>{const de=$('rmZde').value,ate=$('rmZate').value,m=$('rmZmsg');if(!de||!ate||ate<de){m.textContent='Escolha o período (de / até).';return}
+    $('rmZip').onclick=rmZip;for(const k of ['rmZqual','rmZde','rmZate','rmZok'])$(k).addEventListener('change',rmZescRender);$('rmZeq').addEventListener('change',rmZescRender);
+    $('rmZescT').onclick=()=>{const l=rmZbase(),on=l.some(r=>!RMZSEL.has(r.id));for(const r of l)on?RMZSEL.add(r.id):RMZSEL.delete(r.id);$('rmZescT').textContent=on?'Desmarcar todos':'Marcar todos';rmZescRender()};$('rmZeqT').onclick=()=>{rmZeqRender();const on=[...RMZEQ.values()].some(v=>!v);for(const q of RMZEQ.keys())RMZEQ.set(q,on);rmZeqRender(true);$('rmZeqT').textContent=on?'Desmarcar todas':'Marcar todas'};$('rmZmail').onclick=async()=>{const de=$('rmZde').value,ate=$('rmZate').value,m=$('rmZmsg');if(!de||!ate||ate<de){m.textContent='Escolha o período (de / até).';return}
       const l=rmpList().filter(r=>r.data>=de&&r.data<=ate&&rmpOk(r)&&((RMPC.get(RK(r.id))||{}).email||{}).st!=='enviado');if(!l.length){m.textContent='Nenhum RMP concluído e ainda não enviado no período.';return}
       if(!confirm(`Enviar por e-mail ${l.length} RMP(s) concluído(s) do período (um e-mail por RMP)?`))return;let ok=0,er=[];for(const r of l){m.textContent=`Enviando ${ok+er.length+1} de ${l.length}…`;try{await rmMail(r,false);ok++}catch(x){er.push(x.message||x)}}
       m.textContent=`${ok} e-mail(s) enviado(s)${er.length?`; ${er.length} com erro (${er[0]})`:''}.`};
@@ -8522,7 +8559,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='16/12/2026 21:45';
+  const CUR_VER='17/12/2026 13:37';
   // versão publicada no servidor (null sem internet); atualizar = baixa a versão nova e recarrega o app
   async function verPub(){if(location.protocol!=='https:')return null;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);return m?m[1].trim():null}catch(e){return null}}
   async function atualizarApp(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='tiles277').map(k=>caches.delete(k)))}catch(e){}location.reload()}

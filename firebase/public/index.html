@@ -2064,7 +2064,7 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
     </div></section>
     <p class="nnone" id="navNone" hidden>Nenhuma página encontrada.</p>
   </div>
-  <div class="dfoot">Versão 16/12/2026 21:45 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
+  <div class="dfoot">Versão 17/12/2026 13:37 · 6.961 estacas de 20 m, de 164+700 a 303+800. Fonte: R08 Unifilar de Soluções e KMZ de estacas.</div>
 </nav>
 <template id="menuIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></template>
 
@@ -2541,10 +2541,15 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
       <div class="pd-acts"><button type="button" class="pd-b pri" id="rmXls">Relatório de pendências (Excel)</button><button type="button" class="pd-b" id="rmTxt">Copiar resumo para enviar</button><button type="button" class="pd-b" id="rmClr">Limpar filtros</button><span class="pd-note" id="rmMsg" aria-live="polite"></span></div>
       <div class="tscroll" id="rmList"></div></div>
     <div class="card pd-c"><h2>Exportar e enviar RMPs</h2>
-      <p class="pd-note"><b>ZIP</b>: uma pasta por semana, dentro dela uma por dia e, em cada dia, uma por RMP com o PDF (modelo Via Araucária, com as assinaturas), as fotos renomeadas e um resumo em texto. <b>E-mail</b>: um e-mail por RMP para a Via Araucária, com o PDF e as fotos anexados.</p>
+      <p class="pd-note"><b>ZIP</b> (padrão): uma pasta por equipe (quando houver mais de uma), dentro dela uma por dia e, em cada dia, uma por RMP com o PDF (modelo Via Araucária, com as assinaturas) solto e duas pastas: fotos das patologias e fotos da linha. Também dá para montar por semana › dia › RMP. <b>E-mail</b>: um e-mail por RMP para a Via Araucária, com o PDF e as fotos anexados.</p>
       <div class="pd-fl"><div class="fld"><label for="rmZde">De</label><input id="rmZde" type="date"></div><div class="fld"><label for="rmZate">Até</label><input id="rmZate" type="date"></div>
-        <div class="fld"><label for="rmZmod">Pastas</label><select id="rmZmod"><option value="semana">Semana › dia › RMP</option><option value="dia">Dia › RMP</option></select></div>
+        <div class="fld"><label for="rmZmod">Pastas</label><select id="rmZmod"><option value="equipe">Equipe › dia › RMP (PDF + pastas de fotos)</option><option value="semana">Semana › dia › RMP</option><option value="dia">Dia › RMP</option></select></div>
         <label class="rm-ck"><input type="checkbox" id="rmZok" checked> Só RMPs concluídos</label></div>
+      <style>.rm-zeq{border:1px solid var(--line,#ddd);border-radius:10px;padding:6px 10px 8px;margin:8px 0}.rm-zeq legend{font-size:13px;font-weight:700;padding:0 4px;display:flex;gap:8px;align-items:center}.rm-zeq legend .pd-b{padding:3px 10px;font-size:12px;min-height:0}.rm-zeql{display:flex;flex-wrap:wrap;gap:4px 14px}.rm-zeql label{display:flex;gap:6px;align-items:center;font-size:14px;min-height:32px}.rm-zesc{max-height:360px;overflow:auto}.rm-zesc .zd{display:flex;gap:6px;align-items:center;font-weight:700;font-size:14px;min-height:34px;border-top:1px solid var(--line,#ddd);margin-top:4px;padding-top:4px}.rm-zesc .zd:first-child{border-top:0}.rm-zesc .zr{display:flex;gap:6px;align-items:center;font-size:13px;min-height:32px;padding-left:22px}.rm-zesc small{color:var(--muted,#666)}</style>
+      <fieldset class="rm-zeq"><legend>Equipes <button type="button" class="pd-b" id="rmZeqT">Desmarcar todas</button></legend><div id="rmZeq" class="rm-zeql"><span class="pd-note">As equipes aparecem quando os RMPs carregam.</span></div></fieldset>
+      <div class="pd-fl"><div class="fld"><label for="rmZqual">Quais RMPs</label><select id="rmZqual"><option value="todos">Todos do período</option><option value="esc">Escolher (por dia ou um a um)</option></select></div>
+        <div class="fld"><label for="rmZcont">Conteúdo</label><select id="rmZcont"><option value="tudo">PDF + fotos</option><option value="pdf">Só os PDFs (assinados)</option></select></div></div>
+      <fieldset class="rm-zeq" id="rmZescF" hidden><legend>RMPs do período <button type="button" class="pd-b" id="rmZescT">Marcar todos</button></legend><div id="rmZesc" class="rm-zesc"></div></fieldset>
       <div class="pd-acts"><button type="button" class="pd-b pri" id="rmZip">Baixar ZIP do período</button><button type="button" class="pd-b" id="rmZmail">Enviar por e-mail os concluídos do período</button><span class="pd-note" id="rmZmsg" aria-live="polite"></span></div>
       <div id="rmMail"></div></div>
   </div></div>
@@ -2926,10 +2931,10 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
 
 <script src="lib/leaflet.js"></script>
 <script src="lib/leaflet-rotate-src.js"></script>
-<script>window.APP_BUILD="20261217004535";</script>
-<script src="native.js?v=20261217004535"></script>
-<script src="firebase-config.js?v=20261217004535"></script>
-<script src="auth.js?v=20261217004535"></script>
+<script>window.APP_BUILD="20261217163746";</script>
+<script src="native.js?v=20261217163746"></script>
+<script src="firebase-config.js?v=20261217163746"></script>
+<script src="auth.js?v=20261217163746"></script>
 
 </body>
 </html>
