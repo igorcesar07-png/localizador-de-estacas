@@ -68,10 +68,6 @@ service cloud.firestore {
       return d.id == id && d.id is string && d.id.size() <= 80 && d.seg is string && d.fotos is map && d.patologias is list && d.patologias.size() <= 10
           && d.atualizado_por == request.auth.token.email && d.atualizado_em is int;
     }
-    // página de assinaturas: login com e-mail confirmado (Google ou e-mail e senha); a pessoa é a do e-mail do cadastro de responsáveis
-    function emailOk() { return request.auth != null && request.auth.token.email is string && request.auth.token.email_verified == true; }
-    function meuEmail() { return request.auth.token.email.lower(); }
-    function donoPes(id) { return emailOk() && id is string && id.size() >= 24 && get(/databases/$(database)/documents/assinantes/$(id)).data.get('email', '') == meuEmail(); }
     function rdoRead() { return isAdmin() || (hasMe() && me().active == true && (canView(permsOf(me()), 'rdo') || canView(permsOf(me()), 'producao'))); }
     function pesOk(d) {
       return d.nome is string && d.nome.size() > 1 && d.nome.size() <= 120 && d.funcao is string && d.funcao.size() <= 80
@@ -398,30 +394,26 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
     // Assinatura do RDO por link: cada responsável (engenheiro, encarregado, fiscal) recebe um token aleatório (id do documento).
-    // Abrir o link exige login com e-mail confirmado; só assina (ou devolve) a pessoa cadastrada no documento, entrando com o e-mail
-    // do cadastro dela; uma única vez; encarregado e fiscal só depois do engenheiro. A lista completa só é lida por quem vê o RDO no app.
+    // Quem tem o link lê o seu documento e assina uma única vez, sem login; encarregado e fiscal só depois do engenheiro.
+    // A lista completa só é lida por quem vê o RDO no app.
     match /rdo_assin/{tok} {
-      allow get: if rdoRead() || rmpRead() || emailOk();
+      allow get: if true;
       allow list: if rdoRead() || rmpRead();
       // RDO (engenheiro, encarregado, fiscal) ou RMP (solicitante e fiscal), por quem envia RDO ou registra RMP
       allow create: if (canDo('rdo', 'create') || canDo('rmp', 'create')) && request.resource.data.status == 'pendente' && request.resource.data.tok == tok
                     && request.resource.data.papel in ['eng', 'enc', 'fis', 'sol'] && request.resource.data.envio is string && tok.size() >= 24;
       allow update: if resource.data.status == 'pendente' && request.resource.data.status == 'assinado'
-                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'assinado_nome', 'assinado_funcao', 'assinado_em', 'assinatura', 'ua', 'obs', 'assinado_email', 'assinado_uid', 'assinado_srv'])
-                    && request.resource.data.assinado_email == meuEmail() && request.resource.data.assinado_uid == request.auth.uid && request.resource.data.assinado_srv == request.time
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'assinado_nome', 'assinado_funcao', 'assinado_em', 'assinatura', 'ua', 'obs'])
                     && (request.resource.data.get('obs', '') is string && request.resource.data.get('obs', '').size() <= 600)
                     && request.resource.data.assinado_nome is string && request.resource.data.assinado_nome.size() > 1 && request.resource.data.assinado_nome.size() <= 120
                     && request.resource.data.assinatura is string && request.resource.data.assinatura.size() < 200000
                     && request.resource.data.assinatura.matches('data:image/png;base64,.+')
-                    && donoPes(resource.data.get('pessoa', ''))
                     && (resource.data.dep == null || get(/databases/$(database)/documents/rdo_assin/$(resource.data.dep)).data.status == 'assinado');
       // devolver para correção (em qualquer etapa liberada), com o motivo; uma única vez
       allow update: if resource.data.status == 'pendente' && request.resource.data.status == 'devolvido'
-                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'devolvido_nome', 'devolvido_funcao', 'devolvido_em', 'devolvido_motivo', 'ua', 'devolvido_email', 'devolvido_uid', 'devolvido_srv'])
-                    && request.resource.data.devolvido_email == meuEmail() && request.resource.data.devolvido_uid == request.auth.uid && request.resource.data.devolvido_srv == request.time
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'devolvido_nome', 'devolvido_funcao', 'devolvido_em', 'devolvido_motivo', 'ua'])
                     && request.resource.data.devolvido_nome is string && request.resource.data.devolvido_nome.size() > 1 && request.resource.data.devolvido_nome.size() <= 120
                     && request.resource.data.devolvido_motivo is string && request.resource.data.devolvido_motivo.size() >= 3 && request.resource.data.devolvido_motivo.size() <= 600
-                    && donoPes(resource.data.get('pessoa', ''))
                     && (resource.data.dep == null || get(/databases/$(database)/documents/rdo_assin/$(resource.data.dep)).data.status == 'assinado');
       // devolução do fiscal derruba as demais assinaturas do mesmo documento (RDO: engenheiro e encarregado; RMP: solicitante), na mesma gravação da devolução
       allow update: if resource.data.status in ['assinado', 'pendente'] && request.resource.data.status == 'anulado' && resource.data.papel != 'fis'
@@ -444,11 +436,10 @@ service cloud.firestore {
                     && request.resource.data.papel == resource.data.papel && request.resource.data.envio == resource.data.envio && request.resource.data.get('tok', '') == resource.data.get('tok', '')
                     && request.resource.data.reaberto_por == request.auth.token.email
                     && request.resource.data.hist is list && request.resource.data.hist.size() <= 16
-                    && !('assinatura' in request.resource.data) && !('assinado_em' in request.resource.data) && !('assinado_email' in request.resource.data) && !('devolvido_email' in request.resource.data) && !('devolvido_em' in request.resource.data) && !('anulado_em' in request.resource.data)
+                    && !('assinatura' in request.resource.data) && !('assinado_em' in request.resource.data) && !('devolvido_em' in request.resource.data) && !('anulado_em' in request.resource.data)
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'rodada', 'dep', 'pdf', 'resumo', 'nome', 'pessoa', 'grupo', 'hist', 'reaberto_em', 'reaberto_por',
                          'assinado_nome', 'assinado_funcao', 'assinado_em', 'assinatura', 'obs', 'ua', 'devolvido_nome', 'devolvido_funcao', 'devolvido_em', 'devolvido_motivo',
-                         'anulado_em', 'anulado_por_tok', 'anulado_motivo', 'cancelado_em', 'cancelado_por',
-                         'assinado_email', 'assinado_uid', 'assinado_srv', 'devolvido_email', 'devolvido_uid', 'devolvido_srv'])
+                         'anulado_em', 'anulado_por_tok', 'anulado_motivo', 'cancelado_em', 'cancelado_por'])
                     && request.resource.data.rodada == getAfter(/databases/$(database)/documents/rdo_envios/$(resource.data.envio)).data.rodada
                     && getAfter(/databases/$(database)/documents/rdo_envios/$(resource.data.envio)).data.rodada == get(/databases/$(database)/documents/rdo_envios/$(resource.data.envio)).data.get('rodada', 0) + 1;
       // quem valida RDO pode refazer (voltar para pendente) ou apagar junto com o RDO
@@ -460,19 +451,19 @@ service cloud.firestore {
     // da página de assinaturas. A pessoa, pelo próprio endereço, completa nome, função e assinatura padrão.
     // "docs" = tokens dos documentos enviados para ela assinar (RDO, RMP…): quem envia RDO só acrescenta.
     match /assinantes/{id} {
-      // a própria pessoa (login com o e-mail do cadastro) ou quem vê RDO/RMP no app
-      allow get, list: if rdoRead() || rmpRead() || (emailOk() && resource.data.get('email', '') == meuEmail());
+      allow get: if true;
+      allow list: if rdoRead() || rmpRead();
       allow create: if canDo('rdo', 'edit') && id.size() >= 24 && request.resource.data.id == id && pesOk(request.resource.data)
                     && request.resource.data.docs.size() == 0 && request.resource.data.ativo == true;
       allow update: if canDo('rdo', 'edit') && request.resource.data.id == id && pesOk(request.resource.data);
       allow update: if (canDo('rdo', 'create') || canDo('rmp', 'create')) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['docs'])
                     && request.resource.data.docs is list && request.resource.data.docs.size() <= 3000 && request.resource.data.docs.hasAll(resource.data.docs);
-      // a própria pessoa, entrando com o e-mail do cadastro (não troca o e-mail)
-      allow update: if emailOk() && resource.data.get('email', '') == meuEmail() && resource.data.ativo == true && pesOk(request.resource.data)
+      // (só pela página pública, que não usa login: usuários do app não mexem no cadastro dos outros)
+      allow update: if request.auth == null && resource.data.ativo == true && pesOk(request.resource.data)
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'funcao', 'assinatura', 'perfil_em'])
                     && request.resource.data.get('assinatura', '').matches('data:image/png;base64,.+') && request.resource.data.perfil_em is int;
-      // autocadastro pelo link de convite (com login): a própria pessoa cria o cadastro com o próprio e-mail e o convite é consumido no mesmo envio
-      allow create: if emailOk() && request.resource.data.get('email', '') == meuEmail() && id.size() >= 24 && request.resource.data.id == id && pesOk(request.resource.data)
+      // autocadastro pelo link de convite (sem login): a própria pessoa cria o cadastro completo e o convite é consumido no mesmo envio
+      allow create: if request.auth == null && id.size() >= 24 && request.resource.data.id == id && pesOk(request.resource.data)
                     && request.resource.data.docs.size() == 0 && request.resource.data.ativo == true && request.resource.data.perfil_em is int
                     && request.resource.data.get('assinatura', '').matches('data:image/png;base64,.+')
                     && request.resource.data.convite is string
@@ -490,7 +481,7 @@ service cloud.firestore {
       allow get: if true;
       allow list: if rdoRead();
       allow create: if canDo('rdo', 'edit') && tok.size() >= 24 && request.resource.data.usado == false && request.resource.data.tok == tok;
-      allow update: if emailOk() && resource.data.usado == false && request.resource.data.usado == true
+      allow update: if request.auth == null && resource.data.usado == false && request.resource.data.usado == true
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usado', 'usado_por', 'usado_em'])
                     && request.resource.data.usado_por is string
                     && getAfter(/databases/$(database)/documents/assinantes/$(request.resource.data.usado_por)).data.convite == tok;
@@ -498,7 +489,7 @@ service cloud.firestore {
     }
     // PDF do RDO gerado (para conferência no link de assinatura): lido por token, gravado por quem envia o RDO
     match /rdo_pdf/{tok} {
-      allow get: if rdoRead() || rmpRead() || emailOk();
+      allow get: if true;
       allow list: if false;
       allow create: if (canDo('rdo', 'create') || canDo('rmp', 'create')) && request.resource.data.pdf is string && request.resource.data.pdf.size() < 1000000 && tok.size() >= 24;
       allow update: if false;

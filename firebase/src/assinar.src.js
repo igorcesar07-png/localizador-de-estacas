@@ -1,14 +1,11 @@
-// Página de assinaturas: abrir e assinar exige login (Google ou e-mail e senha, com e-mail confirmado);
-// só assina a pessoa cadastrada no documento, entrando com o e-mail do cadastro de responsáveis (conferido também nas regras do servidor).
+// Página pública de assinaturas (sem login).
 //  ?p=<id>  página pessoal do responsável cadastrado: completa nome, função e assinatura padrão e vê os documentos pendentes para ele
 //  ?t=<tok> link direto de um documento (RDO, RMP…)
 // RDO (desde 15/12/2026): engenheiro, encarregado e fiscal assinam ao mesmo tempo. Devolvido para correção: o apontador corrige e reenvia
 // o MESMO RDO e os MESMOS links voltam a valer para todos assinarem a versão corrigida (16/12/2026).
 import {initializeApp} from 'firebase/app';
 import {PDFDocument,StandardFonts} from 'pdf-lib';
-import {getFirestore,doc,getDoc,updateDoc,writeBatch,connectFirestoreEmulator,collection,query,where,getDocs,limit,serverTimestamp} from 'firebase/firestore/lite';
-import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,sendPasswordResetEmail,sendEmailVerification,signOut,connectAuthEmulator} from 'firebase/auth';
+import {getFirestore,doc,getDoc,updateDoc,writeBatch,connectFirestoreEmulator} from 'firebase/firestore/lite';
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -27,47 +24,7 @@ const Q=new URLSearchParams(location.search);
 const tok=(Q.get('t')||'').trim(),pid0=(Q.get('p')||'').trim(),cid=(Q.get('c')||'').trim();let pid=pid0;
 const aid=(Q.get('a')||'').trim(),afmt=(Q.get('f')||'').trim();
 const okId=s=>/^[a-f0-9]{24,64}$/.test(s);
-let db=null,auth=null;
-const meEm=()=>String((auth&&auth.currentUser&&auth.currentUser.email)||'').toLowerCase();
-// conta que assina ou devolve: e-mail, identificador da conta e hora do servidor ficam gravados junto (a regra confere que são da conta logada)
-const contaDe=p=>{const u=auth&&auth.currentUser;return u?{[p+'_email']:meEm(),[p+'_uid']:u.uid,[p+'_srv']:serverTimestamp()}:{}};
-const sairBtn='<button type="button" class="lk" data-sair>Sair e entrar com outra conta</button>';
-document.addEventListener('click',e=>{if(e.target.closest('[data-sair]')&&auth)signOut(auth)});
-// quem está conectado (acima do conteúdo)
-function quem(){let q=$('asQuem');if(!q){q=document.createElement('p');q.id='asQuem';q.className='as-quem';box.parentNode.insertBefore(q,box)}
-  const u=auth&&auth.currentUser;q.hidden=!u;if(u)q.innerHTML=`Você entrou como <b>${esc(u.email)}</b> · <button type="button" class="lk" data-sair>Sair</button>`}
-const errAuth=e=>{const c=String(e&&e.code||'');return /invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)?'E-mail ou senha não conferem.':/email-already-in-use/.test(c)?'Este e-mail já tem conta: use "Entrar com e-mail e senha" ou "Esqueci minha senha".':/weak-password/.test(c)?'A senha precisa ter pelo menos 6 caracteres.':/invalid-email/.test(c)?'Confira o e-mail.':/too-many-requests/.test(c)?'Muitas tentativas. Espere alguns minutos e tente de novo.':/network/.test(c)?'Sem internet. Confira a conexão e tente de novo.':/popup-closed|cancelled-popup/.test(c)?'Login cancelado.':(e&&e.message)||String(e)};
-/* ---------- login ---------- */
-function entrar(nota){quem();let novo=false;
-  box.innerHTML=`${HEAD}<h1>Entre para ver e assinar</h1>
-  <p class="as-sub">Por segurança, só a pessoa cadastrada consegue abrir e assinar os seus documentos. Entre com o <b>mesmo e-mail do seu cadastro</b> na obra.</p>
-  <p id="lgM" class="am ${nota&&nota[1]||''}"${nota?'':' hidden'}>${nota?nota[0]:''}</p>
-  <section class="ac"><button type="button" class="ab lg-g" id="lgG">Entrar com Google</button><p class="lg-or">ou com e-mail e senha</p>
-    <form id="lgF" novalidate><label class="af">E-mail<input id="lgE" type="email" autocomplete="email" inputmode="email"></label>
-      <label class="af">Senha<input id="lgS" type="password" autocomplete="current-password"></label>
-      <div class="abr"><button type="submit" class="ab sec" id="lgB">Entrar com e-mail e senha</button></div></form>
-    <p class="as-sub" style="margin-top:10px"><button type="button" class="lk" id="lgEsq">Esqueci minha senha</button> · <button type="button" class="lk" id="lgNovo">Primeiro acesso: criar uma senha</button></p></section>`;
-  const M=(t,k)=>{const m=$('lgM');m.className='am '+(k||'');m.innerHTML=t;m.hidden=false};
-  $('lgG').onclick=async()=>{const pr=new GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});
-    try{await signInWithPopup(auth,pr)}catch(e){if(/popup-blocked|operation-not-supported/.test(String(e&&e.code))){try{await signInWithRedirect(auth,pr)}catch(x){M(esc(errAuth(x)),'bad')}}else M(esc(errAuth(e)),'bad')}};
-  $('lgNovo').onclick=()=>{novo=!novo;$('lgB').textContent=novo?'Criar a senha e entrar':'Entrar com e-mail e senha';$('lgS').autocomplete=novo?'new-password':'current-password';
-    $('lgNovo').textContent=novo?'Já tenho senha: entrar':'Primeiro acesso: criar uma senha';if(novo)M('Use o e-mail do seu cadastro e crie uma senha (mínimo 6 caracteres). Depois confirme o e-mail pelo link que vamos mandar.');else $('lgM').hidden=true};
-  $('lgEsq').onclick=async()=>{const e=$('lgE').value.trim();if(!/^[^@ ]+@[^@ ]+[.][^@ ]+$/.test(e)){M('Escreva o seu e-mail no campo acima e toque de novo em "Esqueci minha senha".','bad');$('lgE').focus();return}
-    try{await sendPasswordResetEmail(auth,e);M(`Se houver conta com senha em <b>${esc(e)}</b>, mandamos um e-mail com o link para criar uma nova senha. Quem entra com Google recupera a senha pelo próprio Google.`,'ok')}catch(x){M(esc(errAuth(x)),'bad')}};
-  $('lgF').onsubmit=async ev=>{ev.preventDefault();const e=$('lgE').value.trim(),p=$('lgS').value;if(!e||!p){M('Informe o e-mail e a senha.','bad');return}
-    $('lgB').disabled=true;try{if(novo){const c=await createUserWithEmailAndPassword(auth,e,p);await sendEmailVerification(c.user).catch(()=>{})}else await signInWithEmailAndPassword(auth,e,p)}
-    catch(x){M(esc(errAuth(x)),'bad');$('lgB').disabled=false}}}
-// conta com e-mail e senha: o e-mail precisa ser confirmado (o link chega no e-mail) antes de abrir os documentos
-function verificar(u){quem();box.innerHTML=`${HEAD}<h1>Confirme o seu e-mail</h1>
-  <p class="as-sub">Mandamos um link para <b>${esc(u.email)}</b>. Abra o e-mail (veja também o spam), toque no link e volte aqui.</p>
-  <div class="abr"><button type="button" class="ab" id="vfOk">Já confirmei</button><button type="button" class="ab sec" id="vfRe">Mandar o e-mail de novo</button></div><p id="vfM" class="as-sub" role="status"></p><p>${sairBtn}</p>`;
-  $('vfOk').onclick=async()=>{try{await u.reload();const c=auth.currentUser;if(c&&c.emailVerified){await c.getIdToken(true);ir()}else $('vfM').textContent='Ainda não aparece como confirmado. Toque no link do e-mail e tente de novo.'}catch(e){$('vfM').textContent=errAuth(e)}};
-  $('vfRe').onclick=async()=>{try{await sendEmailVerification(u);$('vfM').textContent='E-mail mandado de novo.'}catch(e){$('vfM').textContent=errAuth(e)}}}
-// cadastro de responsável cujo e-mail é o de quem entrou (ou null)
-async function meuCad(){try{const q=await getDocs(query(collection(db,'assinantes'),where('email','==',meEm()),limit(5)));const l=q.docs.map(d=>d.data()).filter(x=>x.ativo!==false);return l[0]||null}catch(e){return null}}
-function naoE(nome){return `${HEAD}<h1>Assinaturas</h1><p class="am bad">${nome?`Este endereço é de <b>${esc(nome)}</b>, e`:'Este endereço de assinaturas'} não está ligado ao e-mail <b>${esc(meEm())}</b>.</p>
-  <p class="as-sub">Se ele é seu, entre com o e-mail que está no seu cadastro, ou peça à equipe da obra para colocar este e-mail no seu cadastro de responsável.</p><p>${sairBtn}</p><div id="nmeu"></div>`}
-async function meuLink(){const P=await meuCad();const d=$('nmeu');if(P&&d)d.innerHTML=`<p class="as-sub">O seu e-mail está cadastrado como <b>${esc(P.nome)}</b>.</p><button type="button" class="ab" id="nmGo">Abrir as minhas assinaturas</button>`,$('nmGo').onclick=()=>{pid=P.id;history.replaceState(null,'','?p='+pid+(/[?&]emu=1/.test(location.search)?'&emu=1':''));portal()}}
+let db=null;
 const get=async(c,id)=>{const s=await getDoc(doc(db,c,id));return s.exists()?s.data():null};
 
 // quadro de assinatura (dedo ou mouse); devolve o PNG reduzido
@@ -81,10 +38,9 @@ function pad(host){host.innerHTML=`<canvas id="cv" width="900" height="300" aria
   P.png=()=>{const t=document.createElement('canvas');t.width=450;t.height=150;t.getContext('2d').drawImage(cv,0,0,450,150);return t.toDataURL('image/png')};return P}
 
 /* ---------- página pessoal ---------- */
-async function portal(){quem();msg('Carregando as suas assinaturas…');
-  let P;try{P=await get('assinantes',pid)}catch(e){if(e&&e.code==='permission-denied'){box.innerHTML=naoE('');return meuLink()}return msg('Não foi possível abrir a página: '+esc(e.message||e),'bad')}
+async function portal(){msg('Carregando as suas assinaturas…');
+  let P;try{P=await get('assinantes',pid)}catch(e){return msg('Não foi possível abrir a página: '+esc(e.message||e),'bad')}
   if(!P)return msg('Este endereço de assinaturas não existe ou foi removido.','bad');
-  if(String(P.email||'')!==meEm()){box.innerHTML=naoE(P.nome);return meuLink()}
   if(P.ativo===false)return msg(`O cadastro de ${esc(P.nome)} para assinaturas está desativado. Fale com a equipe da obra.`,'bad');
   if(!P.assinatura||!P.perfil_em)return perfil(P,true);
   box.innerHTML=`${HEAD}<h1>Minhas assinaturas</h1><p class="as-sub"><b>${esc(P.nome)}</b> · ${esc(P.funcao||PAPEL[P.papel]||'')}</p>
@@ -123,14 +79,12 @@ function perfil(P,primeiro){box.innerHTML=`${HEAD}<h1>${primeiro?'Cadastro para 
 
 /* ---------- autocadastro pelo link de convite ---------- */
 const PAPEL_SEL=[['eng','Engenheiro de Produção'],['enc','Encarregado'],['fis','Fiscal'],['apt','Apontador'],['outro','Outro']];
-async function convite(){quem();msg('Carregando o convite…');
+async function convite(){msg('Carregando o convite…');
   let C;try{C=await get('assin_convites',cid)}catch(e){return msg('Não foi possível abrir o convite: '+esc(e.message||e),'bad')}
   if(!C)return msg('Este link de cadastro não existe ou foi cancelado. Peça um novo à equipe da obra.','bad');
   if(C.usado)return msg('Este link de cadastro já foi usado. Se o cadastro é seu, use o endereço da sua página de assinaturas; se não, peça um novo link.','bad');
-  {const J=await meuCad();if(J){box.innerHTML=`${HEAD}<h1>Cadastro para assinaturas</h1><p class="am ok">O e-mail <b>${esc(meEm())}</b> já está cadastrado como <b>${esc(J.nome)}</b>.</p><button type="button" class="ab" id="cvGo">Abrir as minhas assinaturas</button><p>${sairBtn}</p>`;
-    $('cvGo').onclick=()=>{pid=J.id;history.replaceState(null,'','?p='+pid+(/[?&]emu=1/.test(location.search)?'&emu=1':''));portal()};return}}
   box.innerHTML=`${HEAD}<h1>Cadastro para assinaturas</h1>
-  <p class="as-sub">Preencha os seus dados e desenhe a sua assinatura padrão. O cadastro fica ligado ao e-mail <b>${esc(meEm())}</b>: é com ele que você entra para assinar. Depois você recebe o endereço da sua página de assinaturas, onde aparecem os documentos (RDO, RMP…) enviados para você assinar.</p>
+  <p class="as-sub">Preencha os seus dados e desenhe a sua assinatura padrão. Depois você recebe o endereço da sua página de assinaturas, onde aparecem os documentos (RDO, RMP…) enviados para você assinar.</p>
   <section class="ac"><label class="af">Nome completo<input id="nm" maxlength="120" autocomplete="name"></label>
     <label class="af">Função<input id="fn" maxlength="80" placeholder="ex.: Engenheiro de Produção"></label>
     <label class="af">Assina como<select id="pp">${PAPEL_SEL.map(([k,t])=>`<option value="${k}"${C.papel===k?' selected':''}>${t}</option>`).join('')}</select></label>
@@ -143,7 +97,7 @@ async function convite(){quem();msg('Carregando o convite…');
     if(!S.drew){em.textContent='Desenhe a sua assinatura padrão no quadro.';em.hidden=false;return}
     const a=new Uint8Array(16);crypto.getRandomValues(a);const id=[...a].map(b=>b.toString(16).padStart(2,'0')).join(''),at=Date.now();
     $('sv').disabled=true;$('sv').textContent='Enviando…';
-    try{const b=writeBatch(db);b.set(doc(db,'assinantes',id),{id,nome:nm,funcao:fn,papel:pp,ativo:true,docs:[],assinatura:S.png(),perfil_em:at,convite:cid,email:meEm(),criado_por:'autocadastro',criado_em:at});
+    try{const b=writeBatch(db);b.set(doc(db,'assinantes',id),{id,nome:nm,funcao:fn,papel:pp,ativo:true,docs:[],assinatura:S.png(),perfil_em:at,convite:cid,criado_por:'autocadastro',criado_em:at});
       b.update(doc(db,'assin_convites',cid),{usado:true,usado_por:id,usado_em:at});await b.commit();
       pid=id;history.replaceState(null,'','?p='+id+(/[?&]emu=1/.test(location.search)?'&emu=1':''));const url=location.href;
       box.innerHTML=`${HEAD}<h1>Cadastro concluído</h1><p class="am ok">Obrigado, ${esc(nm)}. Este é o endereço da <b>sua página de assinaturas</b> — salve nos favoritos ou guarde a mensagem:</p>
@@ -152,18 +106,15 @@ async function convite(){quem();msg('Carregando o convite…');
     catch(e){$('sv').disabled=false;$('sv').textContent='Concluir cadastro';em.textContent='Não foi possível cadastrar: '+(e.code==='permission-denied'?'o link já foi usado ou foi cancelado.':(e.message||e));em.hidden=false}}}
 
 /* ---------- documento ---------- */
-async function openDoc(t,P){quem();msg('Carregando o documento…');window.scrollTo(0,0);
+async function openDoc(t,P){msg('Carregando o documento…');window.scrollTo(0,0);
   let A;try{A=await get('rdo_assin',t);if(!A)return msg('Este link de assinatura não existe ou foi cancelado.','bad')}
   catch(e){return msg('Não foi possível abrir o documento: '+esc(e.message||e),'bad')}
-  // só assina a pessoa do documento, entrando com o e-mail do cadastro dela
-  if(!P&&A.pessoa){try{const x=await get('assinantes',A.pessoa);if(x&&String(x.email||'')===meEm()&&x.ativo!==false){P=Object.assign(x,{id:A.pessoa});pid=A.pessoa}}catch(e){}}
-  const dono=!!(P&&A.pessoa===P.id&&String(P.email||'')===meEm());
   let dep=null;if(A.dep){try{dep=await get('rdo_assin',A.dep)}catch(e){}}
   const R=A.resumo||{},rdo=tipoOf(A)==='RDO';
   // situação dos outros responsáveis do mesmo documento (mesma rodada)
   let G={};try{G=await assinaturasDoc(A,dep)}catch(e){}
   const mesma=x=>x&&x!==A&&x.envio===A.envio&&(x.rodada||0)===(A.rodada||0),dvG=Object.values(G).find(x=>mesma(x)&&x.status==='devolvido');
-  const sit=x=>x.status==='anulado'?'<b class="dv">em correção</b> (assina de novo a versão corrigida)':x.status==='assinado'?`assinado por ${esc(x.assinado_nome)} em ${quando(x.assinado_em)}${x.assinado_email?` · conta ${esc(x.assinado_email)}`:''}${x.obs?`<br><i>Obs.: ${esc(x.obs)}</i>`:''}`:x.status==='devolvido'?`<b class="dv">devolvido para correção</b> por ${esc(x.devolvido_nome)} em ${quando(x.devolvido_em)}<br><i>${esc(x.devolvido_motivo||'')}</i>`:'';
+  const sit=x=>x.status==='anulado'?'<b class="dv">em correção</b> (assina de novo a versão corrigida)':x.status==='assinado'?`assinado por ${esc(x.assinado_nome)} em ${quando(x.assinado_em)}${x.obs?`<br><i>Obs.: ${esc(x.obs)}</i>`:''}`:x.status==='devolvido'?`<b class="dv">devolvido para correção</b> por ${esc(x.devolvido_nome)} em ${quando(x.devolvido_em)}<br><i>${esc(x.devolvido_motivo||'')}</i>`:'';
   const assLin=p=>p===A.papel?(A.status==='pendente'?'você — pendente':sit(A)):G[p]&&mesma(G[p])?(sit(G[p])||'pendente'):dep&&dep.papel===p?(sit(dep)||'pendente'):'—';
   const DEPN=dep?(PAPEL[dep.papel]||'primeiro responsável'):'Engenheiro de Produção';
   box.innerHTML=`${HEAD}${P?'<p><button type="button" class="ab sec" id="bk">← Minhas assinaturas</button></p>':''}
@@ -176,7 +127,7 @@ async function openDoc(t,P){quem();msg('Carregando o documento…');window.scrol
   if($('bk'))$('bk').onclick=portal;
   loadPdf(A,dep);
   const S=$('sig'),papel=esc(PAPEL[A.papel]||A.papel);
-  if(A.status==='assinado'){S.innerHTML=`<h2>Sua assinatura</h2><p class="am ok">Assinado como <b>${papel}</b> por ${esc(A.assinado_nome)} em ${quando(A.assinado_em)}${A.assinado_email?`, com a conta ${esc(A.assinado_email)}`:''}.${A.obs?`<br>Observação: ${esc(A.obs)}`:''}</p>${A.assinatura?`<img class="asig" src="${A.assinatura}" alt="Assinatura">`:''}`;return}
+  if(A.status==='assinado'){S.innerHTML=`<h2>Sua assinatura</h2><p class="am ok">Assinado como <b>${papel}</b> por ${esc(A.assinado_nome)} em ${quando(A.assinado_em)}.${A.obs?`<br>Observação: ${esc(A.obs)}`:''}</p>${A.assinatura?`<img class="asig" src="${A.assinatura}" alt="Assinatura">`:''}`;return}
   if(A.status==='cancelado'){S.innerHTML=`<h2>Versão substituída</h2><p class="am">Este RDO foi corrigido e reenviado pelo apontador. Este link é da versão anterior e não precisa mais ser assinado: a nova versão chega com um link novo.</p>`;return}
   const CORR=rdo?'O apontador corrige e reenvia o <b>mesmo RDO</b>, com todas as informações. Depois da correção, todos assinam de novo a versão corrigida <b>por este mesmo link</b>.':'O documento corrigido volta para assinatura.';
   if(A.status==='devolvido'){S.innerHTML=`<h2>Devolvido para correção</h2><p class="am bad">Devolvido por ${esc(A.devolvido_nome)} em ${quando(A.devolvido_em)}: ${esc(A.devolvido_motivo||'')}<br>${CORR}</p>`;return}
@@ -184,8 +135,6 @@ async function openDoc(t,P){quem();msg('Carregando o documento…');window.scrol
   if(dvG){S.innerHTML=`<h2>RDO em correção</h2><p class="am bad">${esc(PAPEL[dvG.papel]||'Um responsável')} (${esc(dvG.devolvido_nome||'')}) devolveu este documento para correção em ${quando(dvG.devolvido_em)}: ${esc(dvG.devolvido_motivo||'')}<br>${CORR}</p>`;return}
   if(dep&&dep.status==='devolvido'){S.innerHTML=`<h2>Assinatura · ${papel}</h2><p class="am bad">O ${esc(DEPN)} devolveu este documento para correção: ${esc(dep.devolvido_motivo||'')}<br>Não é preciso assinar: um novo documento será enviado depois da correção.</p>`;return}
   if(A.dep&&(!dep||dep.status!=='assinado')){S.innerHTML=`<h2>Assinatura · ${papel}</h2><p class="am">Este documento ainda aguarda a assinatura do <b>${esc(DEPN)}</b>. ${P?'Ele aparece em "Para assinar" assim que for liberado.':'O link continua valendo: abra de novo depois que ele assinar.'}</p>`;return}
-  if(!dono){S.innerHTML=`<h2>Assinatura · ${papel}</h2>${A.pessoa?`<p class="am bad">Só <b>${esc(A.nome||'a pessoa cadastrada')}</b> pode assinar este documento, entrando com o e-mail do cadastro. Você entrou como <b>${esc(meEm())}</b>.</p><p class="as-sub">Se o documento é seu, entre com o e-mail que está no seu cadastro, ou peça à equipe da obra para colocar este e-mail no seu cadastro de responsável.</p>`
-      :'<p class="am bad">Este documento foi enviado para alguém sem cadastro de assinatura. Peça à equipe da obra para cadastrar a pessoa (com o e-mail dela) e enviar o documento de novo.</p>'}<p>${sairBtn}</p>`;return}
   // pela página pessoal: assinatura padrão (pode trocar só neste documento)
   const useP=!!(P&&P.assinatura);
   S.innerHTML=`<h2>Assinatura · ${papel}</h2>
@@ -203,12 +152,12 @@ async function openDoc(t,P){quem();msg('Carregando o documento…');window.scrol
     if(!$('ok').checked){em.textContent='Confirme que leu o documento.';em.hidden=false;return}
     const png=Pd?Pd.png():P.assinatura,ob=$('ob').value.trim().slice(0,600);
     $('go').disabled=true;$('go').textContent='Enviando…';
-    try{const at=Date.now();await updateDoc(doc(db,'rdo_assin',t),{status:'assinado',assinado_nome:nm,...(useP&&P.funcao?{assinado_funcao:String(P.funcao).slice(0,80)}:{}),...(ob?{obs:ob}:{}),assinado_em:at,assinatura:png,ua:String(navigator.userAgent||'').slice(0,200),...contaDe('assinado')});
-      S.innerHTML=`<h2>Assinatura registrada</h2><p class="am ok">Obrigado, ${esc(nm)}. O documento foi assinado como <b>${papel}</b> em ${quando(at)}, com a conta ${esc(meEm())}.${ob?`<br>Observação: ${esc(ob)}`:''}${rdo&&A.papel==='eng'?' A produção deste RDO já entra na base do aplicativo, e as assinaturas do encarregado e da fiscalização foram liberadas.':A.papel==='sol'?' A assinatura do fiscal foi liberada.':''}</p><img class="asig" src="${png}" alt="Assinatura">${P?'<p><button type="button" class="ab sec" id="bk2">← Minhas assinaturas</button></p>':''}`;
+    try{const at=Date.now();await updateDoc(doc(db,'rdo_assin',t),{status:'assinado',assinado_nome:nm,...(useP&&P.funcao?{assinado_funcao:String(P.funcao).slice(0,80)}:{}),...(ob?{obs:ob}:{}),assinado_em:at,assinatura:png,ua:String(navigator.userAgent||'').slice(0,200)});
+      S.innerHTML=`<h2>Assinatura registrada</h2><p class="am ok">Obrigado, ${esc(nm)}. O documento foi assinado como <b>${papel}</b> em ${quando(at)}.${ob?`<br>Observação: ${esc(ob)}`:''}${rdo&&A.papel==='eng'?' A produção deste RDO já entra na base do aplicativo, e as assinaturas do encarregado e da fiscalização foram liberadas.':A.papel==='sol'?' A assinatura do fiscal foi liberada.':''}</p><img class="asig" src="${png}" alt="Assinatura">${P?'<p><button type="button" class="ab sec" id="bk2">← Minhas assinaturas</button></p>':''}`;
       if($('bk2'))$('bk2').onclick=portal;
       const li=$('st-'+A.papel);if(li)li.querySelector('span').textContent=`assinado por ${nm} em ${quando(at)}`;
-      Object.assign(A,{status:'assinado',assinado_nome:nm,assinado_em:at,assinado_email:meEm(),assinatura:png,...(useP&&P.funcao?{assinado_funcao:P.funcao}:{})});loadPdf(A,dep)}
-    catch(e){$('go').disabled=false;$('go').textContent='Assinar';em.textContent='Não foi possível registrar a assinatura: '+(e.code==='permission-denied'?'o documento já foi assinado, ainda aguarda a 1ª assinatura ou não está no seu nome.':(e.message||e));em.hidden=false}}}
+      Object.assign(A,{status:'assinado',assinado_nome:nm,assinado_em:at,assinatura:png,...(useP&&P.funcao?{assinado_funcao:P.funcao}:{})});loadPdf(A,dep)}
+    catch(e){$('go').disabled=false;$('go').textContent='Assinar';em.textContent='Não foi possível registrar a assinatura: '+(e.code==='permission-denied'?'o documento já foi assinado ou ainda aguarda o engenheiro.':(e.message||e));em.hidden=false}}}
 
 // devolver para correção: o motivo (observação) é obrigatório; o RDO volta para o apontador corrigir e enviar de novo
 function bindDev(t,A,P,useP){const b=$('dv');if(!b)return;b.onclick=async()=>{const em=$('em');em.hidden=true;const nm=useP?P.nome:($('nm')?$('nm').value.trim():'');const ob=$('ob').value.trim();
@@ -216,7 +165,7 @@ function bindDev(t,A,P,useP){const b=$('dv');if(!b)return;b.onclick=async()=>{co
     if(ob.length<5){em.textContent='Para devolver, escreva na observação o que precisa ser corrigido.';em.hidden=false;$('ob').focus();return}
     if(!confirm((tipoOf(A)==='RDO'?'Devolver este RDO para correção? Ele volta para o apontador corrigir, com todas as informações. Depois da correção, todos assinam de novo a versão corrigida pelos mesmos links.':'Devolver este documento para correção? O apontador corrige e envia de novo.')+(A.papel==='fis'?' As assinaturas já feitas pelos outros responsáveis também serão derrubadas.':'')))return;
     b.disabled=true;b.textContent='Enviando…';
-    try{const at=Date.now(),dv={status:'devolvido',devolvido_nome:nm,...(useP&&P.funcao?{devolvido_funcao:String(P.funcao).slice(0,80)}:{}),devolvido_em:at,devolvido_motivo:ob.slice(0,600),ua:String(navigator.userAgent||'').slice(0,200),...contaDe('devolvido')};
+    try{const at=Date.now(),dv={status:'devolvido',devolvido_nome:nm,...(useP&&P.funcao?{devolvido_funcao:String(P.funcao).slice(0,80)}:{}),devolvido_em:at,devolvido_motivo:ob.slice(0,600),ua:String(navigator.userAgent||'').slice(0,200)};
       // devolução do fiscal derruba as demais assinaturas do mesmo documento (RDO: engenheiro e encarregado; RMP: solicitante), já feitas ou pendentes
       const outros=A.papel==='fis'?Object.entries(A.grupo||{}).filter(([p,k])=>p!=='fis'&&k&&k!==t).map(([p,k])=>k):[];
       if(outros.length){const st=await Promise.all(outros.map(k=>get('rdo_assin',k).then(x=>[k,x]).catch(()=>[k,null])));const b=writeBatch(db);b.update(doc(db,'rdo_assin',t),dv);
@@ -281,11 +230,6 @@ async function arquivo(t,f){msg('Buscando os arquivos do RDO…');
 // início (no fim do arquivo: as funções acima já estão definidas)
 if(!cfg){msg('Configuração do servidor indisponível.','bad')}
 else if(!okId(tok)&&!okId(pid)&&!okId(cid)&&!okId(aid)){msg('Link inválido. Confira o endereço recebido.','bad')}
-else{const app=initializeApp(cfg);db=getFirestore(app);auth=getAuth(app);
-  if(/[?&]emu=1/.test(location.search)||cfg.emulator){connectFirestoreEmulator(db,'127.0.0.1',8080);connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true})}
-  // arquivos do RDO (links do PDF) continuam sem login; o resto exige login
-  if(okId(aid))arquivo(aid,afmt);
-  else{getRedirectResult(auth).catch(e=>entrar([esc(errAuth(e)),'bad']));let ult=null;
-    onAuthStateChanged(auth,u=>{const k=u?u.uid+':'+u.emailVerified:'';if(k===ult)return;ult=k;
-      if(!u)return entrar();const senha=(u.providerData||[]).every(p=>p.providerId==='password');if(senha&&!u.emailVerified)return verificar(u);ir()})}}
-function ir(){if(okId(cid))convite();else if(okId(pid))portal();else openDoc(tok,null)}
+else{const app=initializeApp(cfg);db=getFirestore(app);
+  if(/[?&]emu=1/.test(location.search)||cfg.emulator)connectFirestoreEmulator(db,'127.0.0.1',8080);
+  if(okId(aid))arquivo(aid,afmt);else if(okId(cid))convite();else if(okId(pid))portal();else openDoc(tok,null)}
