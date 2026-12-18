@@ -258,7 +258,7 @@ const Router=(function(){
   function subNav(){const LT=[['levbe','Bota-espera'],['levpat','Patologias'],['marcos','Marcos do trecho']].filter(x=>PAGES.includes(x[0]));
     if(LT.length>1)for(const [pg] of LT){const sec=document.querySelector(`.page[data-page="${pg}"]`),tb=sec&&sec.querySelector('.topbar');if(!tb||sec.querySelector('.levtabs'))continue;const d=document.createElement('div');d.className='levtabs';d.setAttribute('role','tablist');d.setAttribute('aria-label','Levantamentos');
       d.innerHTML=LT.map(([p,t])=>`<button type="button" role="tab" data-levgo="${p}" aria-selected="${p===pg}">${t}</button>`).join('');tb.after(d)}
-    document.querySelectorAll('[data-mapsw]').forEach(b=>{const pg=b.closest('.page'),b4=pg&&pg.dataset.page==='mapab4',o=b4?'mapa':'mapab4';b.hidden=!PAGES.includes(o)||!pg;const sm=b.querySelector('small');if(sm)sm.textContent=b4?'ir para BR-277 B2+B3':'ir para BR-373 B4'})}
+    document.querySelectorAll('[data-mapsw]').forEach(b=>{const pg=b.closest('.page'),b4=pg&&pg.dataset.page==='mapab4',o=b4?'mapa':'mapab4';b.hidden=!PAGES.includes(o)||!pg;const sm=b.querySelector('small');if(sm)sm.textContent=b4?'ir para BR-277 B2+B3':'ir para BR-373 B4';const bb=b.classList.contains('mswq')&&b.querySelector('b');if(bb){bb.textContent=b4?'BR-277':'BR-373';b.title=b4?'Ir para o mapa da BR-277 B2+B3':'Ir para o mapa da BR-373 B4'}})}
   setTimeout(subNav,0);
   function go(p){if(!PAGES.includes(p))p=PAGES.includes(store.get('page',''))?store.get('page'):PAGES[0];if(p===cur){try{history.replaceState(null,'','#'+p)}catch(e){}return}cur=p;
     document.querySelectorAll('.page').forEach(s=>s.hidden=s.dataset.page!==p);
@@ -368,7 +368,7 @@ Router.onInit('mapa',function(){
 const map=L.map('map',{zoomControl:false,preferCanvas:true,maxZoom:20,zoomSnap:0.5,rotate:!!L.Map.prototype.setBearing,touchRotate:true,rotateControl:false,shiftKeyRotate:true,bearing:0});
 window.__map=map;const canRotate=typeof map.setBearing==='function';
 const bearing=()=>canRotate?((map.getBearing()%360)+360)%360:0;
-['estaq','searchBox','northBtn','toolTab','toolScrim','tools','toast'].forEach(id=>{const el=$(id);if(el){L.DomEvent.disableClickPropagation(el);L.DomEvent.disableScrollPropagation(el)}});
+['estaq','searchBox','northBtn','gpsFab','followFab','toolTab','toolScrim','tools','toast'].forEach(id=>{const el=$(id);if(el){L.DomEvent.disableClickPropagation(el);L.DomEvent.disableScrollPropagation(el)}});
 map.setView([LAT[0],LON[0]],12);
 L.control.zoom({position:'bottomleft'}).addTo(map);
 const renderer=L.canvas({padding:0.5,tolerance:8});
@@ -491,7 +491,7 @@ function openPos(){openModal(`<div class="t1">Informações de posicionamento</d
 
 let follow=true,simAcc=store.get('acc',5);
 const me=L.layerGroup().addTo(map);
-function setFollow(v){follow=v;$('followBtn').setAttribute('aria-pressed',v)}
+function setFollow(v){follow=v;$('followBtn').setAttribute('aria-pressed',v);const f=$('followFab');if(f)f.setAttribute('aria-pressed',v)}
 function toast(msg,ms){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.h);if(ms)toast.h=setTimeout(()=>t.hidden=true,ms)}
 $('toast').onclick=()=>$('toast').hidden=true;
 function onPosition(st){const r=st.r;if(!r)return;const {lat,lon,acc}=st;
@@ -595,6 +595,7 @@ $('acc').oninput=e=>{simAcc=+e.target.value;$('accTxt').textContent='±'+simAcc+
 map.on('click',e=>{if(Loc.gps.on)return;Loc.set(e.latlng.lat,e.latlng.lng,simAcc,null,null,'tap','sim')});
 map.on('dragstart',()=>setFollow(false));
 $('followBtn').onclick=()=>{setFollow(!follow);Tools.open(false);if(follow&&Loc.st.lat!=null)map.panTo([Loc.st.lat,Loc.st.lon])};
+$('followFab').onclick=()=>{setFollow(!follow);if(follow&&Loc.st.lat!=null)map.panTo([Loc.st.lat,Loc.st.lon]);toast(follow?'Seguir ligado: o mapa acompanha a sua posição.':'Seguir desligado: o mapa fica parado.',1800)};
 $('centerBtn').onclick=()=>{Tools.open(false);if(Loc.st.lat==null){toast('Ligue o GPS ou toque no mapa para definir uma posição.',4000);return}setFollow(true);map.setView([Loc.st.lat,Loc.st.lon],Math.max(map.getZoom(),17.5))};
 $('baseBtn').onclick=()=>Layers.nextBase();
 const Tools=(function(){const T=$('tools');
@@ -617,13 +618,16 @@ function resetNorth(){if(canRotate)map.setBearing(0);showBearing()}
 $('northBtn').onclick=resetNorth;$('northBtn2').onclick=()=>{resetNorth();Tools.open(false)};
 $('posBtn').onclick=()=>{Tools.open(false);openPos()};
 showBearing();
-$('searchBtn').onclick=()=>{Tools.open(false);const box=$('searchBox');box.hidden=!box.hidden;$('searchBtn').setAttribute('aria-pressed',!box.hidden);$('estaq').style.visibility=box.hidden?'':'hidden';if(!box.hidden)$('q').focus()};
-function closeSearch(){$('searchBox').hidden=true;$('searchBtn').setAttribute('aria-pressed','false');$('estaq').style.visibility=''}
+// 18/12/2026: a busca de estaca fica sempre visível, logo abaixo do painel da estaca
+$('searchBtn').onclick=()=>{Tools.open(false);$('q').focus();$('q').select()};
+function closeSearch(){$('q').blur()}
+{const est=$('estaq'),box=$('searchBox'),pos=()=>{if(est.offsetHeight)box.style.top=(est.offsetTop+est.offsetHeight+8)+'px'};
+  if(window.ResizeObserver)new ResizeObserver(pos).observe(est);window.addEventListener('resize',pos);on('page',()=>setTimeout(pos,40));pos()}
 let lastErrShown=null;
-function renderGps(g){$('gpsBtn').setAttribute('aria-pressed',g.on);$('gpsBtn').querySelector('small').textContent=g.on?(g.status==='on'?'ligado · toque para desligar':g.status==='waiting'?'aguardando sinal…':'sem sinal'):'desligado · toque para ligar';renderMode();
+function renderGps(g){$('gpsBtn').setAttribute('aria-pressed',g.on);{const f=$('gpsFab');if(f){f.setAttribute('aria-pressed',g.on&&g.status==='on');f.classList.toggle('wait',!!g.on&&g.status!=='on');f.title=g.on?(g.status==='on'?'GPS ligado: toque para desligar':'GPS aguardando sinal: toque para desligar'):'GPS desligado: toque para ligar'}}$('gpsBtn').querySelector('small').textContent=g.on?(g.status==='on'?'ligado · toque para desligar':g.status==='waiting'?'aguardando sinal…':'sem sinal'):'desligado · toque para ligar';renderMode();
   if(g.status==='error'&&lastErrShown!==g.err&&Router.cur()==='mapa'){lastErrShown=g.err;toast(g.err.code==='denied'?'A localização foi bloqueada. No visualizador do Claude o GPS não é liberado: use o endereço publicado no GitHub Pages no Safari e permita a localização. Enquanto isso, toque no mapa para simular.':'Este navegador não oferece localização. Toque no mapa para simular.',12000)}
   if(g.on&&g.status==='on'&&!renderGps.zoomed){renderGps.zoomed=true;setFollow(true);if(map.getZoom()<17)map.setZoom(18)}if(!g.on)renderGps.zoomed=false}
-$('gpsBtn').onclick=()=>{Loc.gps.on?Loc.stop():(setFollow(true),Loc.start())};
+$('gpsBtn').onclick=()=>{Loc.gps.on?Loc.stop():(setFollow(true),Loc.start())};$('gpsFab').onclick=$('gpsBtn').onclick;
 $('mode').onclick=e=>{e.stopPropagation();Loc.gps.on?Loc.stop():(setFollow(true),Loc.start())};
 function consult(i,extra){if(Loc.gps.on)Loc.stop();const t=Math.min(1,extra/20),j=Math.min(N-1,i+1);
   const lat=LAT[i]+(LAT[j]-LAT[i])*t,lon=LON[i]+(LON[j]-LON[i])*t;setFollow(true);map.setView([lat,lon],Math.max(map.getZoom(),18));Loc.set(lat,lon,2,null,null,'search','consulta')}
@@ -997,7 +1001,7 @@ Router.onInit('mapab4',function(){
 const map=L.map('b4_map',{zoomControl:false,preferCanvas:true,maxZoom:20,zoomSnap:0.5,rotate:!!L.Map.prototype.setBearing,touchRotate:true,rotateControl:false,shiftKeyRotate:true,bearing:0});
 window.__mapB4=map;const canRotate=typeof map.setBearing==='function';
 const bearing=()=>canRotate?((map.getBearing()%360)+360)%360:0;
-['b4_estaq','b4_searchBox','b4_northBtn','b4_toolTab','b4_toolScrim','b4_tools','b4_toast'].forEach(id=>{const el=$(id);if(el){L.DomEvent.disableClickPropagation(el);L.DomEvent.disableScrollPropagation(el)}});
+['b4_estaq','b4_searchBox','b4_northBtn','b4_gpsFab','b4_followFab','b4_toolTab','b4_toolScrim','b4_tools','b4_toast'].forEach(id=>{const el=$(id);if(el){L.DomEvent.disableClickPropagation(el);L.DomEvent.disableScrollPropagation(el)}});
 map.setView([LAT[0],LON[0]],12);
 L.control.zoom({position:'bottomleft'}).addTo(map);
 const renderer=L.canvas({padding:0.5,tolerance:8});
@@ -1133,7 +1137,7 @@ function openPos(){openModal(`<div class="t1">Informações de posicionamento</d
 
 let follow=true,simAcc=store.get('acc',5);
 const me=L.layerGroup().addTo(map);
-function setFollow(v){follow=v;$('b4_followBtn').setAttribute('aria-pressed',v)}
+function setFollow(v){follow=v;$('b4_followBtn').setAttribute('aria-pressed',v);const f=$('b4_followFab');if(f)f.setAttribute('aria-pressed',v)}
 function toast(msg,ms){const t=$('b4_toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.h);if(ms)toast.h=setTimeout(()=>t.hidden=true,ms)}
 $('b4_toast').onclick=()=>$('b4_toast').hidden=true;
 function onPosition(st){const r=st.r;if(!r)return;const {lat,lon,acc}=st;
@@ -1237,6 +1241,7 @@ $('b4_acc').oninput=e=>{simAcc=+e.target.value;$('b4_accTxt').textContent='±'+s
 map.on('click',e=>{if(Loc.gps.on)return;Loc.set(e.latlng.lat,e.latlng.lng,simAcc,null,null,'tap','sim')});
 map.on('dragstart',()=>setFollow(false));
 $('b4_followBtn').onclick=()=>{setFollow(!follow);Tools.open(false);if(follow&&Loc.st.lat!=null)map.panTo([Loc.st.lat,Loc.st.lon])};
+$('b4_followFab').onclick=()=>{setFollow(!follow);if(follow&&Loc.st.lat!=null)map.panTo([Loc.st.lat,Loc.st.lon]);toast(follow?'Seguir ligado: o mapa acompanha a sua posição.':'Seguir desligado: o mapa fica parado.',1800)};
 $('b4_centerBtn').onclick=()=>{Tools.open(false);if(Loc.st.lat==null){toast('Ligue o GPS ou toque no mapa para definir uma posição.',4000);return}setFollow(true);map.setView([Loc.st.lat,Loc.st.lon],Math.max(map.getZoom(),17.5))};
 $('b4_baseBtn').onclick=()=>Layers.nextBase();
 const Tools=(function(){const T=$('b4_tools');
@@ -1259,13 +1264,16 @@ function resetNorth(){if(canRotate)map.setBearing(0);showBearing()}
 $('b4_northBtn').onclick=resetNorth;$('b4_northBtn2').onclick=()=>{resetNorth();Tools.open(false)};
 $('b4_posBtn').onclick=()=>{Tools.open(false);openPos()};
 showBearing();
-$('b4_searchBtn').onclick=()=>{Tools.open(false);const box=$('b4_searchBox');box.hidden=!box.hidden;$('b4_searchBtn').setAttribute('aria-pressed',!box.hidden);$('b4_estaq').style.visibility=box.hidden?'':'hidden';if(!box.hidden)$('b4_q').focus()};
-function closeSearch(){$('b4_searchBox').hidden=true;$('b4_searchBtn').setAttribute('aria-pressed','false');$('b4_estaq').style.visibility=''}
+// 18/12/2026: a busca de estaca fica sempre visível, logo abaixo do painel da estaca
+$('b4_searchBtn').onclick=()=>{Tools.open(false);$('b4_q').focus();$('b4_q').select()};
+function closeSearch(){$('b4_q').blur()}
+{const est=$('b4_estaq'),box=$('b4_searchBox'),pos=()=>{if(est.offsetHeight)box.style.top=(est.offsetTop+est.offsetHeight+8)+'px'};
+  if(window.ResizeObserver)new ResizeObserver(pos).observe(est);window.addEventListener('resize',pos);on('page',()=>setTimeout(pos,40));pos()}
 let lastErrShown=null;
-function renderGps(g){$('b4_gpsBtn').setAttribute('aria-pressed',g.on);$('b4_gpsBtn').querySelector('small').textContent=g.on?(g.status==='on'?'ligado · toque para desligar':g.status==='waiting'?'aguardando sinal…':'sem sinal'):'desligado · toque para ligar';renderMode();
+function renderGps(g){$('b4_gpsBtn').setAttribute('aria-pressed',g.on);{const f=$('b4_gpsFab');if(f){f.setAttribute('aria-pressed',g.on&&g.status==='on');f.classList.toggle('wait',!!g.on&&g.status!=='on');f.title=g.on?(g.status==='on'?'GPS ligado: toque para desligar':'GPS aguardando sinal: toque para desligar'):'GPS desligado: toque para ligar'}}$('b4_gpsBtn').querySelector('small').textContent=g.on?(g.status==='on'?'ligado · toque para desligar':g.status==='waiting'?'aguardando sinal…':'sem sinal'):'desligado · toque para ligar';renderMode();
   if(g.status==='error'&&lastErrShown!==g.err&&Router.cur()==='mapab4'){lastErrShown=g.err;toast(g.err.code==='denied'?'A localização foi bloqueada. No visualizador do Claude o GPS não é liberado: use o endereço publicado no GitHub Pages no Safari e permita a localização. Enquanto isso, toque no mapa para simular.':'Este navegador não oferece localização. Toque no mapa para simular.',12000)}
   if(g.on&&g.status==='on'&&!renderGps.zoomed){renderGps.zoomed=true;setFollow(true);if(map.getZoom()<17)map.setZoom(18)}if(!g.on)renderGps.zoomed=false}
-$('b4_gpsBtn').onclick=()=>{Loc.gps.on?Loc.stop():(setFollow(true),Loc.start())};
+$('b4_gpsBtn').onclick=()=>{Loc.gps.on?Loc.stop():(setFollow(true),Loc.start())};$('b4_gpsFab').onclick=$('b4_gpsBtn').onclick;
 $('b4_mode').onclick=e=>{e.stopPropagation();Loc.gps.on?Loc.stop():(setFollow(true),Loc.start())};
 function consult(i,extra){if(Loc.gps.on)Loc.stop();const t=Math.min(1,extra/20),j=Math.min(N-1,i+1);
   const lat=LAT[i]+(LAT[j]-LAT[i])*t,lon=LON[i]+(LON[j]-LON[i])*t;setFollow(true);map.setView([lat,lon],Math.max(map.getZoom(),18));Loc.set(lat,lon,2,null,null,'search','consulta')}
@@ -8563,7 +8571,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='18/12/2026 06:55';
+  const CUR_VER='18/12/2026 10:46';
   // versão publicada no servidor (null sem internet); atualizar = baixa a versão nova e recarrega o app
   async function verPub(){if(location.protocol!=='https:')return null;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);return m?m[1].trim():null}catch(e){return null}}
   async function atualizarApp(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='tiles277').map(k=>caches.delete(k)))}catch(e){}location.reload()}

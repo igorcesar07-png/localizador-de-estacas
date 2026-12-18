@@ -27,7 +27,7 @@ def add_b4(t):
         return h
     sec2=ren_html(sec)
     sec2=_rep(sec2,'data-page="mapa"','data-page="mapab4"')
-    sec2=_rep(sec2,'placeholder="Estaca, ex. 181+040 ou 181"','placeholder="Estaca, ex. 230+040 ou 230"')
+    sec2=_rep(sec2,'placeholder="Estaca, ex. 181+040"','placeholder="Estaca, ex. 230+040"')
     sec2=_rep(sec2,'faixa 2/3 C','faixa 2 C')
     sec2=_rep(sec2,'faixa 2/3 D','faixa 2 D')
     sec2=re.sub(r'<p class="note">Fonte: R08[^<]*</p>','<p class="note" id="b4_fonte">Fonte: unifilar de soluções B4 – BR-373/PR e KMZ de estacas da BR-373 B4.</p>',sec2)

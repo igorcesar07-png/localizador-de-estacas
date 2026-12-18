@@ -183,6 +183,14 @@ button{font-family:inherit}
 .emeta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .emeta span{font:600 12.5px var(--body);background:#232925;color:var(--plate-ink);border-radius:6px;padding:3px 7px;font-variant-numeric:tabular-nums}
 .emeta span.acc-good{background:#1D4D31}.emeta span.acc-mid{background:#5A4610}.emeta span.acc-bad{background:#5E1D1D}
+/* botões fixos de GPS e seguir (canto inferior direito do mapa), alvos de 52 px para o dedo */
+.mapfab{position:absolute;z-index:845;right:12px;bottom:28px;display:flex;flex-direction:column;gap:10px}
+.mapfab button{width:52px;height:52px;border-radius:50%;border:2px solid var(--ink);background:var(--surface);color:var(--ink);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.mapfab svg{width:22px;height:22px}.mapfab small{font:800 9.5px var(--body);letter-spacing:.02em;line-height:1}
+.mapfab button[aria-pressed="true"]{background:#1565C0;border-color:#0D3F7A;color:#fff}
+.mapfab #gpsFab.wait{background:#F2B705;border-color:#8A6A00;color:#111}
+.mapfab button:focus-visible{outline:3px solid #F2B705;outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){.mapfab #gpsFab.wait svg{animation:gfp 1.2s ease-in-out infinite}@keyframes gfp{50%{opacity:.35}}}
 #northBtn{position:absolute;z-index:845;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 #northBtn svg{width:26px;height:26px;transition:transform .15s}#northBtn b{position:absolute;top:-2px;font:700 9px var(--body);color:#C8101A}#northBtn.rot b{display:none}#northBtn.rot{border-color:#C8101A}
 #toolTab{position:absolute;z-index:845;right:0;top:50%;transform:translateY(-50%);width:22px;height:64px;border:1px solid var(--line);border-right:0;border-radius:10px 0 0 10px;background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--ink);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
@@ -211,9 +219,13 @@ button{font-family:inherit}
 .cbtn{width:56px;height:56px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;font:700 10px var(--body);letter-spacing:.04em;text-transform:uppercase;padding:0}
 .cbtn svg{width:22px;height:22px}
 .cbtn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-#searchBox{position:absolute;z-index:860;top:12px;left:12px;right:80px;max-width:420px;display:flex;background:var(--surface);border:2px solid var(--ink);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
-#searchBox input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:600 20px var(--cond);padding:12px 14px;outline:none}
-#searchBox button{border:0;background:var(--ink);color:var(--surface);font:700 15px var(--body);padding:0 18px;cursor:pointer}
+/* busca de estaca fixa logo abaixo do painel da estaca (top calculado pelo script conforme a altura do painel) */
+#searchBox{position:absolute;z-index:849;top:96px;left:12px;width:min(360px,calc(100% - 80px));box-sizing:border-box;display:flex;background:var(--surface);border:2px solid var(--ink);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+#searchBox input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:600 17px var(--cond);padding:8px 12px;outline:none;min-height:44px}
+#searchBox button{border:0;background:var(--ink);color:var(--surface);font:700 14px var(--body);padding:0 16px;cursor:pointer;min-width:52px;min-height:44px}
+#searchBox .mswq{background:#F2B705;color:#111;border-left:2px solid var(--ink);display:flex;align-items:center;gap:5px;padding:0 12px;white-space:nowrap;font:800 13px var(--body)}
+#searchBox .mswq svg{width:18px;height:18px;flex:none}
+#searchBox .mswq[hidden]{display:none}
 #toast{position:absolute;z-index:900;left:12px;right:80px;bottom:14px;max-width:520px;background:var(--ink);color:var(--surface);border-radius:12px;padding:12px 14px;font-size:14.5px;line-height:1.4;box-shadow:var(--shadow)}
 #map{--ls:1}
 .kml{background:var(--axis);color:var(--ground);font:700 calc(12px*var(--ls)) var(--cond);padding:1px 6px;border-radius:4px;white-space:nowrap;letter-spacing:.03em;position:absolute;transform:translate(-50%,-50%)}
@@ -1339,7 +1351,8 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
   #estaq{top:10px;left:10px;width:calc(100% - 76px);padding:6px 10px 8px 6px}
   .big{font-size:46px}.big small{font-size:26px}
   #northBtn{top:10px;right:10px}
-  #searchBox{top:10px;left:10px;right:64px}
+  #searchBox{left:10px;width:calc(100% - 76px)}
+  #searchBox button{padding:0 12px;min-width:44px}#searchBox .mswq{padding:0 9px;font-size:12.5px}#searchBox input{padding:8px 10px}
   #toast{left:10px;right:40px}
   .form{grid-template-columns:repeat(2,minmax(0,1fr))}
   .fld,.fld.s3{grid-column:span 2}.fld.s1{grid-column:span 1}
@@ -1423,10 +1436,15 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
       <button class="menuBtn" type="button" data-menu aria-label="Abrir menu"></button>
       <div class="ebody"><div class="big" id="big">—</div><div class="emeta" id="emeta"><button type="button" class="mode" id="mode" title="Ligar ou desligar o GPS"><i></i><span id="modeTxt">Exemplo</span></button><span id="eAcc"></span><span id="eDir"></span></div></div>
     </div>
-    <form id="searchBox" hidden role="search">
-      <input id="q" type="search" autocomplete="off" placeholder="Estaca, ex. 181+040 ou 181" aria-label="Buscar estaca">
+    <form id="searchBox" role="search">
+      <input id="q" type="search" autocomplete="off" placeholder="Estaca, ex. 181+040" aria-label="Buscar estaca">
       <button type="submit">Ir</button>
+      <button type="button" class="mswq" data-mapsw hidden aria-label="Trocar de trecho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg><b></b></button>
     </form>
+    <div class="mapfab" role="group" aria-label="GPS e seguir">
+      <button type="button" id="gpsFab" aria-pressed="false" title="Ligar ou desligar o GPS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="8.5" opacity=".5"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg><small>GPS</small></button>
+      <button type="button" id="followFab" aria-pressed="true" title="Mapa acompanha a posição (seguir)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l7.5 19L12 16.8 4.5 21z"/></svg><small>Seguir</small></button>
+    </div>
     <button type="button" id="northBtn" title="Norte para cima" aria-label="Voltar o norte para cima"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l4.5 10h-9z" fill="#C8101A"/><path d="M12 22l-4.5-10h9z" fill="currentColor" opacity=".55"/><circle cx="12" cy="12" r="1.6" fill="#fff"/></svg><b>N</b></button>
     <button type="button" id="toolTab" aria-label="Abrir ferramentas do mapa" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div id="toolScrim" hidden></div>
@@ -2449,7 +2467,7 @@ const Router=(function(){
   function subNav(){const LT=[['levbe','Bota-espera'],['levpat','Patologias'],['marcos','Marcos do trecho']].filter(x=>PAGES.includes(x[0]));
     if(LT.length>1)for(const [pg] of LT){const sec=document.querySelector(`.page[data-page="${pg}"]`),tb=sec&&sec.querySelector('.topbar');if(!tb||sec.querySelector('.levtabs'))continue;const d=document.createElement('div');d.className='levtabs';d.setAttribute('role','tablist');d.setAttribute('aria-label','Levantamentos');
       d.innerHTML=LT.map(([p,t])=>`<button type="button" role="tab" data-levgo="${p}" aria-selected="${p===pg}">${t}</button>`).join('');tb.after(d)}
-    document.querySelectorAll('[data-mapsw]').forEach(b=>{const pg=b.closest('.page'),b4=pg&&pg.dataset.page==='mapab4',o=b4?'mapa':'mapab4';b.hidden=!PAGES.includes(o)||!pg;const sm=b.querySelector('small');if(sm)sm.textContent=b4?'ir para BR-277 B2+B3':'ir para BR-373 B4'})}
+    document.querySelectorAll('[data-mapsw]').forEach(b=>{const pg=b.closest('.page'),b4=pg&&pg.dataset.page==='mapab4',o=b4?'mapa':'mapab4';b.hidden=!PAGES.includes(o)||!pg;const sm=b.querySelector('small');if(sm)sm.textContent=b4?'ir para BR-277 B2+B3':'ir para BR-373 B4';const bb=b.classList.contains('mswq')&&b.querySelector('b');if(bb){bb.textContent=b4?'BR-277':'BR-373';b.title=b4?'Ir para o mapa da BR-277 B2+B3':'Ir para o mapa da BR-373 B4'}})}
   setTimeout(subNav,0);
   function go(p){if(!PAGES.includes(p))p=PAGES.includes(store.get('page',''))?store.get('page'):PAGES[0];if(p===cur){try{history.replaceState(null,'','#'+p)}catch(e){}return}cur=p;
     document.querySelectorAll('.page').forEach(s=>s.hidden=s.dataset.page!==p);
@@ -2559,7 +2577,7 @@ Router.onInit('mapa',function(){
 const map=L.map('map',{zoomControl:false,preferCanvas:true,maxZoom:20,zoomSnap:0.5,rotate:!!L.Map.prototype.setBearing,touchRotate:true,rotateControl:false,shiftKeyRotate:true,bearing:0});
 window.__map=map;const canRotate=typeof map.setBearing==='function';
 const bearing=()=>canRotate?((map.getBearing()%360)+360)%360:0;
-['estaq','searchBox','northBtn','toolTab','toolScrim','tools','toast'].forEach(id=>{const el=$(id);if(el){L.DomEvent.disableClickPropagation(el);L.DomEvent.disableScrollPropagation(el)}});
+['estaq','searchBox','northBtn','gpsFab','followFab','toolTab','toolScrim','tools','toast'].forEach(id=>{const el=$(id);if(el){L.DomEvent.disableClickPropagation(el);L.DomEvent.disableScrollPropagation(el)}});
 map.setView([LAT[0],LON[0]],12);
 L.control.zoom({position:'bottomleft'}).addTo(map);
 const renderer=L.canvas({padding:0.5,tolerance:8});
@@ -2682,7 +2700,7 @@ function openPos(){openModal(`<div class="t1">Informações de posicionamento</d
 
 let follow=true,simAcc=store.get('acc',5);
 const me=L.layerGroup().addTo(map);
-function setFollow(v){follow=v;$('followBtn').setAttribute('aria-pressed',v)}
+function setFollow(v){follow=v;$('followBtn').setAttribute('aria-pressed',v);const f=$('followFab');if(f)f.setAttribute('aria-pressed',v)}
 function toast(msg,ms){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.h);if(ms)toast.h=setTimeout(()=>t.hidden=true,ms)}
 $('toast').onclick=()=>$('toast').hidden=true;
 function onPosition(st){const r=st.r;if(!r)return;const {lat,lon,acc}=st;
@@ -2786,6 +2804,7 @@ $('acc').oninput=e=>{simAcc=+e.target.value;$('accTxt').textContent='±'+simAcc+
 map.on('click',e=>{if(Loc.gps.on)return;Loc.set(e.latlng.lat,e.latlng.lng,simAcc,null,null,'tap','sim')});
 map.on('dragstart',()=>setFollow(false));
 $('followBtn').onclick=()=>{setFollow(!follow);Tools.open(false);if(follow&&Loc.st.lat!=null)map.panTo([Loc.st.lat,Loc.st.lon])};
+$('followFab').onclick=()=>{setFollow(!follow);if(follow&&Loc.st.lat!=null)map.panTo([Loc.st.lat,Loc.st.lon]);toast(follow?'Seguir ligado: o mapa acompanha a sua posição.':'Seguir desligado: o mapa fica parado.',1800)};
 $('centerBtn').onclick=()=>{Tools.open(false);if(Loc.st.lat==null){toast('Ligue o GPS ou toque no mapa para definir uma posição.',4000);return}setFollow(true);map.setView([Loc.st.lat,Loc.st.lon],Math.max(map.getZoom(),17.5))};
 $('baseBtn').onclick=()=>Layers.nextBase();
 const Tools=(function(){const T=$('tools');
@@ -2808,13 +2827,16 @@ function resetNorth(){if(canRotate)map.setBearing(0);showBearing()}
 $('northBtn').onclick=resetNorth;$('northBtn2').onclick=()=>{resetNorth();Tools.open(false)};
 $('posBtn').onclick=()=>{Tools.open(false);openPos()};
 showBearing();
-$('searchBtn').onclick=()=>{Tools.open(false);const box=$('searchBox');box.hidden=!box.hidden;$('searchBtn').setAttribute('aria-pressed',!box.hidden);$('estaq').style.visibility=box.hidden?'':'hidden';if(!box.hidden)$('q').focus()};
-function closeSearch(){$('searchBox').hidden=true;$('searchBtn').setAttribute('aria-pressed','false');$('estaq').style.visibility=''}
+// 18/12/2026: a busca de estaca fica sempre visível, logo abaixo do painel da estaca
+$('searchBtn').onclick=()=>{Tools.open(false);$('q').focus();$('q').select()};
+function closeSearch(){$('q').blur()}
+{const est=$('estaq'),box=$('searchBox'),pos=()=>{if(est.offsetHeight)box.style.top=(est.offsetTop+est.offsetHeight+8)+'px'};
+  if(window.ResizeObserver)new ResizeObserver(pos).observe(est);window.addEventListener('resize',pos);on('page',()=>setTimeout(pos,40));pos()}
 let lastErrShown=null;
-function renderGps(g){$('gpsBtn').setAttribute('aria-pressed',g.on);$('gpsBtn').querySelector('small').textContent=g.on?(g.status==='on'?'ligado · toque para desligar':g.status==='waiting'?'aguardando sinal…':'sem sinal'):'desligado · toque para ligar';renderMode();
+function renderGps(g){$('gpsBtn').setAttribute('aria-pressed',g.on);{const f=$('gpsFab');if(f){f.setAttribute('aria-pressed',g.on&&g.status==='on');f.classList.toggle('wait',!!g.on&&g.status!=='on');f.title=g.on?(g.status==='on'?'GPS ligado: toque para desligar':'GPS aguardando sinal: toque para desligar'):'GPS desligado: toque para ligar'}}$('gpsBtn').querySelector('small').textContent=g.on?(g.status==='on'?'ligado · toque para desligar':g.status==='waiting'?'aguardando sinal…':'sem sinal'):'desligado · toque para ligar';renderMode();
   if(g.status==='error'&&lastErrShown!==g.err&&Router.cur()==='mapa'){lastErrShown=g.err;toast(g.err.code==='denied'?'A localização foi bloqueada. No visualizador do Claude o GPS não é liberado: use o endereço publicado no GitHub Pages no Safari e permita a localização. Enquanto isso, toque no mapa para simular.':'Este navegador não oferece localização. Toque no mapa para simular.',12000)}
   if(g.on&&g.status==='on'&&!renderGps.zoomed){renderGps.zoomed=true;setFollow(true);if(map.getZoom()<17)map.setZoom(18)}if(!g.on)renderGps.zoomed=false}
-$('gpsBtn').onclick=()=>{Loc.gps.on?Loc.stop():(setFollow(true),Loc.start())};
+$('gpsBtn').onclick=()=>{Loc.gps.on?Loc.stop():(setFollow(true),Loc.start())};$('gpsFab').onclick=$('gpsBtn').onclick;
 $('mode').onclick=e=>{e.stopPropagation();Loc.gps.on?Loc.stop():(setFollow(true),Loc.start())};
 function consult(i,extra){if(Loc.gps.on)Loc.stop();const t=Math.min(1,extra/20),j=Math.min(N-1,i+1);
   const lat=LAT[i]+(LAT[j]-LAT[i])*t,lon=LON[i]+(LON[j]-LON[i])*t;setFollow(true);map.setView([lat,lon],Math.max(map.getZoom(),18));Loc.set(lat,lon,2,null,null,'search','consulta')}
