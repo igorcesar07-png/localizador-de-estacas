@@ -6169,9 +6169,13 @@ const PROD=(function(){
     const T=(t,x,yy,o={})=>{doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.s||9);doc.setTextColor(...(o.c||[20,20,20]));doc.text(String(t),x,yy,{align:o.a||'left',maxWidth:o.w})};
     const head=()=>{doc.setFillColor(200,16,26);doc.rect(0,0,W,3,'F');T('Relatório fotográfico · RDO',M,M+3,{b:true,s:13});T(sub,M,M+8,{s:9,c:[90,90,90]});T(`Página ${pg}`,W-M,M+3,{a:'right',s:8,c:[120,120,120]});y=M+14};
     const need=h=>{if(y+h>H-M){doc.addPage();pg++;head()}};head();
-    // foto reduzida para o PDF: 1200 px e JPEG 0,72 (nítida no quadro de 9 cm sem pesar demais); a original fica no banco/Storage
-    const img=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>{try{const k=Math.min(1,1200/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));
-      c.getContext('2d').drawImage(i,0,0,c.width,c.height);r({src:c.toDataURL('image/jpeg',0.72),w:c.width,h:c.height})}catch(e){r({src,w:i.naturalWidth,h:i.naturalHeight})}};i.onerror=()=>r(null);i.src=src});
+    // foto do PDF: a original do Storage (até 1600 px, JPEG) entra como está, sem comprimir de novo (cada recompressão borra);
+    // só reduz/recomprime (1600 px, JPEG 0,85) quando é maior, não é JPEG ou traz orientação EXIF (o PDF não gira pela EXIF)
+    const exif=src=>{try{const b=atob(String(src).split(',')[1].slice(0,8000));for(let i=2;i+3<b.length;){if(b.charCodeAt(i)!==0xFF)return true;const m=b.charCodeAt(i+1);if(m===0xE1)return true;if(m===0xDA||m===0xDB||m===0xC0||m===0xC4)return false;i+=2+(b.charCodeAt(i+2)<<8|b.charCodeAt(i+3))}return true}catch(e){return true}};
+    const img=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>{try{const nw=i.naturalWidth,nh=i.naturalHeight,k=Math.min(1,1600/Math.max(nw,nh));
+      if(k===1&&/^data:image\/jpe?g/i.test(src)&&!exif(src))return r({src,w:nw,h:nh});
+      const c=document.createElement('canvas');c.width=Math.max(1,Math.round(nw*k));c.height=Math.max(1,Math.round(nh*k));
+      c.getContext('2d').drawImage(i,0,0,c.width,c.height);r({src:c.toDataURL('image/jpeg',0.85),w:c.width,h:c.height})}catch(e){r({src,w:i.naturalWidth,h:i.naturalHeight})}};i.onerror=()=>r(null);i.src=src});
     let done=0;const total=items.reduce((a,it)=>a+fotos.filter(x=>x.seg===String(it.id)).length+((it.rmpc&&it.rmpc.fotos)?(it.rmpc.fotos.patologia||[]).length+(it.rmpc.fotos.espessura||[]).length:0),0);
     let mini=0;const big0=async(load,th)=>{let s=null;try{s=await load()}catch(e){}if(!s&&th)mini++;const r=await img(s||th);done++;if(!quiet)toast(`Montando o relatório: foto ${done} de ${total}…`,8000);return r};
     // baixa as fotos de 4 em 4 antes de desenhar (o desenho segue a ordem)
@@ -8559,7 +8563,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='17/12/2026 13:37';
+  const CUR_VER='18/12/2026 06:55';
   // versão publicada no servidor (null sem internet); atualizar = baixa a versão nova e recarrega o app
   async function verPub(){if(location.protocol!=='https:')return null;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);return m?m[1].trim():null}catch(e){return null}}
   async function atualizarApp(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='tiles277').map(k=>caches.delete(k)))}catch(e){}location.reload()}
