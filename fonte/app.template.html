@@ -1439,7 +1439,7 @@ table.rq td.ro{white-space:normal;min-width:160px;max-width:280px}
     <form id="searchBox" role="search">
       <input id="q" type="search" autocomplete="off" placeholder="Estaca, ex. 181+040" aria-label="Buscar estaca">
       <button type="submit">Ir</button>
-      <button type="button" class="mswq" data-mapsw hidden aria-label="Trocar de trecho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg><b></b></button>
+      <button type="button" class="mswq" data-mapsw hidden aria-label="Trocar de trecho"><b></b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg></button>
     </form>
     <div class="mapfab" role="group" aria-label="GPS e seguir">
       <button type="button" id="gpsFab" aria-pressed="false" title="Ligar ou desligar o GPS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="8.5" opacity=".5"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg><small>GPS</small></button>
@@ -2467,7 +2467,7 @@ const Router=(function(){
   function subNav(){const LT=[['levbe','Bota-espera'],['levpat','Patologias'],['marcos','Marcos do trecho']].filter(x=>PAGES.includes(x[0]));
     if(LT.length>1)for(const [pg] of LT){const sec=document.querySelector(`.page[data-page="${pg}"]`),tb=sec&&sec.querySelector('.topbar');if(!tb||sec.querySelector('.levtabs'))continue;const d=document.createElement('div');d.className='levtabs';d.setAttribute('role','tablist');d.setAttribute('aria-label','Levantamentos');
       d.innerHTML=LT.map(([p,t])=>`<button type="button" role="tab" data-levgo="${p}" aria-selected="${p===pg}">${t}</button>`).join('');tb.after(d)}
-    document.querySelectorAll('[data-mapsw]').forEach(b=>{const pg=b.closest('.page'),b4=pg&&pg.dataset.page==='mapab4',o=b4?'mapa':'mapab4';b.hidden=!PAGES.includes(o)||!pg;const sm=b.querySelector('small');if(sm)sm.textContent=b4?'ir para BR-277 B2+B3':'ir para BR-373 B4';const bb=b.classList.contains('mswq')&&b.querySelector('b');if(bb){bb.textContent=b4?'BR-277':'BR-373';b.title=b4?'Ir para o mapa da BR-277 B2+B3':'Ir para o mapa da BR-373 B4'}})}
+    document.querySelectorAll('[data-mapsw]').forEach(b=>{const pg=b.closest('.page'),b4=pg&&pg.dataset.page==='mapab4',o=b4?'mapa':'mapab4';b.hidden=!PAGES.includes(o)||!pg;const sm=b.querySelector('small');if(sm)sm.textContent=b4?'ir para BR-277 B2+B3':'ir para BR-373 B4';const bb=b.classList.contains('mswq')&&b.querySelector('b');if(bb){bb.textContent=b4?'BR-373':'BR-277';b.title=b4?'Você está na BR-373 B4. Toque para trocar para a BR-277 B2+B3':'Você está na BR-277 B2+B3. Toque para trocar para a BR-373 B4';b.setAttribute('aria-label',b.title)}})}
   setTimeout(subNav,0);
   function go(p){if(!PAGES.includes(p))p=PAGES.includes(store.get('page',''))?store.get('page'):PAGES[0];if(p===cur){try{history.replaceState(null,'','#'+p)}catch(e){}return}cur=p;
     document.querySelectorAll('.page').forEach(s=>s.hidden=s.dataset.page!==p);

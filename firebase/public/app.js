@@ -258,7 +258,7 @@ const Router=(function(){
   function subNav(){const LT=[['levbe','Bota-espera'],['levpat','Patologias'],['marcos','Marcos do trecho']].filter(x=>PAGES.includes(x[0]));
     if(LT.length>1)for(const [pg] of LT){const sec=document.querySelector(`.page[data-page="${pg}"]`),tb=sec&&sec.querySelector('.topbar');if(!tb||sec.querySelector('.levtabs'))continue;const d=document.createElement('div');d.className='levtabs';d.setAttribute('role','tablist');d.setAttribute('aria-label','Levantamentos');
       d.innerHTML=LT.map(([p,t])=>`<button type="button" role="tab" data-levgo="${p}" aria-selected="${p===pg}">${t}</button>`).join('');tb.after(d)}
-    document.querySelectorAll('[data-mapsw]').forEach(b=>{const pg=b.closest('.page'),b4=pg&&pg.dataset.page==='mapab4',o=b4?'mapa':'mapab4';b.hidden=!PAGES.includes(o)||!pg;const sm=b.querySelector('small');if(sm)sm.textContent=b4?'ir para BR-277 B2+B3':'ir para BR-373 B4';const bb=b.classList.contains('mswq')&&b.querySelector('b');if(bb){bb.textContent=b4?'BR-277':'BR-373';b.title=b4?'Ir para o mapa da BR-277 B2+B3':'Ir para o mapa da BR-373 B4'}})}
+    document.querySelectorAll('[data-mapsw]').forEach(b=>{const pg=b.closest('.page'),b4=pg&&pg.dataset.page==='mapab4',o=b4?'mapa':'mapab4';b.hidden=!PAGES.includes(o)||!pg;const sm=b.querySelector('small');if(sm)sm.textContent=b4?'ir para BR-277 B2+B3':'ir para BR-373 B4';const bb=b.classList.contains('mswq')&&b.querySelector('b');if(bb){bb.textContent=b4?'BR-373':'BR-277';b.title=b4?'Você está na BR-373 B4. Toque para trocar para a BR-277 B2+B3':'Você está na BR-277 B2+B3. Toque para trocar para a BR-373 B4';b.setAttribute('aria-label',b.title)}})}
   setTimeout(subNav,0);
   function go(p){if(!PAGES.includes(p))p=PAGES.includes(store.get('page',''))?store.get('page'):PAGES[0];if(p===cur){try{history.replaceState(null,'','#'+p)}catch(e){}return}cur=p;
     document.querySelectorAll('.page').forEach(s=>s.hidden=s.dataset.page!==p);
@@ -8571,7 +8571,7 @@ if(ACL&&ACL.admin){const a=document.querySelector('#drawer a[data-page="admin"]'
   const h=location.hash.slice(1);Router.go(Router.pages.includes(h)?h:store.get('page',Router.pages[0]));
   if('serviceWorker' in navigator&&location.protocol==='https:'&&document.documentElement.dataset.pwa==='1')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{setInterval(()=>r.update().catch(()=>{}),5*60000)}).catch(()=>{});
   // aviso de versão nova: compara a versão publicada com a que está aberta
-  const CUR_VER='18/12/2026 10:46';
+  const CUR_VER='18/12/2026 10:52';
   // versão publicada no servidor (null sem internet); atualizar = baixa a versão nova e recarrega o app
   async function verPub(){if(location.protocol!=='https:')return null;try{const tx=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=tx.match(/Versão ([0-9/]+ [0-9:]+)/);return m?m[1].trim():null}catch(e){return null}}
   async function atualizarApp(){try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update()));const ks=await caches.keys();await Promise.all(ks.filter(k=>k!=='tiles277').map(k=>caches.delete(k)))}catch(e){}location.reload()}
