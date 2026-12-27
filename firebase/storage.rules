@@ -1,6 +1,8 @@
 rules_version = '2';
 // Cloud Storage do Localizador de Estacas (fotos grandes). Os dados e as permissões de cada foto ficam no Firestore
 // (rdo_fotos e fotos_geo); aqui só entra quem tem login, com limite de tamanho e apenas imagens.
+// Desde 27/12/2026 as fotos ficam guardadas para sempre: ninguém apaga nem substitui arquivo, nem o autor nem o administrador.
+// O app ainda tenta apagar o arquivo quando alguém exclui uma foto: essa tentativa é recusada em silêncio e o arquivo fica.
 service firebase.storage {
   match /b/{bucket}/o {
     function img() { return request.resource.size < 8 * 1024 * 1024 && request.resource.contentType.matches('image/.*'); }
@@ -8,13 +10,13 @@ service firebase.storage {
     match /fotogeo/{uid}/{arq} {
       allow read: if request.auth != null;
       allow create: if request.auth != null && request.auth.uid == uid && img();
-      allow delete: if request.auth != null;
+      allow update, delete: if false;
     }
-    // fotos grandes do RDO compartilhado
+    // fotos grandes do RDO compartilhado (inclui a foto do ticket da balança)
     match /rdo/{rid}/{arq} {
       allow read: if request.auth != null;
       allow create: if request.auth != null && img();
-      allow delete: if request.auth != null;
+      allow update, delete: if false;
     }
     match /{tudo=**} { allow read, write: if false; }
   }
